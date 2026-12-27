@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ig20mS40cFeXLO9i3GoLJwIR7+q6RYFQBskzCWvnPjo=' blob: data: 'wasm-unsafe-eval'; worker-src blob:; style-src 'sha256-vyzQht1pip3kryt33FDw1eKuv9FwebAB11zz+Yji11o='; connect-src https://3d.geo.admin.ch https://wmts.geo.admin.ch https://vectortiles.geo.admin.ch https://api3.geo.admin.ch https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/libs/draco/gltf/ data: blob:; img-src https://wmts.geo.admin.ch data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vlr1osWlh02sUq1xMr3lvRCI6mp2L89Lf9hy++zmVp0=' blob: data: 'wasm-unsafe-eval'; worker-src blob:; style-src 'sha256-vyzQht1pip3kryt33FDw1eKuv9FwebAB11zz+Yji11o='; connect-src https://3d.geo.admin.ch https://wmts.geo.admin.ch https://vectortiles.geo.admin.ch https://api3.geo.admin.ch https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/libs/draco/gltf/ data: blob:; img-src https://wmts.geo.admin.ch data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#b5121b">
 <meta name="description" content="Die ganze Schweiz in 3D, aus den Daten von swisstopo.">
@@ -298,9 +298,16 @@ struct KF { @location(0) c: vec4f, @location(1) h: f32 }
 @fragment fn karteSperre(v: HV) -> KF { var a: KF; a.c = vec4f(0.); a.h = v.p.z+F.kam.z; return a; }
 
 /* ---------- Häuser und Bauwerke ---------- */
-struct HV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) @interpolate(flat) n: vec3f, @location(2) @interpolate(flat) h: u32 }
-@vertex fn hausV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> HV { var a: HV; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n.xyz; a.h = h; return a; }
+struct HV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) @interpolate(flat) n: vec3f, @location(2) @interpolate(flat) h: u32, @location(3) @interpolate(flat) dach: f32 }
+@vertex fn hausV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> HV { var a: HV; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n.xyz; a.h = h; a.dach = n.w; return a; }
 fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let s = 1.-smoothstep(-aa, aa, d); return s.x*s.y; }
+// Vordach oder Flugdach: Unterseite aus Trapezblech oder hellem Holz mit Querträgern, Kante aus Blech
+fn vordach(p: vec3f, n: vec3f, typ: f32, saat: f32, mitte: vec2f, e: f32) -> vec3f {
+  let holz = typ == 1. || (typ == 0. && md(saat,3.) < 1.); if (n.z < -.3) { let a = md(saat,6.)*.5236; let q = p.xy-mitte; let u = dot(q, vec2f(cos(a),sin(a))); let w = dot(q, vec2f(-sin(a),cos(a))); let nah = 1.-smoothstep(.02,.10,e);
+    var c = vec3f(.55,.56,.57)*mix(.92, .80+.22*smoothstep(.12,.30,abs(fract(u/.25)-.5)), nah); if (holz) { c = vec3f(.46,.34,.21)*(.88+.2*hz(vec2f(floor(u/.14),saat)))*mix(1., smoothstep(0.,.10,fract(u/.14))*.25+.75, nah); }
+    let t = abs(fract(w/3.6)-.5)*3.6; return c*mix(1., .58, 1.-smoothstep(.10-e*.5,.13+e,t)); }
+  let bl = select(select(vec3f(.62,.64,.65), vec3f(.22,.24,.26), md(saat,2.) < 1.), vec3f(.40,.29,.18), holz); return bl*(.93+.07*step(.02,fract(dot(p.xy, vec2f(.7,.7))/1.4)));
+}
 @fragment fn hausF(v: HV) -> @location(0) vec4f {
   let dx = dpdx(v.p); let dy = dpdy(v.p); let V = normalize(v.p); let p = v.p+F.kam.xyz; let uf = F.par.y;
   var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; }
@@ -308,9 +315,10 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
   let sh = schatten(v.p, n); let li = licht(n, sh)+lampe(v.p, n);
   if (n.z > .3) { // Dach: Luftbild mit Ziegelreihen
     var c = foto(v.p.xy, dx.xy, dy.xy); let g = max(length(n.xy),.05); let fall = normalize(n.xy+1e-5); let sl = -p.z/g; let qu = dot(p.xy, vec2f(-fall.y,fall.x)); let w = (abs(dx.z)+abs(dy.z))/g;
-    let z = step(n.z,.985)*(1.-smoothstep(.04,.13,w)); let zi = floor(vec2f(qu/.24+.5*floor(sl/.34), sl/.34)); c *= mix(1., (.72+.4*smoothstep(0.,.35,fract(sl/.34)))*(.9+.2*hz(zi)), z);
+    let z = step(n.z,.985)*(1.-smoothstep(.04,.13,w))*(1.-step(.5,v.dach)); let zi = floor(vec2f(qu/.24+.5*floor(sl/.34), sl/.34)); c *= mix(1., (.72+.4*smoothstep(0.,.35,fract(sl/.34)))*(.9+.2*hz(zi)), z);
     return fertig(c*.88*mix(li, licht(vec3f(0,0,1), sh), .45), v.p);
   }
+  if (v.dach > .5) { return fertig(vordach(p, n, typ, saat, H.b.xy, length(v.p)*F.par.w)*select(li, F.ambU.rgb*1.25+F.ambO.rgb*.18+lampe(v.p, n), n.z < -.3), v.p); }
   if (n.z < -.3) { return fertig(vec3f(.17,.1,.055)*(.8+.4*step(.08,fract(dot(p.xy,vec2f(.8,.6))/.2)))*F.ambU.rgb*1.1, v.p); }
   let t = normalize(vec2f(-n.y,n.x)+1e-5); let u = dot(p.xy-mitte, t); let q = vec2f(u, y); let aa = vec2f(abs(dot(dx.xy,t))+abs(dot(dy.xy,t)), abs(dx.z)+abs(dy.z))*.7+.002; let fein = 1.-smoothstep(.04,.25,max(aa.x,aa.y));
   let seite = hz(vec2f(floor(atan2(n.y,n.x)*2.6+.5), saat)); var fh = tr/nSt; let giebel = step(tr+.15, y);
@@ -325,7 +333,7 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
   fm.y = min(fm.y, (fh-br)*.5-.12);
   let ver = md(saat,2.)*.5; let c = vec2f(floor(u/cw+ver), floor(y/fh)); let f = vec2f((fract(u/cw+ver)-.5)*cw, y-c.y*fh);
   let zu = hz(c*vec2f(1.,3.7)+saat*1.3+seite*91.); var da = step(0.,y)*uf*step(.05,fm.y);
-  if (typ==4.) { da *= step(.7,zu); } else if (typ==5.) { da *= step(.6,zu)*step(c.y,.5); } else if (typ==3.) { da *= step(.18,seite); } else { da *= step(.1,zu); }
+  if (typ==8.) { da = 0.; } else if (typ==4.) { da *= step(.7,zu); } else if (typ==5.) { da *= step(.6,zu)*step(c.y,.5); } else if (typ==3.) { da *= step(.18,seite); } else { da *= step(.1,zu); }
   let wohn = typ<=2.||typ>=6.; let tuer = select(step(.45,seite), step(.55,seite), wohn); let tx = select(0., (floor(md(saat,3.))-.5-ver)*cw, wohn);
   if (wohn && tuer>.5 && c.y<.5 && abs(u-tx)<cw*.5) { da = 0.; }
   if (y > tr) { da *= select(step(abs(u),1.7)*step(c.y,nSt+.5)*step(c.y*fh+br+fm.y*2.,tr+fh), 0., typ==2.||typ==7.||typ==3.); }
@@ -353,7 +361,7 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
   if (zu > .86 && typ != 6.) { raum = mix(raum, vec3f(.55,.54,.5), step(m.y, fi.y)); }
   farbe = mix(farbe, raum, gl); glas = gl;
   var tm = vec2f(.5,1.05); if (typ==5.) { tm = vec2f(1.25,1.08); } if (typ==4.) { tm = vec2f(1.7,1.6); } if (typ==3.) { tm = vec2f(1.9,1.9); }
-  let to = rk(q, vec2f(tx,tm.y+.02), tm, aa)*tuer*uf;
+  let to = rk(q, vec2f(tx,tm.y+.02), tm, aa)*tuer*uf*(1.-step(7.5,typ));
   if (to > 0.) { var tf = H.trim.rgb*.8*(.85+.25*step(.12,abs(fract((q.x-tx)*1.6)-.5))); if (typ==5.) { tf = mix(vec3f(.62),H.trim.rgb,step(.5,fract(saat*.37)))*(.78+.25*smoothstep(0.,.08,fract(y/.42))); } if (typ==3.) { tf = vec3f(.42,.44,.45)*(.75+.3*fract(y/.3)); } if (typ==4.) { tf = w*.6*(.8+.3*step(.06,fract(u/.24))); }
     farbe = mix(farbe, tf, to); glas *= 1.-to; }
   if ((typ==7.||(typ==2.&&md(saat,2.)<1.)||(typ==1.&&md(saat,5.)<2.)) && n.y < -.25 && c.y >= 1. && y < tr+.2 && abs(u) < select(4.6,60.,typ==7.)) { // Balkone
@@ -365,6 +373,7 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
 @fragment fn betonF(v: HV) -> @location(0) vec4f {
   let V = normalize(v.p); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let p = v.p+F.kam.xyz; let w = length(v.p)*F.par.w;
 if (v.h == 2u) { let R = reflect(V, n); return fertig(vec3f(.20,.205,.21)*licht(n, schatten(v.p,n))+himmel(normalize(vec3f(R.xy,max(R.z,.02))))*.16, v.p); } // Geländer
+  if (v.h == 3u) { return fertig(vec3f(.43,.44,.45)*(licht(n, schatten(v.p,n))+lampe(v.p,n)), v.p); } // Stützen: gestrichener Stahl
   var oben = asphalt(p.xy, w)*mix(1., clamp(dot(foto(v.p.xy, vec2f(2.4,0.), vec2f(0.,2.4)), vec3f(.3,.59,.11)), .09, .30)/.19, .38); var seite = vec3f(.36,.35,.33)*(.78+.38*rausch(vec2f(p.x+p.y,p.z*3.)*1.7)); seite *= 1.-.25*smoothstep(.55,.8,rausch(vec2f((p.x+p.y)*3.,p.z*.4))); if (v.h == 1u) { return fertig(seite*1.12*licht(n, schatten(v.p,n)), v.p); }
   let g = deckKarte(v.p.xy, w); if (g.r > .02 && n.z > .6) { oben = belag(oben, vec4f(g.rgb,0.), v.p.xy, p.xy, w, vec3f(0.,0.,1.)).c; }
   return fertig(mix(seite, oben, smoothstep(.6,.8,abs(n.z)))*(licht(n, schatten(v.p,n))*unterFahrzeug(v.p)+lampe(v.p,n)), v.p);
@@ -717,7 +726,7 @@ async function glbLesen(r, o) { // liefert Dreiecke: [{ pos (y oben), idx, bid, 
   for (const n of j.scenes[j.scene || 0].nodes) await besuch(n, [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
   return { teile: aus, rtc: j.extensions && j.extensions.CESIUM_RTC && j.extensions.CESIUM_RTC.center };
 }
-const FELDER = ["EGID", "GELAENDEPUNKT", "DACH_MIN", "DACH_MAX", "GESAMTHOEHE", "Longitude", "Latitude", "NAME_KOMPLETT"];
+const FELDER = ["EGID", "GELAENDEPUNKT", "DACH_MIN", "DACH_MAX", "GESAMTHOEHE", "Longitude", "Latitude", "NAME_KOMPLETT", "OBJEKTART"];
 async function b3dm(a) { // Häuser und Bauwerke
   const l = []; for (const [t, r] of zerlege(await (await hole(a.url)).arrayBuffer())) if (t === "b3dm") { const [e] = await b3dmTeil(a, r); if (!e.leer) l.push(e); } return [{ liste: l, leer: !l.length }, l.flatMap(e => [e.vb, e.cpu.buffer, e.zs.buffer, e.zl.buffer])]; // übergeben statt kopieren
 }
@@ -735,10 +744,33 @@ async function b3dmTeil(a, r) { // einzelne Dreiecke mit Flächennormale und Geb
   // Raster für Kollision, Kamera und Fahrbahn
   const Z = 12, gx = Math.floor(box[0]/Z), gy = Math.floor(box[1]/Z), nx = Math.floor(box[3]/Z)-gx+1, ny = Math.floor(box[4]/Z)-gy+1, zell = new Map(); for (let t = 0; t < m; t++) { const q = t*9, f = v => Math.floor(v/Z), x1 = f(Math.max(cpu[q], cpu[q+3], cpu[q+6])), y0 = f(Math.min(cpu[q+1], cpu[q+4], cpu[q+7])), y1 = f(Math.max(cpu[q+1], cpu[q+4], cpu[q+7])); for (let x = f(Math.min(cpu[q], cpu[q+3], cpu[q+6])); x <= x1; x++) for (let y = y0; y <= y1; y++) { const s = (y-gy)*nx+x-gx; let l = zell.get(s); if (!l) zell.set(s, l = []); l.push(t); } }
   for (const [s, l] of zell) zell.set(s, Uint32Array.from(l));
-  const kanten = a.kanten ? brueckenKanten(cpu, m, { Z, gx, gy, nx, zell }) : null;
+  const stuetzen = a.tab ? vordaecher(cpu, Uint32Array.from({ length: m }, (_, t) => U[t*18+5]), m, S) : null, kanten = a.kanten ? brueckenKanten(cpu, m, { Z, gx, gy, nx, zell }) : null;
   const zs = new Uint32Array(nx*ny+1), zl = new Uint32Array([...zell.values()].reduce((s, l) => s+l.length, 0)); for (let i = 0, o = 0; i < nx*ny; i++) { const l = zell.get(i); if (l) { zl.set(l, o); o += l.length; } zs[i+1] = o; } // Zelle i: Dreiecke zl[zs[i]] bis zl[zs[i+1]]
   const tab = {}; if (a.tab) for (const f of FELDER) { const s = spalte(r, k, f, n); if (s) tab[f] = Array.from(s); }
-  return [{ vb: vb.slice(0, m*72), n: m*3, off: [w.ox, w.oy, w.oz], cpu: cpu.slice(0, m*9), box, zs, zl, Z, gx, gy, nx, ny, anz: n, tab, kanten }, []];
+  return [{ vb: vb.slice(0, m*72), n: m*3, off: [w.ox, w.oy, w.oz], cpu: cpu.slice(0, m*9), box, zs, zl, Z, gx, gy, nx, ny, anz: n, tab, kanten, stuetzen }, []];
+}
+/* Freistehende Dächer: swisstopo liefert Dachplatte und Wände als getrennte Körper. Ragt eine Platte weit über die Wände hinaus, fehlt dort die Stütze.
+   Markiert solche Platten in der vierten Zahl der Normale und schlägt Standorte für Stützen vor: x, y, Höhe der Unterseite, 1 = Träger zur vorherigen Stütze */
+const DACH = { frei: 1.8, stuetze: 3.2, feld: 7.5, ein: .4 };
+function vordaecher(q, B, m, S) {
+  const je = new Map(), aus = []; for (let t = 0; t < m; t++) { let l = je.get(B[t]); if (!l) je.set(B[t], l = []); l.push(t); }
+  const K = (x, y, z) => Math.round(x*20)+"/"+Math.round(y*20)+"/"+Math.round(z*20);
+  for (const T of je.values()) { const n = T.length; if (n < 6) continue; const el = new Int32Array(n).map((_, i) => i), f = i => { while (el[i] !== i) i = el[i] = el[el[i]]; return i; }, ecke = new Map(), art = new Uint8Array(n), key = new Array(n*3), wand = [];
+    for (let i = 0; i < n; i++) { const o = T[i]*9, ax = q[o+3]-q[o], ay = q[o+4]-q[o+1], az = q[o+5]-q[o+2], bx = q[o+6]-q[o], by = q[o+7]-q[o+1], bz = q[o+8]-q[o+2], nz = ax*by-ay*bx, l = Math.hypot(ay*bz-az*by, az*bx-ax*bz, nz) || 1; art[i] = nz/l > .3 ? 1 : nz/l < -.3 ? 2 : 0;
+      for (let c = 0; c < 3; c++) { const k = key[i*3+c] = K(q[o+c*3], q[o+c*3+1], q[o+c*3+2]), j = ecke.get(k); if (j === undefined) ecke.set(k, i); else el[f(i)] = f(j); }
+      if (!art[i]) { let L = 0, p = 0, r = 3; for (const [u, v] of [[0, 3], [3, 6], [6, 0]]) { const d = Math.hypot(q[o+u]-q[o+v], q[o+u+1]-q[o+v+1]); if (d > L) { L = d; p = u; r = v; } } if (L > .05 && l/L > 1) wand.push([q[o+p], q[o+p+1], q[o+r], q[o+r+1], Math.max(q[o+2], q[o+5], q[o+8])]); } } // l/L: wie hoch die Wand ist; die Dachkante ist nur dünn
+    const platten = new Map(); for (let i = 0; i < n; i++) if (art[i] === 2) { const r = f(i); let p = platten.get(r); if (!p) platten.set(r, p = []); p.push(i); }
+    for (const [r, P] of platten) { let fl = 0; const rand = new Map(); for (const i of P) { const o = T[i]*9; fl += Math.abs((q[o+3]-q[o])*(q[o+7]-q[o+1])-(q[o+4]-q[o+1])*(q[o+6]-q[o]))/2; for (let c = 0; c < 3; c++) { const a = key[i*3+c], b = key[i*3+(c+1)%3]; if (rand.has(b+">"+a)) rand.delete(b+">"+a); else rand.set(a+">"+b, [a, b, o+c*3, o+(c+1)%3*3]); } } if (fl < 9) continue;
+      const weit = (x, y, z) => { let d = 1e9; for (const w of wand) { if (w[4] < z-1.3) continue; const ex = w[2]-w[0], ey = w[3]-w[1], t = Math.max(0, Math.min(1, ((x-w[0])*ex+(y-w[1])*ey)/(ex*ex+ey*ey))), k = Math.hypot(x-w[0]-ex*t, y-w[1]-ey*t); if (k < d) d = k; } return d; };
+      let max = 0; for (const [, , a, b] of rand.values()) for (const t of [0, .5]) max = Math.max(max, weit(q[a]+(q[b]-q[a])*t, q[a+1]+(q[b+1]-q[a+1])*t, q[a+2]+(q[b+2]-q[a+2])*t)); if (max < DACH.frei) continue;
+      for (let i = 0; i < n; i++) if (f(i) === r) for (let c = 0; c < 3; c++) S[(T[i]*3+c)*12+9] = 32767; if (max < DACH.stuetze) continue;
+      // Umriss ablaufen: Ecken, dazwischen alle paar Meter eine Stütze, etwas nach innen gerückt
+      const von = new Map(); for (const v of rand.values()) von.set(v[0], v); const hoch = (x, y) => { for (const i of P) { const o = T[i]*9, bx = q[o+3]-q[o], by = q[o+4]-q[o+1], cx = q[o+6]-q[o], cy = q[o+7]-q[o+1], nz = bx*cy-by*cx, u = ((x-q[o])*cy-(y-q[o+1])*cx)/nz, w = ((y-q[o+1])*bx-(x-q[o])*by)/nz; if (u > -.01 && w > -.01 && u+w < 1.01) return q[o+2]+u*(q[o+5]-q[o+2])+w*(q[o+8]-q[o+2]); } return null; };
+      while (von.size) { let [k, v] = von.entries().next().value; const R = []; while (v) { von.delete(k); R.push([q[v[2]], q[v[2]+1]]); k = v[1]; v = von.get(k); } const E = R.filter((p, i) => { const a = R[(i+R.length-1)%R.length], b = R[(i+1)%R.length], ux = p[0]-a[0], uy = p[1]-a[1], vx = b[0]-p[0], vy = b[1]-p[1]; return Math.abs(Math.atan2(ux*vy-uy*vx, ux*vx+uy*vy)) > .16; }); if (E.length < 3) continue; let vor = false;
+        for (let i = 0; i < E.length; i++) { const a = E[(i+E.length-1)%E.length], p = E[i], b = E[(i+1)%E.length], l0 = Math.hypot(p[0]-a[0], p[1]-a[1]) || 1, l1 = Math.hypot(b[0]-p[0], b[1]-p[1]) || 1, n0 = [(p[1]-a[1])/l0, -(p[0]-a[0])/l0], n1 = [(b[1]-p[1])/l1, -(b[0]-p[0])/l1], ein = DACH.ein, s2 = 1+n0[0]*n1[0]+n0[1]*n1[1]; // Unterseite: das Innere liegt rechts der Laufrichtung
+          const orte = [[p[0]+(n0[0]+n1[0])/Math.max(s2, .4)*ein, p[1]+(n0[1]+n1[1])/Math.max(s2, .4)*ein]]; for (let j = 1, z = Math.ceil(l1/DACH.feld); j < z; j++) orte.push([p[0]+(b[0]-p[0])*j/z+n1[0]*ein, p[1]+(b[1]-p[1])*j/z+n1[1]*ein]);
+          for (const [x, y] of orte) { const z = hoch(x, y); if (z === null || weit(x, y, z) < DACH.stuetze-ein) { vor = false; continue; } aus.push(x, y, z, vor ? 1 : 0); vor = true; } } } } }
+  return Float32Array.from(aus);
 }
 async function i3dm(a) { // Bäume: Ort, Bodenhöhe und Baumhöhe
   const teile = zerlege(await (await hole(a.url)).arrayBuffer()).filter(t => t[0] === "i3dm"), alle = [];
@@ -783,7 +815,7 @@ async function karte({ url, z, x, y, ort }) {
   const laenger = (o, w) => { if (w) for (const [a, b] of [[0, 2], [o.length-2, o.length-4]]) { const dx = o[a]-o[b], dy = o[a+1]-o[b+1], l = Math.hypot(dx, dy) || 1; o[a] += dx/l*w; o[a+1] += dy/l*w; } return o; };
   const linien = [], baeche = [], flaechen = [];
   for (const f of L.transportation || []) { if (f.t !== 2 || f.a.brunnel === "tunnel") continue; const c = f.a.class, art = c === "motorway" ? c : /^(trunk|primary|secondary|tertiary)$/.test(c) ? "haupt" : /^(minor|service|residential|raceway)$/.test(c) ? "minor" : c === "track" ? c : /^(footway|pedestrian|cycleway)$/.test(c) ? "footway" : c === "path" ? c : /rail/.test(c) ? "rail" : null; if (!art) continue;
-    for (const g of f.g) { if (g.length < 4) continue; const p = teile(laenger(um(g, f.e), f.a.brunnel === "bridge" ? 7 : 0), 6), m = p.length/2, w = WEGE[art], ortsteil = new Uint8Array(m); for (let i = 0; i < m; i++) ortsteil[i] = innen(p[i*2], p[i*2+1]) ? 1 : 0; for (let q = 0; q < 2; q++) { const c = ortsteil.slice(); for (let i = 0; i < m; i++) { let a = 0, b = 0; for (let j = Math.max(0, i-7); j <= Math.min(m-1, i+7); j++) { a += c[j]; b++; } ortsteil[i] = a*2 > b ? 1 : 0; } } linien.push({ art, p, w, fest: f.a.surface !== "unpaved" && art !== "rail" ? 1 : 0, bruecke: f.a.brunnel === "bridge" ? 1 : 0, hauptstrasse: /^(primary|secondary)$/.test(c) && +f.a.ramp !== 1 ? 1 : 0, ortsteil }); } }
+    for (const g of f.g) { if (g.length < 4) continue; const p = teile(laenger(um(g, f.e), f.a.brunnel === "bridge" ? 7 : 0), 6), m = p.length/2, w = WEGE[art], ortsteil = new Uint8Array(m); for (let i = 0; i < m; i++) ortsteil[i] = innen(p[i*2], p[i*2+1]) ? 1 : 0; for (let q = 0; q < 2; q++) { const c = ortsteil.slice(); for (let i = 0; i < m; i++) { let a = 0, b = 0; for (let j = Math.max(0, i-7); j <= Math.min(m-1, i+7); j++) { a += c[j]; b++; } ortsteil[i] = a*2 > b ? 1 : 0; } } linien.push({ art, p, w, fest: f.a.surface !== "unpaved" && art !== "rail" ? 1 : 0, bruecke: f.a.brunnel === "bridge" ? 1 : 0, hauptstrasse: +f.a.ramp === 1 ? 0 : /^(primary|secondary)$/.test(c) ? 1 : /^(motorway|trunk)$/.test(c) ? 2 : 0, ein: Math.sign(+f.a.oneway || 0), rampe: +f.a.ramp === 1 ? 1 : 0, klasse: c, neben: f.a.service ? 1 : 0, ortsteil }); } }
   for (const f of L.waterway || []) { if (f.t !== 2 || !/^(river|stream|canal|ditch|drain)$/.test(f.a.class) || f.a.brunnel === "tunnel") continue; for (const g of f.g) if (g.length >= 4) baeche.push({ p: teile(um(g, f.e), 5), w: +f.a.width || 1, fluss: f.a.class === "river" ? 1 : 0 }); }
   for (const f of L.water || []) if (f.t === 3) flaechen.push({ art: f.a.class, r: f.g.map(g => Float32Array.from(um(g, f.e))) });
   // Parkplätze: jede Aussenfläche für sich, Löcher (andere Drehrichtung) gehören dazu
@@ -960,17 +992,18 @@ async function baueBaum() {
 const PUTZ = ["#efe9dc","#f2f0ea","#e9dcc0","#ecd9a9","#e6c9a4","#dfe0dc","#d9c7b2","#e8d3c6","#cfd6cf","#e3c98d","#d7cbb9","#f0e3cc","#c9b79c","#dcc3b5","#b9c4c2","#e2ddd1"];
 const MODERN = ["#f3f3f0","#e4e4e1","#c9cac8","#8f9291","#5b5e60","#efece4","#d8d2c6","#a7a29a","#a88272","#e9e6dd"], HOLZ = ["#6b4326","#4d2f1c","#83562f","#5b3a24","#9a6a3c","#3f2a1d","#74503a","#8d8072"];
 const LADEN = ["#2f5a3c","#7a2a22","#5b3b25","#3d5872","#6c6f6b","#1f4032","#8f3b2a","#47331f","#a9a79f"], BLECH = ["#b9bfc2","#8d979c","#d7d8d4","#5d6b73","#93655a","#6f8571","#c9c2b0"];
-const PERIODE = { 8011: 1890, 8012: 1932, 8013: 1953, 8014: 1966, 8015: 1976, 8016: 1983, 8017: 1988, 8018: 1993, 8019: 1998, 8020: 2003, 8021: 2008, 8022: 2013, 8023: 2019 };
+const SCHLICHT = ["#c9cbcb","#b7b6b0","#d9d9d5","#a9adaf"], PERIODE = { 8011: 1890, 8012: 1932, 8013: 1953, 8014: 1966, 8015: 1976, 8016: 1983, 8017: 1988, 8018: 1993, 8019: 1998, 8020: 2003, 8021: 2008, 8022: 2013, 8023: 2019 };
 function hausstil(h) {
   const r = zufall((+h.egid || h.nr)*7919+13); r(); const e = Math.max(h.traufe, 2), a = r(), b = r(), aus = l => l[Math.floor(r()*l.length)], g = h.reg || {};
   const jahr = +g.gbauj || PERIODE[g.gbaup] || 0, k = +g.gklas || 0; let typ;
-  if (/kirche|kapelle/i.test(h.name || "") || k === 1272) typ = 6;
+  if (/flugdach|lagertank|hochkamin|kuehlturm|mauer/i.test(h.objekt || "")) typ = 8; // schlicht, ohne Fenster und Türen
+  else if (/kirche|kapelle/i.test(h.name || "") || /^(kapelle|sakral)/i.test(h.objekt || "") || k === 1272) typ = 6;
   else if (k === 1242) typ = 5; else if ([1251,1252,1230].includes(k)) typ = 3; else if (k === 1271) typ = 4;
   else if (k === 1122 && e > 7.5) typ = 7;
   else if (k) typ = jahr >= 1988 ? 2 : jahr && jahr < 1935 ? (a < .6 ? 1 : 0) : (a < .16 ? 1 : 0);
   else if (h.hoehe < 4.4) typ = 5; else if (h.hoehe < 6 && a < .45) typ = 4; else if (e > 9 && a < .5) typ = 7; else typ = a < .4 ? 0 : a < .72 ? 1 : 2;
   const st = Math.min(24, Math.max(1, Math.round(e/(typ === 3 ? 4 : typ === 2 || typ === 7 ? 2.85 : 2.65))));
-  const wand = typ === 1 || typ === 4 ? aus(HOLZ) : typ === 2 || typ === 7 ? aus(MODERN) : typ === 3 ? aus(BLECH) : typ === 6 ? "#f4f1e8" : aus(PUTZ);
+  const wand = typ === 1 || typ === 4 ? aus(HOLZ) : typ === 2 || typ === 7 ? aus(MODERN) : typ === 3 ? aus(BLECH) : typ === 6 ? "#f4f1e8" : typ === 8 ? aus(SCHLICHT) : aus(PUTZ);
   return { typ, st, wand, laden: typ === 2 || typ === 7 ? (b < .5 ? "#3a3d40" : b < .8 ? "#e9e9e6" : "#7d5a3c") : aus(LADEN), saat: Math.floor(r()*256) };
 }
 // a: max. Beschleunigung, p: Leistung je kg, cw: Luftwiderstand, L: Radstand
@@ -1092,8 +1125,8 @@ async function start() {
     neuerAnlauf() { if (!this.wurzel) { this.start(); return; } const st = [this.wurzel]; while (st.length) { const n = st.pop(); if (n.st === 3 && n.mal > 8) n.st = n.mal = 0; if (n.json && n.mal > 8 && !n.kinder.length) { n.kinder = null; n.jst = n.mal = 0; } if (n.kinder) st.push(...n.kinder); } } // wieder am Netz
     leeren() { for (const n of this.geladen) n.e.forEach(this.weg); this.geladen.clear(); this.wurzel = null; this.offen = this.nah = 1; return this.start(); }
   }
-  // Häuser
-  const HMAX = 32768, hausB = dev.createBuffer({ size: HMAX*64, usage: SB }), haeuser = new Map(), frei = [], hausK = new Set(), bauK = new Set(); let naechstes = 1, bauStand = 0;
+  // Häuser. stuetzK: Stützen unter freistehenden Dächern
+  const stuetzK = new Set(), HMAX = 32768, hausB = dev.createBuffer({ size: HMAX*64, usage: SB }), haeuser = new Map(), frei = [], hausK = new Set(), bauK = new Set(); let naechstes = 1, bauStand = 0;
   Q.writeBuffer(hausB, 0, new Float32Array([0,0,0,1, 0,0,0,0, .62,.57,.48,0, .3,.2,.12,0]));
   const hausD = new Float32Array(HMAX*16); let hausVon = HMAX, hausBis = 0;
   function schreibeHaus(nr) { const h = haeuser.get(nr); if (!h) return; const t = hausstil(h), [x, y] = zuXY(h.lat, h.lon); hausD.set([h.grund, h.traufe, t.typ, t.st, x, y, t.saat, 0, ...lin(t.wand), 0, ...lin(t.laden), 0], nr*16); hausVon = Math.min(hausVon, nr); hausBis = Math.max(hausBis, nr+1); }
@@ -1101,10 +1134,10 @@ async function start() {
   function hausDazu(e) {
     const U = new Uint32Array(e.vb), t = e.tab, zahl = (f, i) => { const v = t[f] ? parseFloat(t[f][i]) : NaN; return isFinite(v) ? v : undefined; }, nrs = new Uint32Array(Math.max(1, e.anz)); e.nrs = [];
     for (let i = 0; i < e.anz; i++) { const grund = zahl("GELAENDEPUNKT", i), lat = zahl("Latitude", i), lon = zahl("Longitude", i); if (grund === undefined || lat === undefined || lon === undefined) continue; const nr = frei.pop() || naechstes++; if (nr >= HMAX) { naechstes--; break; }
-      const max = zahl("DACH_MAX", i) ?? grund+7, min = zahl("DACH_MIN", i) ?? max-2; haeuser.set(nr, { nr, lat, lon, grund, traufe: klemm(min-grund, 1.8, 25), hoehe: zahl("GESAMTHOEHE", i) ?? max-grund, egid: zahl("EGID", i), name: String(t.NAME_KOMPLETT && t.NAME_KOMPLETT[i] || "").trim() }); nrs[i] = nr; e.nrs.push(nr); zumAmt(haeuser.get(nr)); schreibeHaus(nr); }
+      const max = zahl("DACH_MAX", i) ?? grund+7, min = zahl("DACH_MIN", i) ?? max-2; haeuser.set(nr, { nr, lat, lon, grund, traufe: klemm(min-grund, 1.8, 25), hoehe: zahl("GESAMTHOEHE", i) ?? max-grund, egid: zahl("EGID", i), objekt: String(t.OBJEKTART && t.OBJEKTART[i] || ""), name: String(t.NAME_KOMPLETT && t.NAME_KOMPLETT[i] || "").trim() }); nrs[i] = nr; e.nrs.push(nr); zumAmt(haeuser.get(nr)); schreibeHaus(nr); }
     for (let i = 5; i < U.length; i += 6) U[i] = nrs[U[i]] || 0; e.gpu = puffer(e.vb, VB); e.vb = null; hausK.add(e); bauStand++;
   }
-  function hausWeg(e) { hausK.delete(e); e.gpu.destroy(); for (const nr of e.nrs) { const h = haeuser.get(nr); if (h) h.feld.nrs.delete(nr); haeuser.delete(nr); frei.push(nr); } }
+  function hausWeg(e) { hausK.delete(e); if (e.saeulen) { stuetzK.delete(e.saeulen); e.saeulen.gpu.destroy(); } e.gpu.destroy(); for (const nr of e.nrs) { const h = haeuser.get(nr); if (h) h.feld.nrs.delete(nr); haeuser.delete(nr); frei.push(nr); } }
   /* Gebäuderegister (Bauperiode, Gebäudeklasse): Der Dienst ist für einzelne Klicks gedacht, viele kleine Abfragen sperrt swisstopo. Darum nur rund ums Fahrzeug,
      in grossen Feldern, das nächste zuerst, höchstens 12 Abfragen auf einmal und danach 40 je Minute. Weiter weg genügt der Stil aus Form und Lage. */
   const AMT = { dx: .006, dy: .004, weit: 900, vorrat: 12, takt: 1500, seite: 200 }, register = new Map(); let amtLaeuft = 0, amtPannen = 0, amtPause = 0, amtVorrat = AMT.vorrat, amtZeit = 0;
@@ -1205,19 +1238,30 @@ async function start() {
     const n = Math.max(1, Math.round(L/1.9)); for (let i = 0; i <= n; i++) balken(v, P(i/n, .10, .18), P(i/n, .10, 1.12), .06, .06, 2); balken(v, P(0, .10, 1.08), P(1, .10, 1.08), .075, .06, 2); for (const h of [.38, .60, .82]) balken(v, P(0, .10, h), P(1, .10, h), .03, .03, 2);
     e.sperre.push([ax-nx*.25, ay-ny*.25, bx-nx*.25, by-ny*.25, Math.min(az, bz), Math.max(az, bz)+1.1, nx, ny]);
   }
+  /* ---------- Stützen unter freistehenden Dächern ---------- */
+  function netzAus(v, off) { const b = new ArrayBuffer(v.length/7*24), F = new Float32Array(b), S = new Int16Array(b), U = new Uint32Array(b), box = [1e9,1e9,1e9,-1e9,-1e9,-1e9]; for (let j = 0, q = 0; j < v.length; j += 7, q++) { for (let c = 0; c < 3; c++) { F[q*6+c] = v[j+c]; S[q*12+6+c] = v[j+3+c]*32767; const w = v[j+c]+off[c]; box[c] = Math.min(box[c], w); box[c+3] = Math.max(box[c+3], w); } U[q*6+5] = v[j+6]; } return { gpu: puffer(b, VB), n: v.length/7, off, box }; }
+  function stuetzenSchritt() {
+    if (saetze[0].nah || [...netzK.values()].some(e => e.st === 1)) return; let frei = 24; // erst wenn die Häuser rundum da sind: auch das Nachbarhaus kann ein Dach tragen
+    for (const e of hausK) { const d = e.stuetzen; if (!d || !d.length || e.saeulen || boxAbst([e.box[0], e.box[1], e.box[3], e.box[4]], s.x, s.y) > 420) continue; if (frei <= 0) return; const v = [], P = [], O = e.off; let warten = false;
+      for (let i = 0; i < d.length && !warten; i += 4) { const x = d[i], y = d[i+1], z = d[i+2], g = boden(x, y); frei--; if (g === undefined || !(bodT.z >= 16 || bodT.kunst)) { warten = true; break; } let steht = null;
+        const t = strahl(x, y, z-.12, x+.01, y+.01, g-.6), fuss = t <= 1 ? z-.12-t*(z-.12-g+.6) : g-.5, hoch = z-fuss; if (hoch > 2 && z-g < 14 && !P.some(p => p && Math.hypot(p[0]-x, p[1]-y) < 2.2) && ![[2.4,0],[-2.4,0],[0,2.4],[0,-2.4]].some(([a, b]) => strahl(x, y, z-1, x+a, y+b, z-1) <= 1) && ![...netzK.values()].some(k => k.st === 2 && k.linien.some(l => l.art < 2 && linieAbst(l, x, y) < l.b[0]+.3))) steht = [x, y, z, fuss];
+        const vor = d[i+3] && P[P.length-1]; if (steht) { const w = hoch > 6 ? .3 : .18; balken(v, [x-O[0], y-O[1], fuss-O[2]], [x-O[0], y-O[1], z-O[2]], w, w, 3); if (vor && Math.hypot(vor[0]-x, vor[1]-y) < 16) balken(v, [vor[0]-O[0], vor[1]-O[1], vor[2]-O[2]-.24], [x-O[0], y-O[1], z-O[2]-.24], .14, .22, 3); } P.push(steht); }
+      if (warten) continue; e.stuetzen = null; const S = P.filter(Boolean); if (S.length) { e.saeulen = netzAus(v, O); e.saeulen.orte = S; stuetzK.add(e.saeulen); } }
+  }
+  function anSaeule(x, y, z, k, f) { const S = Math.sin(k), C = Math.cos(k), b = f.breite/2+.1; for (const e of stuetzK) { if (x < e.box[0]-4 || x > e.box[3]+4 || y < e.box[1]-4 || y > e.box[4]+4) continue; for (const [a, c, o, u] of e.orte) { if (z < u-.2 || z > o) continue; const dx = a-x, dy = c-y, v = dx*S+dy*C, q = -dx*C+dy*S; if (v < f.vorn+.35 && v > f.hinten-.35 && Math.abs(q) < b) { const n = Math.hypot(dx, dy) || 1; tref = [-dx/n, -dy/n]; return true; } } } return false; }
   const anGelaender = (p, q, z) => { for (const e of bauK) if (e.sperre) for (const r of e.sperre) { if (z < r[4] || z > r[5]+.6) continue; const cx = r[0], cy = r[1], dx = r[2]-cx, dy = r[3]-cy, ex = q[0]-p[0], ey = q[1]-p[1], n = ex*dy-ey*dx; if (Math.abs(n) < 1e-9) continue; const u = ((cx-p[0])*dy-(cy-p[1])*dx)/n, w = ((cx-p[0])*ey-(cy-p[1])*ex)/n; if (u >= 0 && u <= 1 && w >= 0 && w <= 1) { tref = [r[6], r[7]]; return true; } } return false; };
 
-  /* ---------- Leitpfosten, nur an Hauptstrassen und nur ausserorts ----------
-     Hauptstrassen sind bei swisstopo «primary» und «secondary», das sind die Strassen mit Nummer. Autobahnen, Rampen und Nebenstrassen bekommen keine.
+  /* ---------- Leitpfosten: an Hauptstrassen ausserorts und an Autobahnen ----------
+     Hauptstrassen sind bei swisstopo «primary» und «secondary», das sind die Strassen mit Nummer. Rampen und Nebenstrassen bekommen keine. An Autobahnen stehen sie nur am äusseren Rand.
      Masse und Abstände nach dem Normal 241.402 des Kantons Thurgau (1 m hoch, 50 cm neben der Fahrbahn, 50 m auf der Geraden, in Kurven dichter),
      Aussehen nach SSV 6.30 und 6.31: vorn ein stehendes Rechteck, hinten zwei runde Punkte. Der Abstand nach Radius ist eine eigene Näherung. */
-  const PFOSTEN = { rand: [.5, .3, .8, 1.2], weit: 440, abstand: r => klemm(1.6*Math.sqrt(r), 8, 50) }, pfK = new Set(); let pfNah = [], pfNr = 0, pfRunde = 0;
+  const PFOSTEN = { rand: [.5, .3, .8, 1.2], eng: [.5, .35, .22], weit: 440, abstand: r => klemm(1.6*Math.sqrt(r), 8, 50) }, pfK = new Set(); let pfNah = [], pfNr = 0, pfRunde = 0;
   const wende = (a, m, b) => { const x = m[0]-a[0], y = m[1]-a[1], u = b[0]-m[0], v = b[1]-m[1]; return Math.abs(Math.atan2(x*v-y*u, x*u+y*v)); }; // Richtungsänderung im Punkt m
   function pfostenPlan(e) { // Strassenstücke verketten und Standorte nach Kurvenradius verteilen
     const H = e.linien.filter(l => l.hauptstrasse && !l.bruecke && l.p.length >= 4), enden = new Map(), weg = new Set(), plan = [];
     const ort = (l, z) => { const p = l.p, o = z ? p.length-2 : 0; return Math.round(p[o]*2)+"/"+Math.round(p[o+1]*2); }, raus = (l, z) => { const p = l.p, n = p.length, a = z ? n-2 : 0, b = z ? n-4 : 2, d = Math.hypot(p[a]-p[b], p[a+1]-p[b+1]) || 1; return [(p[a]-p[b])/d, (p[a+1]-p[b+1])/d]; };
     for (const l of H) for (const z of [0, 1]) { const k = ort(l, z); if (enden.has(k)) enden.get(k).push([l, z]); else enden.set(k, [[l, z]]); }
-    const weiter = (l, z) => { const r = raus(l, z); let best = null, bc = .8; for (const [m, y] of enden.get(ort(l, z))) { if (weg.has(m)) continue; const t = raus(m, y), c = -r[0]*t[0]-r[1]*t[1]; if (c > bc) { bc = c; best = [m, y]; } } if (best) weg.add(best[0]); return best; };
+    const weiter = (l, z) => { const r = raus(l, z); let best = null, bc = .8; for (const [m, y] of enden.get(ort(l, z))) { if (weg.has(m) || m.hauptstrasse !== l.hauptstrasse) continue; const t = raus(m, y), c = -r[0]*t[0]-r[1]*t[1]; if (c > bc) { bc = c; best = [m, y]; } } if (best) weg.add(best[0]); return best; };
     for (const start of H) { if (weg.has(start)) continue; weg.add(start); const kette = [[start, false]]; let m;
       for (let l = start, z = 1; (m = weiter(l, z)); l = m[0], z = 1-m[1]) kette.push([m[0], m[1] === 1]); for (let l = start, z = 0; (m = weiter(l, z)); l = m[0], z = 1-m[1]) kette.unshift([m[0], m[1] === 0]);
       const S = [], P = []; let ganz = 0; for (const [l, um] of kette) for (let j = 0, n = l.p.length/2-1; j < n; j++) { const i = um ? n-1-j : j, a = um ? i+1 : i, b = um ? i : i+1, d = Math.hypot(l.p[b*2]-l.p[a*2], l.p[b*2+1]-l.p[a*2+1]); if (!P.length) P.push([l.p[a*2], l.p[a*2+1]]); P.push([l.p[b*2], l.p[b*2+1]]); S.push({ l, i, um, d }); ganz += d; }
@@ -1225,18 +1269,20 @@ async function start() {
       const eng = (j, L) => { let a = j, b = j, da = 0, db = 0; while (a > 0 && da < L) da += S[--a].d; while (b < n && db < L) db += S[b++].d; if (da < L*.6 || db < L*.6) return [0, 1e9]; const w = wende(P[a], P[j], P[b]); return [w, (da+db)/2/Math.max(w, 1e-4)]; };
       const A = S.map((_, j) => { const [, r] = eng(j, 25), [w, q] = eng(j, 10); return PFOSTEN.abstand(w > .25 ? Math.min(r, q) : r); }); for (let j = 1; j < n; j++) A[j] = Math.min(A[j], A[j-1]+S[j-1].d*.5); for (let j = n-2; j >= 0; j--) A[j] = Math.min(A[j], A[j+1]+S[j+1].d*.5); // Übergang vor der Kurve
       const summe = S.reduce((a, x, j) => a+x.d/A[j], 0), zahl = Math.max(summe > .35 ? 1 : 0, Math.round(summe)); let bis = 0, k = 0;
-      for (let j = 0; j < n; j++) { const dazu = S[j].d/A[j]; for (let z; k < zahl && (z = (k+.5)*summe/zahl) <= bis+dazu; k++) { const { l, i, um } = S[j], u = klemm((z-bis)/(dazu || 1), 0, 1), t = um ? 1-u : u; if (!l.ortsteil[i]) plan.push({ l, i, t, abstand: A[j], x: l.p[i*2]+(l.p[i*2+2]-l.p[i*2])*t, y: l.p[i*2+1]+(l.p[i*2+3]-l.p[i*2+1])*t, fertig: false }); } bis += dazu; } }
+      for (let j = 0; j < n; j++) { const dazu = S[j].d/A[j]; for (let z; k < zahl && (z = (k+.5)*summe/zahl) <= bis+dazu; k++) { const { l, i, um } = S[j], u = klemm((z-bis)/(dazu || 1), 0, 1), t = um ? 1-u : u; if (l.hauptstrasse === 2 || !l.ortsteil[i]) plan.push({ l, i, t, abstand: A[j], x: l.p[i*2]+(l.p[i*2+2]-l.p[i*2])*t, y: l.p[i*2+1]+(l.p[i*2+3]-l.p[i*2+1])*t, fertig: false }); } bis += dazu; } }
     return plan;
   }
-  function pfostenFrei(x, y) { // nicht auf einer Fahrbahn, einem Weg, in einem Bach oder unter einer Brücke
+  function pfostenFrei(x, y, tx, ty, eng) { // nicht auf einer Fahrbahn, einem Weg, in einem Bach oder unter einer Brücke. eng: auch im schmalen Streifen zwischen Strasse und Veloweg oder am Bachbord
     if (deckHoehe(x, y, 1e9) !== undefined) return false;
-    for (const e of netzK.values()) if (e.st === 2) for (const L of [e.linien, e.baeche]) for (const l of L) { if (l.box && boxAbst(l.box, x, y) > 9) continue; const p = l.p, b = l.b, luft = l.art === 1 ? .6 : .2; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), qx = x-p[i]-dx*t, qy = y-p[i+1]-dy*t, links = dx*qy-dy*qx > 0 ? 0 : 1; if (Math.hypot(qx, qy) < b[i+links]+(b[i+2+links]-b[i+links])*t+luft) return false; } }
+    for (const e of netzK.values()) if (e.st === 2) for (const L of eng ? [e.linien] : [e.linien, e.baeche]) for (const l of L) { if (l.box && boxAbst(l.box, x, y) > 9) continue; const p = l.p, b = l.b; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], laengs = Math.abs(dx*tx+dy*ty) > .94*Math.hypot(dx, dy), luft = eng && laengs ? .07 : l.art === 1 && !laengs ? .6 : .2, t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), qx = x-p[i]-dx*t, qy = y-p[i+1]-dy*t, links = dx*qy-dy*qx > 0 ? 0 : 1; if (Math.hypot(qx, qy) < b[i+links]+(b[i+2+links]-b[i+links])*t+luft) return false; } }
     return true;
   }
+  const linieAbst = (l, x, y) => { let m = 1e9; if (boxAbst(l.box, x, y) > 30) return m; const p = l.p; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1); m = Math.min(m, Math.hypot(x-p[i]-dx*t, y-p[i+1]-dy*t)); } return m; };
   function pfostenHoehe(p) { const g = boden(p.x, p.y), z = bodT ? bodT.z : 0, r = boden(p.rx, p.ry); if (g === undefined || r === undefined) return false; p.zoll = z; const h = klemm(r, g-.15, g+.15), neu = p.z === undefined || Math.abs(h-p.z) > .03; if (neu) { p.z = h; p.geo = null; } return neu; }
   function pfostenSetzen(q, v) { // v: 1 links, -1 rechts der Linie
     const { l, i, t } = q, p = l.p, dx = p[i*2+2]-p[i*2], dy = p[i*2+3]-p[i*2+1], L = Math.hypot(dx, dy) || 1, tx = dx/L, ty = dy/L, o = v > 0 ? 0 : 1, b = l.b[i*2+o]+(l.b[i*2+2+o]-l.b[i*2+o])*t, aus = r => [q.x-ty*v*(b+r), q.y+tx*v*(b+r)];
-    for (const r of PFOSTEN.rand) { const [x, y] = aus(r); if (!pfostenFrei(x, y)) continue; const n = [tx*v, ty*v]; for (const e of netzK.values()) if (e.pf) for (const a of e.pf.da) { const d = Math.hypot(a.x-x, a.y-y); if (d < 2.5 || d < q.abstand*.55 && a.n[0]*n[0]+a.n[1]*n[1] > .5) return null; } const [rx, ry] = aus(-.1), neu = { x, y, rx, ry, n, nr: pfNr++, um: null, geo: null }; return pfostenHoehe(neu) ? neu : null; } return null;
+    if (l.hauptstrasse === 2) { const [x, y] = aus(6); for (const e of netzK.values()) if (e.st === 2) for (const m of e.linien) if (m.hauptstrasse === 2 && m !== l && linieAbst(m, x, y) < 9 && linieAbst(m, q.x, q.y) > 4) return null; } // dort liegt die Gegenfahrbahn
+    for (const [r, eng] of [...PFOSTEN.rand.map(r => [r, false]), ...PFOSTEN.eng.map(r => [r, true])]) { const [x, y] = aus(r); if (!pfostenFrei(x, y, tx, ty, eng)) continue; const n = [tx*v, ty*v]; for (const e of netzK.values()) if (e.pf) for (const a of e.pf.da) { const d = Math.hypot(a.x-x, a.y-y); if (d < 2.5 || d < q.abstand*.55 && a.n[0]*n[0]+a.n[1]*n[1] > .5) return null; } const [rx, ry] = aus(-.1), neu = { x, y, rx, ry, n, nr: pfNr++, um: null, geo: null }; return pfostenHoehe(neu) ? neu : null; } return null;
   }
   function pfostenForm(p) { // je Ecke: Ort ab Fusspunkt, Normale, Höhe am Pfosten, Material (1 weiss, 2 schwarz, 3 Rückstrahler, 4 liegender Rückstrahler)
     const v = []; let U = [0,0,1], N = [p.n[0], p.n[1], 0]; if (p.um) { const [x, y] = p.um, g = boden(p.x+x, p.y+y) ?? p.z; U = V.norm([x, y, klemm(g-p.z, -.6, .6)+.05]); N = V.cross(V.norm(V.cross(U, [0,0,1])), U); N = V.mul(N, -1); } const Q = V.cross(U, N), fuss = p.um ? 0 : -.3, K = 10;
@@ -1273,7 +1319,7 @@ async function start() {
       for (let i = Math.max(0, f(x0)-e.gx); i <= Math.min(e.nx-1, f(x1)-e.gx); i++) for (let j = Math.max(0, f(y0)-e.gy); j <= Math.min(e.ny-1, f(y1)-e.gy); j++) { const zelle = j*e.nx+i;
         for (let n = e.zs[zelle], bis = e.zs[zelle+1]; n < bis; n++) { const t = e.zl[n]*9, e1x = q[t+3]-q[t], e1y = q[t+4]-q[t+1], e1z = q[t+5]-q[t+2], e2x = q[t+6]-q[t], e2y = q[t+7]-q[t+1], e2z = q[t+8]-q[t+2], px = dy*e2z-dz*e2y, py = dz*e2x-dx*e2z, pz = dx*e2y-dy*e2x, det = e1x*px+e1y*py+e1z*pz; if (Math.abs(det) < 1e-7) continue; const sx = ax-q[t], sy = ay-q[t+1], sz = az-q[t+2], u = (sx*px+sy*py+sz*pz)/det; if (u < 0 || u > 1) continue; const qx = sy*e1z-sz*e1y, qy = sz*e1x-sx*e1z, qz = sx*e1y-sy*e1x, v = (dx*qx+dy*qy+dz*qz)/det; if (v < 0 || u+v > 1) continue; const w = (e2x*qx+e2y*qy+e2z*qz)/det; if (w >= 0 && w <= 1 && w < min) { min = w; const nx = e1y*e2z-e1z*e2y, ny = e1z*e2x-e1x*e2z, l2 = Math.hypot(nx, ny) || 1; tref = [nx/l2, ny/l2]; } } } }
     return min; }
-  function stoesst(x, y, h, k, f) { const c = Math.cos(k), n = Math.sin(k), P = (v, l) => [x+n*v-c*l, y+c*v+n*l], b = f.breite/2, a = f.vorn+.3, r = f.hinten-.3, e = [P(a, b), P(a, -b), P(r, -b), P(r, b)], z = h+(f.flug ? .1 : .75); for (let i = 0; i < 4; i++) { const p = e[i], q = e[(i+1)&3]; if (strahl(p[0], p[1], z, q[0], q[1], z) <= 1 || !f.flug && anGelaender(p, q, z)) return true; } return anParkauto(x, y, h, k, f); }
+  function stoesst(x, y, h, k, f) { const c = Math.cos(k), n = Math.sin(k), P = (v, l) => [x+n*v-c*l, y+c*v+n*l], b = f.breite/2, a = f.vorn+.3, r = f.hinten-.3, e = [P(a, b), P(a, -b), P(r, -b), P(r, b)], z = h+(f.flug ? .1 : .75); for (let i = 0; i < 4; i++) { const p = e[i], q = e[(i+1)&3]; if (strahl(p[0], p[1], z, q[0], q[1], z) <= 1 || !f.flug && anGelaender(p, q, z)) return true; } if (anSaeule(x, y, z, k, f)) return true; return anParkauto(x, y, h, k, f); }
   const ueberdacht = (x, y) => { const g = boden(x, y); return g !== undefined && strahl(x, y, g+.4, x+.01, y+.01, g+60) <= 1; };
 
   /* ---------- Fahrzustand ---------- */
@@ -1620,7 +1666,7 @@ async function start() {
     B = Math.max(8, Math.round(cv.clientWidth*skala)); H = Math.max(8, Math.round(cv.clientHeight*skala)); if (cv.width !== B || cv.height !== H) { cv.width = B; cv.height = H; } ziele(); hausHinauf(); luftbildSchritt(kam, V.norm([vorn[0], vorn[1], 1e-4]), kam[2]-(boden(kam[0], kam[1]) ?? kam[2]-2)); gelaendeSchritt(jetzt);
     if (Math.abs(s.x-boK.x) > 9 || Math.abs(s.y-boK.y) > 9) { boK.x = Math.round(s.x+Math.sin(s.kurs)*8); boK.y = Math.round(s.y+Math.cos(s.kurs)*8); boK.stand = ""; }
     if (gams.leer) return; let dr = 0, au = 0; const { n, gras } = rahmenDaten(jetzt); let on = 0; const ortNr = (x, y, z) => { if (on >= OMAX) return OMAX-1; orteD.set([x-kam[0], y-kam[1], z-kam[2], 0], on*4); return on++; };
-    const gelL = aktiv.filter(t => t.da).sort((a, b) => a.fern-b.fern).map(t => [t, ortNr(t.x0+t.bx/2, t.y0+t.by/2, t.h0)]), hausL = [...hausK].map(e => [e, ortNr(...e.off), imBild(...e.box)]), bauL = [...bauK, ...gelK].map(e => [e, ortNr(...e.off), imBild(...e.box)]), pfL = [...pfK].map(e => [e, ortNr(...e.off), imBild(...e.box)]), W = wagen[fz], K = haltung(FAHRZEUGE[fz], W.info), relL = mal(T(-kam[0], -kam[1], -kam[2]), lage), dd = new Float32Array(64*16), fL = []; { let nr = 0; for (const t of W.teile) for (const M of K[t.teil] || [EINS]) { const erst = nr; if (Array.isArray(M[0])) for (const m of M) dd.set(mal(relL, m), 16*nr++); else dd.set(mal(relL, M), 16*nr++); fL.push([t, erst]); } } Q.writeBuffer(dingB, 0, dd); parkBild(n); const parke = (p, pipe, k, fein) => { if (!parkNah.length) return; p.setPipeline(pipe); const [a, b] = parkZeichne(p, k, fein); dr += a; au += b; };
+    const gelL = aktiv.filter(t => t.da).sort((a, b) => a.fern-b.fern).map(t => [t, ortNr(t.x0+t.bx/2, t.y0+t.by/2, t.h0)]), hausL = [...hausK].map(e => [e, ortNr(...e.off), imBild(...e.box)]), bauL = [...bauK, ...gelK, ...stuetzK].map(e => [e, ortNr(...e.off), imBild(...e.box)]), pfL = [...pfK].map(e => [e, ortNr(...e.off), imBild(...e.box)]), W = wagen[fz], K = haltung(FAHRZEUGE[fz], W.info), relL = mal(T(-kam[0], -kam[1], -kam[2]), lage), dd = new Float32Array(64*16), fL = []; { let nr = 0; for (const t of W.teile) for (const M of K[t.teil] || [EINS]) { const erst = nr; if (Array.isArray(M[0])) for (const m of M) dd.set(mal(relL, m), 16*nr++); else dd.set(mal(relL, M), 16*nr++); fL.push([t, erst]); } } Q.writeBuffer(dingB, 0, dd); parkBild(n); const parke = (p, pipe, k, fein) => { if (!parkNah.length) return; p.setPipeline(pipe); const [a, b] = parkZeichne(p, k, fein); dr += a; au += b; };
     const eigen = ansicht === 1, wagenTeile = (p, glas) => { let puf = null; for (const [t, i] of fL) { const g = t.gpu || W.gpu; if (g !== puf) { p.setVertexBuffer(0, puf = g); p.setIndexBuffer(t.ib || W.ib, "uint32"); } const ro = /^rotor/.test(t.teil); if (glas === 0 && ro || glas !== 2 && eigen && (t.teil === "kopf" || FAHRZEUGE[fz].flug)) continue; if (glas === 1) { if (ro) { p.drawIndexed(t.n, 1, t.von, 0, i); au++; } else if (t.glas) { p.drawIndexed(t.glas, 1, t.von+t.n, 0, i); dr += t.glas/3; au++; } } else if (t.n && !(glas === 2 && ro)) { p.drawIndexed(t.n, 1, t.von, 0, i); dr += t.n/3; au++; } } };
     umKacheln = stufe > 0 ? aktiv.map(t => [t, ortNr(t.x0+t.bx/2, t.y0+t.by/2, t.h0)]) : [];
     // Bodenkarte fürs Gras nur bei Bedarf erneuern
@@ -1710,7 +1756,7 @@ async function start() {
   const gams = window.gams = { arbeiter, amt: () => ({ felder: register.size, laeuft: amtLaeuft, pannen: amtPannen, vorrat: amtVorrat }), hausK, s, FW, schritt, FAHRZEUGE, untergrund, losfahren, oeffne, klangKnoten, menueOffen: () => menue, grund: () => grund.nr, info: () => wagen[fz].info, springe, waehle, waehleAuto, autos: () => autoD.map(a => a.name), tasten, saetze, haeuser, kacheln, luft, STUFE, boden, strasse: strasse3, deckHoehe, strahl, stoesst, ueberdacht, zuXY, zuGrad, dev, zustand: () => ({ wand, offen, bereit: s.bereit, geoid, gpuFehler, decks: decks.size, haus: hausK.size, baeume: baumEnde*BL, kacheln: kacheln.size, aktiv: aktiv.length, gelOffen, luftOffen, luftGrob, satz: saetze.map(t => t.offen), flug: { ...flug }, zoll: bodT && bodT.z, bildFehler, gpuMs, netz: [...netzK.values()].map(e => e.st).join(''), gelaender: [...gelK].reduce((s, g) => s+g.n/3, 0), pfosten: [...netzK.values()].reduce((s, e) => s+(e.pf ? e.pf.da.length : 0), 0), geparkt: parkNah.length, ...zaehl }), geparkt: () => parkNah, parkformen: () => parkT, netzK, bauK, netzStand: () => netzStand, ansicht: n => { ansicht = n; camH = null; }, dreh: (a, b, z) => { orbit = a; orbitHoch = b; if (z) zoom = z; orbitZeit = performance.now()+1e9; }, stufe: () => [stufe, resF, bildMs], zaehler: async () => { const b = dev.createBuffer({ size: 64*20, usage: GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ }), e = dev.createCommandEncoder(); e.copyBufferToBuffer(indB, 0, b, 0, 64*20); Q.submit([e.finish()]); await b.mapAsync(GPUMapMode.READ); const u = new Uint32Array(b.getMappedRange()); return Array.from({ length: LG+3 }, (_, i) => [u[i*5], u[i*5+1]]); }, kam: () => kam };
   gams.bild = jetzt => {
     automatik(jetzt-zuletzt, jetzt); let dt = Math.min((jetzt-zuletzt)/1000, .1); zuletzt = jetzt; if (dt <= 0) dt = .001; const n = Math.max(1, Math.ceil(dt/.02)); for (let i = 0; i < n; i++) schritt(dt/n);
-    if (!s.bereit) { const g = boden(s.x, s.y); s.h = g === undefined ? 1200 : g; camH = null; } kamera(dt); if (jetzt-satzZeit > 160) { satzZeit = jetzt; saetze[0].schritt(Lq.haus); saetze[1].schritt(Lq.baumWeit); saetze[2].schritt(3500); amtSchritt(jetzt); netzSchritt(); breitenSchritt(); bachSchritt(); gelaenderSchritt(); pfostenSchritt(); parkSchritt(); aufDieStrasse(); } if (jetzt-putzZeit > 3000) { putzZeit = jetzt; gelAufraeumen(jetzt); if (Math.hypot(s.x, s.y) > 16000 && !FAHRZEUGE[fz].flug) springe([startOrt[0], ...zuGrad(s.x, s.y), grad(s.kurs), startOrt[4]]); }
+    if (!s.bereit) { const g = boden(s.x, s.y); s.h = g === undefined ? 1200 : g; camH = null; } kamera(dt); if (jetzt-satzZeit > 160) { satzZeit = jetzt; saetze[0].schritt(Lq.haus); saetze[1].schritt(Lq.baumWeit); saetze[2].schritt(3500); amtSchritt(jetzt); netzSchritt(); breitenSchritt(); bachSchritt(); gelaenderSchritt(); stuetzenSchritt(); pfostenSchritt(); parkSchritt(); aufDieStrasse(); } if (jetzt-putzZeit > 3000) { putzZeit = jetzt; gelAufraeumen(jetzt); if (Math.hypot(s.x, s.y) > 16000 && !FAHRZEUGE[fz].flug) springe([startOrt[0], ...zuGrad(s.x, s.y), grad(s.kurs), startOrt[4]]); }
     menueSchritt(jetzt, dt); male(jetzt); karte(jetzt); tonSchritt(jetzt);
     if (offen) { const seit = jetzt-anfang; status("Luftbild", bildFehler > 200 ? "Verbindung stockt" : luftGrob ? "lädt" : "bereit"); if (s.bereit && (seit > 25000 || (seit > 1500 && !luftGrob && gelOffen < 3 && !saetze[0].nah && !saetze[2].nah || (seit > 9000 && !luftGrob && !saetze[0].nah)))) { offen = false; $("laden").classList.add("da"); s.v = 0; } else if (!s.bereit && seit > 40000) fatal("Die Geländedaten kommen nicht an. Prüfe die Verbindung zu 3d.geo.admin.ch und lade die Seite neu."); }
     if (jetzt-hud > 100) { hud = jetzt; $("kmh").textContent = Math.round(Math.abs(s.v)*3.6); $("hoehe").textContent = geoid !== null ? Math.round(s.h-geoid)+" m ü. M." : ""; const st = Math.round(Math.tan(s.nick)*100); $("info").textContent = FAHRZEUGE[fz].flug ? `${Math.max(0, Math.round(s.h-(boden(s.x,s.y) ?? s.h)))} m über Boden` : `${(s.km/1000).toFixed(2)} km   ${st > 0 ? "+" : ""}${st} %   ↑ ${Math.round(s.auf)} m`; }

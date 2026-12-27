@@ -52,17 +52,18 @@ async function baueBaum() {
 const PUTZ = ["#efe9dc","#f2f0ea","#e9dcc0","#ecd9a9","#e6c9a4","#dfe0dc","#d9c7b2","#e8d3c6","#cfd6cf","#e3c98d","#d7cbb9","#f0e3cc","#c9b79c","#dcc3b5","#b9c4c2","#e2ddd1"];
 const MODERN = ["#f3f3f0","#e4e4e1","#c9cac8","#8f9291","#5b5e60","#efece4","#d8d2c6","#a7a29a","#a88272","#e9e6dd"], HOLZ = ["#6b4326","#4d2f1c","#83562f","#5b3a24","#9a6a3c","#3f2a1d","#74503a","#8d8072"];
 const LADEN = ["#2f5a3c","#7a2a22","#5b3b25","#3d5872","#6c6f6b","#1f4032","#8f3b2a","#47331f","#a9a79f"], BLECH = ["#b9bfc2","#8d979c","#d7d8d4","#5d6b73","#93655a","#6f8571","#c9c2b0"];
-const PERIODE = { 8011: 1890, 8012: 1932, 8013: 1953, 8014: 1966, 8015: 1976, 8016: 1983, 8017: 1988, 8018: 1993, 8019: 1998, 8020: 2003, 8021: 2008, 8022: 2013, 8023: 2019 };
+const SCHLICHT = ["#c9cbcb","#b7b6b0","#d9d9d5","#a9adaf"], PERIODE = { 8011: 1890, 8012: 1932, 8013: 1953, 8014: 1966, 8015: 1976, 8016: 1983, 8017: 1988, 8018: 1993, 8019: 1998, 8020: 2003, 8021: 2008, 8022: 2013, 8023: 2019 };
 function hausstil(h) {
   const r = zufall((+h.egid || h.nr)*7919+13); r(); const e = Math.max(h.traufe, 2), a = r(), b = r(), aus = l => l[Math.floor(r()*l.length)], g = h.reg || {};
   const jahr = +g.gbauj || PERIODE[g.gbaup] || 0, k = +g.gklas || 0; let typ;
-  if (/kirche|kapelle/i.test(h.name || "") || k === 1272) typ = 6;
+  if (/flugdach|lagertank|hochkamin|kuehlturm|mauer/i.test(h.objekt || "")) typ = 8; // schlicht, ohne Fenster und Türen
+  else if (/kirche|kapelle/i.test(h.name || "") || /^(kapelle|sakral)/i.test(h.objekt || "") || k === 1272) typ = 6;
   else if (k === 1242) typ = 5; else if ([1251,1252,1230].includes(k)) typ = 3; else if (k === 1271) typ = 4;
   else if (k === 1122 && e > 7.5) typ = 7;
   else if (k) typ = jahr >= 1988 ? 2 : jahr && jahr < 1935 ? (a < .6 ? 1 : 0) : (a < .16 ? 1 : 0);
   else if (h.hoehe < 4.4) typ = 5; else if (h.hoehe < 6 && a < .45) typ = 4; else if (e > 9 && a < .5) typ = 7; else typ = a < .4 ? 0 : a < .72 ? 1 : 2;
   const st = Math.min(24, Math.max(1, Math.round(e/(typ === 3 ? 4 : typ === 2 || typ === 7 ? 2.85 : 2.65))));
-  const wand = typ === 1 || typ === 4 ? aus(HOLZ) : typ === 2 || typ === 7 ? aus(MODERN) : typ === 3 ? aus(BLECH) : typ === 6 ? "#f4f1e8" : aus(PUTZ);
+  const wand = typ === 1 || typ === 4 ? aus(HOLZ) : typ === 2 || typ === 7 ? aus(MODERN) : typ === 3 ? aus(BLECH) : typ === 6 ? "#f4f1e8" : typ === 8 ? aus(SCHLICHT) : aus(PUTZ);
   return { typ, st, wand, laden: typ === 2 || typ === 7 ? (b < .5 ? "#3a3d40" : b < .8 ? "#e9e9e6" : "#7d5a3c") : aus(LADEN), saat: Math.floor(r()*256) };
 }
 // a: max. Beschleunigung, p: Leistung je kg, cw: Luftwiderstand, L: Radstand

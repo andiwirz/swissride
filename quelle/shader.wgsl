@@ -108,9 +108,16 @@ struct KF { @location(0) c: vec4f, @location(1) h: f32 }
 @fragment fn karteSperre(v: HV) -> KF { var a: KF; a.c = vec4f(0.); a.h = v.p.z+F.kam.z; return a; }
 
 /* ---------- Häuser und Bauwerke ---------- */
-struct HV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) @interpolate(flat) n: vec3f, @location(2) @interpolate(flat) h: u32 }
-@vertex fn hausV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> HV { var a: HV; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n.xyz; a.h = h; return a; }
+struct HV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) @interpolate(flat) n: vec3f, @location(2) @interpolate(flat) h: u32, @location(3) @interpolate(flat) dach: f32 }
+@vertex fn hausV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> HV { var a: HV; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n.xyz; a.h = h; a.dach = n.w; return a; }
 fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let s = 1.-smoothstep(-aa, aa, d); return s.x*s.y; }
+// Vordach oder Flugdach: Unterseite aus Trapezblech oder hellem Holz mit Querträgern, Kante aus Blech
+fn vordach(p: vec3f, n: vec3f, typ: f32, saat: f32, mitte: vec2f, e: f32) -> vec3f {
+  let holz = typ == 1. || (typ == 0. && md(saat,3.) < 1.); if (n.z < -.3) { let a = md(saat,6.)*.5236; let q = p.xy-mitte; let u = dot(q, vec2f(cos(a),sin(a))); let w = dot(q, vec2f(-sin(a),cos(a))); let nah = 1.-smoothstep(.02,.10,e);
+    var c = vec3f(.55,.56,.57)*mix(.92, .80+.22*smoothstep(.12,.30,abs(fract(u/.25)-.5)), nah); if (holz) { c = vec3f(.46,.34,.21)*(.88+.2*hz(vec2f(floor(u/.14),saat)))*mix(1., smoothstep(0.,.10,fract(u/.14))*.25+.75, nah); }
+    let t = abs(fract(w/3.6)-.5)*3.6; return c*mix(1., .58, 1.-smoothstep(.10-e*.5,.13+e,t)); }
+  let bl = select(select(vec3f(.62,.64,.65), vec3f(.22,.24,.26), md(saat,2.) < 1.), vec3f(.40,.29,.18), holz); return bl*(.93+.07*step(.02,fract(dot(p.xy, vec2f(.7,.7))/1.4)));
+}
 @fragment fn hausF(v: HV) -> @location(0) vec4f {
   let dx = dpdx(v.p); let dy = dpdy(v.p); let V = normalize(v.p); let p = v.p+F.kam.xyz; let uf = F.par.y;
   var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; }
@@ -118,9 +125,10 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
   let sh = schatten(v.p, n); let li = licht(n, sh)+lampe(v.p, n);
   if (n.z > .3) { // Dach: Luftbild mit Ziegelreihen
     var c = foto(v.p.xy, dx.xy, dy.xy); let g = max(length(n.xy),.05); let fall = normalize(n.xy+1e-5); let sl = -p.z/g; let qu = dot(p.xy, vec2f(-fall.y,fall.x)); let w = (abs(dx.z)+abs(dy.z))/g;
-    let z = step(n.z,.985)*(1.-smoothstep(.04,.13,w)); let zi = floor(vec2f(qu/.24+.5*floor(sl/.34), sl/.34)); c *= mix(1., (.72+.4*smoothstep(0.,.35,fract(sl/.34)))*(.9+.2*hz(zi)), z);
+    let z = step(n.z,.985)*(1.-smoothstep(.04,.13,w))*(1.-step(.5,v.dach)); let zi = floor(vec2f(qu/.24+.5*floor(sl/.34), sl/.34)); c *= mix(1., (.72+.4*smoothstep(0.,.35,fract(sl/.34)))*(.9+.2*hz(zi)), z);
     return fertig(c*.88*mix(li, licht(vec3f(0,0,1), sh), .45), v.p);
   }
+  if (v.dach > .5) { return fertig(vordach(p, n, typ, saat, H.b.xy, length(v.p)*F.par.w)*select(li, F.ambU.rgb*1.25+F.ambO.rgb*.18+lampe(v.p, n), n.z < -.3), v.p); }
   if (n.z < -.3) { return fertig(vec3f(.17,.1,.055)*(.8+.4*step(.08,fract(dot(p.xy,vec2f(.8,.6))/.2)))*F.ambU.rgb*1.1, v.p); }
   let t = normalize(vec2f(-n.y,n.x)+1e-5); let u = dot(p.xy-mitte, t); let q = vec2f(u, y); let aa = vec2f(abs(dot(dx.xy,t))+abs(dot(dy.xy,t)), abs(dx.z)+abs(dy.z))*.7+.002; let fein = 1.-smoothstep(.04,.25,max(aa.x,aa.y));
   let seite = hz(vec2f(floor(atan2(n.y,n.x)*2.6+.5), saat)); var fh = tr/nSt; let giebel = step(tr+.15, y);
@@ -135,7 +143,7 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
   fm.y = min(fm.y, (fh-br)*.5-.12);
   let ver = md(saat,2.)*.5; let c = vec2f(floor(u/cw+ver), floor(y/fh)); let f = vec2f((fract(u/cw+ver)-.5)*cw, y-c.y*fh);
   let zu = hz(c*vec2f(1.,3.7)+saat*1.3+seite*91.); var da = step(0.,y)*uf*step(.05,fm.y);
-  if (typ==4.) { da *= step(.7,zu); } else if (typ==5.) { da *= step(.6,zu)*step(c.y,.5); } else if (typ==3.) { da *= step(.18,seite); } else { da *= step(.1,zu); }
+  if (typ==8.) { da = 0.; } else if (typ==4.) { da *= step(.7,zu); } else if (typ==5.) { da *= step(.6,zu)*step(c.y,.5); } else if (typ==3.) { da *= step(.18,seite); } else { da *= step(.1,zu); }
   let wohn = typ<=2.||typ>=6.; let tuer = select(step(.45,seite), step(.55,seite), wohn); let tx = select(0., (floor(md(saat,3.))-.5-ver)*cw, wohn);
   if (wohn && tuer>.5 && c.y<.5 && abs(u-tx)<cw*.5) { da = 0.; }
   if (y > tr) { da *= select(step(abs(u),1.7)*step(c.y,nSt+.5)*step(c.y*fh+br+fm.y*2.,tr+fh), 0., typ==2.||typ==7.||typ==3.); }
@@ -163,7 +171,7 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
   if (zu > .86 && typ != 6.) { raum = mix(raum, vec3f(.55,.54,.5), step(m.y, fi.y)); }
   farbe = mix(farbe, raum, gl); glas = gl;
   var tm = vec2f(.5,1.05); if (typ==5.) { tm = vec2f(1.25,1.08); } if (typ==4.) { tm = vec2f(1.7,1.6); } if (typ==3.) { tm = vec2f(1.9,1.9); }
-  let to = rk(q, vec2f(tx,tm.y+.02), tm, aa)*tuer*uf;
+  let to = rk(q, vec2f(tx,tm.y+.02), tm, aa)*tuer*uf*(1.-step(7.5,typ));
   if (to > 0.) { var tf = H.trim.rgb*.8*(.85+.25*step(.12,abs(fract((q.x-tx)*1.6)-.5))); if (typ==5.) { tf = mix(vec3f(.62),H.trim.rgb,step(.5,fract(saat*.37)))*(.78+.25*smoothstep(0.,.08,fract(y/.42))); } if (typ==3.) { tf = vec3f(.42,.44,.45)*(.75+.3*fract(y/.3)); } if (typ==4.) { tf = w*.6*(.8+.3*step(.06,fract(u/.24))); }
     farbe = mix(farbe, tf, to); glas *= 1.-to; }
   if ((typ==7.||(typ==2.&&md(saat,2.)<1.)||(typ==1.&&md(saat,5.)<2.)) && n.y < -.25 && c.y >= 1. && y < tr+.2 && abs(u) < select(4.6,60.,typ==7.)) { // Balkone
@@ -175,6 +183,7 @@ fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let 
 @fragment fn betonF(v: HV) -> @location(0) vec4f {
   let V = normalize(v.p); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let p = v.p+F.kam.xyz; let w = length(v.p)*F.par.w;
 if (v.h == 2u) { let R = reflect(V, n); return fertig(vec3f(.20,.205,.21)*licht(n, schatten(v.p,n))+himmel(normalize(vec3f(R.xy,max(R.z,.02))))*.16, v.p); } // Geländer
+  if (v.h == 3u) { return fertig(vec3f(.43,.44,.45)*(licht(n, schatten(v.p,n))+lampe(v.p,n)), v.p); } // Stützen: gestrichener Stahl
   var oben = asphalt(p.xy, w)*mix(1., clamp(dot(foto(v.p.xy, vec2f(2.4,0.), vec2f(0.,2.4)), vec3f(.3,.59,.11)), .09, .30)/.19, .38); var seite = vec3f(.36,.35,.33)*(.78+.38*rausch(vec2f(p.x+p.y,p.z*3.)*1.7)); seite *= 1.-.25*smoothstep(.55,.8,rausch(vec2f((p.x+p.y)*3.,p.z*.4))); if (v.h == 1u) { return fertig(seite*1.12*licht(n, schatten(v.p,n)), v.p); }
   let g = deckKarte(v.p.xy, w); if (g.r > .02 && n.z > .6) { oben = belag(oben, vec4f(g.rgb,0.), v.p.xy, p.xy, w, vec3f(0.,0.,1.)).c; }
   return fertig(mix(seite, oben, smoothstep(.6,.8,abs(n.z)))*(licht(n, schatten(v.p,n))*unterFahrzeug(v.p)+lampe(v.p,n)), v.p);
