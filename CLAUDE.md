@@ -10,7 +10,7 @@ Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer 
 npm install              einmalig (nur playwright-core für die Tests)
 npm run bauen            setzt quelle/ + modelle/ zu dist/swissride.html zusammen
 npm test                 baut und prüft alles: einheiten, bedienung, dann Fahren und Bilder in echtem Chrome mit echten Daten (tests/bilder)
-npm run einheiten        ohne Browser, 1 s: gemerkte Werte, Wiederholen, beschädigte Daten, Schutzregeln, Lizenz
+npm run einheiten        ohne Browser, 2 s: gemerkte Werte, Wiederholen, beschädigte Daten, Verkehr auf künstlichem Strassennetz, Schutzregeln, Lizenz
 npm run bedienung        20 s im Browser: Tastatur, Suche, Handy, Ausfälle der Dienste. KANAL=msedge für Edge, --nur=Handy für einen Teil
 npm test -- --kurz       nur Start, Klang, Velo
 npm test -- --baeume     prüft die lokale Variante mit Baum-, Gras- und Autopaket
@@ -28,7 +28,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*PARK*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -37,7 +37,10 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine |
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren |
+| `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
+| `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen, Bahnübergänge |
 | `quelle/parkplatz.js` | Geparkte Autos: aufstellen, zeichnen, Kollision |
+| `quelle/verkehr.js` | Fahrende Autos: Weg suchen, vorausschauen, bewegen |
 | `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
 | `quelle/klang.js` | Klangerzeugung im AudioWorklet |
 | `quelle/arbeiter.js` | Web Worker: lädt und entpackt Bilder, Gelände, Häuser, Bäume, Vektorkacheln; misst Strassenbreiten; sucht geparkte Autos im Luftbild (`parkplatz`) |
@@ -52,7 +55,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 4) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume und Gras |
 
-`haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»).
+`haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»). Ebenso ein vergessenes `const`: Es überschreibt still eine Variable des Hauptprogramms (ein `offen` im Verkehr setzte so laufend das Tempo auf null). Der Verkehrstest läuft darum im strengen Modus.
 
 ## Koordinaten
 
@@ -69,7 +72,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr.
 
 ## Abrufe und Störungen
 
@@ -105,7 +108,23 @@ Wiesen mit Graspaket: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im B
 
 ## Leitpfosten
 
-**Nur an Hauptstrassen und nur ausserorts** (Wunsch von Andi): `hauptstrasse` im Arbeiter, das sind bei swisstopo `primary` und `secondary` ohne Rampen. Keine an Autobahnen und Nebenstrassen. Masse nach dem Normal 241.402 des Kantons Thurgau: 1 m hoch, 50 cm neben der Fahrbahn, 50 m Abstand auf der Geraden. Der Abstand in Kurven (`PFOSTEN.abstand`) ist eine eigene Näherung, die Tabelle der VSS-Norm liegt nicht vor. In Fahrtrichtung rechts ein Rechteck, links zwei Punkte (SSV 6.30, 6.31). Selbst modelliert, darf veröffentlicht werden.
+**Nur an Hauptstrassen ausserorts und an Autobahnen** (Wunsch von Andi), nie an Nebenstrassen und Rampen. `hauptstrasse` im Arbeiter: 1 = `primary` und `secondary`, 2 = `motorway` und `trunk` (Pfosten nur am äusseren Rand). Masse nach dem Normal 241.402 des Kantons Thurgau: 1 m hoch, 50 cm neben der Fahrbahn, 50 m Abstand auf der Geraden. Der Abstand in Kurven (`PFOSTEN.abstand`) ist eine eigene Näherung, die Tabelle der VSS-Norm liegt nicht vor. In Fahrtrichtung rechts ein Rechteck, links zwei Punkte (SSV 6.30, 6.31). Selbst modelliert, darf veröffentlicht werden.
+
+Liegt ein Veloweg oder Bach dicht daneben, versucht `pfostenFrei` es ein zweites Mal näher am Rand (`PFOSTEN.eng`). Ohne das fehlen ganze Reihen.
+
+## Freistehende Dächer
+
+Tankstellen, Perrondächer und Unterstände sind bei swisstopo nur eine schwebende Platte. `vordaecher` im Arbeiter erkennt Dachflächen ohne Wand darunter (ab 1,8 m über dem Boden) und schlägt Stellen für Stützen vor, `stuetzenSchritt` in `netz.js` stellt sie auf den Boden, wo keine Fahrbahn und kein Gleis ist. Die Unterseite mit Trägern zeichnet `vordach` im Shader. Die Gebäudeart aus den Daten (`OBJEKTART`) entscheidet, was keine Fenster bekommt (Flugdach, Tank, Kamin, Mauer: Typ 8 in `natur.js`).
+
+## Brücken
+
+Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePlatte` baut sie zwischen den Ufern nach (Auftrag `platte` im Arbeiter). Gedeckte Brücken sind dort Häuser und bekommen keine Platte. Pfeiler sind immer erfunden: alle 26 m, wo die Platte über 3,2 m hoch liegt und unten nichts im Weg ist.
+
+Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shader ersetzt das durch die Farben daneben; wo, steht im Alphakanal der Brückenebene der Strassenkarte.
+
+## Bahngleise
+
+Verlauf aus den Vektorkacheln (`rail`, `transit`), Schotter, Schwellen und Schienen sind erfunden. Bis 170 m als Körper (Stücke von 120 m), weiter weg nur ein Streifen in der Strassenkarte. An Bahnübergängen und beim Tram bündig mit der Strasse, Schmalspur mit 71 % Breite. Keine Fahrleitungen, keine Züge.
 
 ## Geparkte Autos
 
@@ -114,6 +133,19 @@ Die Flächen stehen in den Vektorkacheln (Ebene `landuse`, Klasse `parking`). `p
 `parkSchritt` stellt sie erst auf, wenn Gelände und Strassenbreiten da sind, und lässt weg, was auf einer Fahrbahn, unter einer Brücke, in einem Haus oder an einer Böschung stünde. `parkBild` sortiert je Bild nach Form und Feinheit in einen gemeinsamen Puffer. Reichweite und Feinheit je Qualitätsstufe: `park`, `parkFein` in `STUFE`. Im Modell heisst Werkstoffart 9 «hier kommt der Lack des einzelnen Autos hin».
 
 Grenzen: Autos im tiefen Schatten und unter Bäumen werden oft übersehen. `parking` umfasst in Städten auch Plätze über Tiefgaragen; dort kann ein Marktstand als Auto gelten.
+
+## Verkehr
+
+Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
+
+- `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
+- Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
+- Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
+- Das eigene Fahrzeug zählt als Hindernis (ausser die fliegende Drohne). Wer angefahren wird, bleibt ein paar Sekunden stehen.
+- **Änderungen zuerst in `tests/einheiten.mjs` prüfen**, dort fahren 26 Autos zwei Minuten auf einem künstlichen Netz. Mehrere Startwerte (`z`) probieren: Ein einzelner Durchlauf übersieht seltene Zusammenstösse. Echte Strassennetze sind schwieriger als das künstliche, dort zählt der Test «Verkehr» in `npm test`.
+- Fahrtests rechnen im Zeitraffer, der Verkehr steht dabei still und im Weg. `tests/pruefe.mjs` schaltet ihn darum aus.
+
+Grenzen: keine Lastwagen, Busse und Ampeln, niemand überholt. In engen Ecken streifen sich selten zwei Autos im Schritttempo (gemessen: 6 Fälle in 12 Autostunden, vor allem an winzigen Verkehrsinseln). Vortritt ist eine Näherung (höhere Strassenklasse, Kreisel, links abbiegen), Signale stehen nicht in den Daten.
 
 ## Fahrphysik in Kürze
 
@@ -155,7 +187,8 @@ Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Si
 ## Offene Punkte
 
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Trottoirs, Zäune, Strassenlampen, Verkehr und Leute fehlen.
+- Trottoirs, Zäune, Strassenlampen, Leute, Züge und Fahrleitungen fehlen.
+- Unterführungen und Tunnel sind nicht ausgehoben.
 - Alle Automodelle klingen wie das eingebaute Auto.
 - Mitfotografierte Schatten im Luftbild (auffällig in engen Gassen, z. B. Bern).
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.

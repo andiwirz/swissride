@@ -98,6 +98,10 @@ async function b3dmTeil(a, r) { // einzelne Dreiecke mit Flächennormale und Geb
   const w = flach(mitte, a.ort), P = new Float64Array(nt*9), B = new Uint32Array(nt); let o = 0;
   for (const t of teile) { const M = t.M, v = new Float64Array(t.pos.length); for (let i = 0; i < v.length; i += 3) { const x = t.pos[i], y = t.pos[i+1], z = t.pos[i+2], X = M[0]*x+M[4]*y+M[8]*z+M[12], Y = M[1]*x+M[5]*y+M[9]*z+M[13], Z = M[2]*x+M[6]*y+M[10]*z+M[14]; w.um(X-(c ? 0 : mitte[0]), -Z-(c ? 0 : mitte[1]), Y-(c ? 0 : mitte[2]), v, i); }
     for (let i = 0; i+2 < t.idx.length; i += 3) { for (let q = 0; q < 3; q++) { const s = t.idx[i+q]*3; P[o*9+q*3] = v[s]; P[o*9+q*3+1] = v[s+1]; P[o*9+q*3+2] = v[s+2]; } B[o++] = t.bid ? Math.round(t.bid[t.idx[i]]) : 0; } }
+  const tab = {}; if (a.tab) for (const f of FELDER) { const s = spalte(r, k, f, n); if (s) tab[f] = Array.from(s); }
+  return koerper(P, B, nt, w, a, n, tab);
+}
+function koerper(P, B, nt, w, a, n, tab) { // Dreiecke für die Grafikkarte, Raster für Kollision und Fahrbahn
   const vb = new ArrayBuffer(nt*3*24), F = new Float32Array(vb), S = new Int16Array(vb), U = new Uint32Array(vb), cpu = new Float32Array(nt*9), box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let m = 0;
   for (let t = 0; t < nt; t++) { const q = t*9, ax = P[q+3]-P[q], ay = P[q+4]-P[q+1], az = P[q+5]-P[q+2], bx = P[q+6]-P[q], by = P[q+7]-P[q+1], bz = P[q+8]-P[q+2], nx = ay*bz-az*by, ny = az*bx-ax*bz, nz = ax*by-ay*bx, l = Math.hypot(nx, ny, nz); if (!(l > 1e-5)) continue;
     for (let e = 0; e < 3; e++) { const g = (m*3+e), x = P[q+e*3], y = P[q+e*3+1], z = P[q+e*3+2]; F[g*6] = x-w.ox; F[g*6+1] = y-w.oy; F[g*6+2] = z-w.oz; S[g*12+6] = nx/l*32767; S[g*12+7] = ny/l*32767; S[g*12+8] = nz/l*32767; U[g*6+5] = B[t]; cpu[m*9+e*3] = x; cpu[m*9+e*3+1] = y; cpu[m*9+e*3+2] = z; box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], x); box[4] = Math.max(box[4], y); box[5] = Math.max(box[5], z); } m++; }
@@ -107,8 +111,13 @@ async function b3dmTeil(a, r) { // einzelne Dreiecke mit Flächennormale und Geb
   for (const [s, l] of zell) zell.set(s, Uint32Array.from(l));
   const stuetzen = a.tab ? vordaecher(cpu, Uint32Array.from({ length: m }, (_, t) => U[t*18+5]), m, S) : null, kanten = a.kanten ? brueckenKanten(cpu, m, { Z, gx, gy, nx, zell }) : null;
   const zs = new Uint32Array(nx*ny+1), zl = new Uint32Array([...zell.values()].reduce((s, l) => s+l.length, 0)); for (let i = 0, o = 0; i < nx*ny; i++) { const l = zell.get(i); if (l) { zl.set(l, o); o += l.length; } zs[i+1] = o; } // Zelle i: Dreiecke zl[zs[i]] bis zl[zs[i+1]]
-  const tab = {}; if (a.tab) for (const f of FELDER) { const s = spalte(r, k, f, n); if (s) tab[f] = Array.from(s); }
   return [{ vb: vb.slice(0, m*72), n: m*3, off: [w.ox, w.oy, w.oz], cpu: cpu.slice(0, m*9), box, zs, zl, Z, gx, gy, nx, ny, anz: n, tab, kanten, stuetzen }, []];
+}
+/* Eigene Brückenplatte, wo swisstopo keine liefert. p: je Punkt x, y, z, halbe Breite links und rechts */
+function platte({ p, dick }) {
+  const m = p.length/5, T = [], L = [], R = [], ab = v => [v[0], v[1], v[2]-dick], quad = (a, b, c, d) => T.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < m; i++) { const a = Math.max(0, i-1)*5, b = Math.min(m-1, i+1)*5, dx = p[b]-p[a], dy = p[b+1]-p[a+1], l = Math.hypot(dx, dy) || 1, o = i*5; L.push([p[o]-dy/l*p[o+3], p[o+1]+dx/l*p[o+3], p[o+2]]); R.push([p[o]+dy/l*p[o+4], p[o+1]-dx/l*p[o+4], p[o+2]]); }
+  for (let i = 0; i+1 < m; i++) { const a = L[i], b = L[i+1], c = R[i+1], d = R[i]; quad(d, c, b, a); quad(ab(a), ab(b), ab(c), ab(d)); quad(a, b, ab(b), ab(a)); quad(c, d, ab(d), ab(c)); } quad(L[0], ab(L[0]), ab(R[0]), R[0]); quad(R[m-1], ab(R[m-1]), ab(L[m-1]), L[m-1]);
+  return koerper(Float64Array.from(T), new Uint32Array(T.length/9), T.length/9, { ox: p[0], oy: p[1], oz: p[2] }, { kanten: true }, 0, {});
 }
 /* Freistehende Dächer: swisstopo liefert Dachplatte und Wände als getrennte Körper. Ragt eine Platte weit über die Wände hinaus, fehlt dort die Stütze.
    Markiert solche Platten in der vierten Zahl der Normale und schlägt Standorte für Stützen vor: x, y, Höhe der Unterseite, 1 = Träger zur vorherigen Stütze */
@@ -174,15 +183,16 @@ async function karte({ url, z, x, y, ort }) {
   const zell = new Map(); for (const f of L.building || []) if (f.t === 3 && f.g[0]) { const q = um(f.g[0].slice(0, 2), f.e), k = Math.floor(q[0]/40)+"/"+Math.floor(q[1]/40); zell.set(k, (zell.get(k) || 0)+1); }
   const innen = (px, py) => { let n = 0; const a = Math.floor(px/40), b = Math.floor(py/40); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) n += zell.get((a+i)+"/"+(b+j)) || 0; return n >= 5; }; // innerorts: mehrere Häuser rundum
   const laenger = (o, w) => { if (w) for (const [a, b] of [[0, 2], [o.length-2, o.length-4]]) { const dx = o[a]-o[b], dy = o[a+1]-o[b+1], l = Math.hypot(dx, dy) || 1; o[a] += dx/l*w; o[a+1] += dy/l*w; } return o; };
-  const linien = [], baeche = [], flaechen = [];
-  for (const f of L.transportation || []) { if (f.t !== 2 || f.a.brunnel === "tunnel") continue; const c = f.a.class, art = c === "motorway" ? c : /^(trunk|primary|secondary|tertiary)$/.test(c) ? "haupt" : /^(minor|service|residential|raceway)$/.test(c) ? "minor" : c === "track" ? c : /^(footway|pedestrian|cycleway)$/.test(c) ? "footway" : c === "path" ? c : /rail/.test(c) ? "rail" : null; if (!art) continue;
-    for (const g of f.g) { if (g.length < 4) continue; const p = teile(laenger(um(g, f.e), f.a.brunnel === "bridge" ? 7 : 0), 6), m = p.length/2, w = WEGE[art], ortsteil = new Uint8Array(m); for (let i = 0; i < m; i++) ortsteil[i] = innen(p[i*2], p[i*2+1]) ? 1 : 0; for (let q = 0; q < 2; q++) { const c = ortsteil.slice(); for (let i = 0; i < m; i++) { let a = 0, b = 0; for (let j = Math.max(0, i-7); j <= Math.min(m-1, i+7); j++) { a += c[j]; b++; } ortsteil[i] = a*2 > b ? 1 : 0; } } linien.push({ art, p, w, fest: f.a.surface !== "unpaved" && art !== "rail" ? 1 : 0, bruecke: f.a.brunnel === "bridge" ? 1 : 0, hauptstrasse: +f.a.ramp === 1 ? 0 : /^(primary|secondary)$/.test(c) ? 1 : /^(motorway|trunk)$/.test(c) ? 2 : 0, ein: Math.sign(+f.a.oneway || 0), rampe: +f.a.ramp === 1 ? 1 : 0, klasse: c, neben: f.a.service ? 1 : 0, ortsteil }); } }
+  const linien = [], tram = [], baeche = [], flaechen = [];
+  for (const f of L.transportation || []) { if (f.t !== 2 || f.a.brunnel === "tunnel") continue; const c = f.a.class, art = c === "motorway" ? c : /^(trunk|primary|secondary|tertiary)$/.test(c) ? "haupt" : /^(minor|service|residential|raceway)$/.test(c) ? "minor" : c === "track" ? c : /^(footway|pedestrian|cycleway)$/.test(c) ? "footway" : c === "path" ? c : c === "rail" ? c : null, spur = /narrow|funicular|tram/.test(f.a.subclass) ? .71 : 1; // Meterspur
+    if (c === "transit" && f.a.subclass === "tram") for (const g of f.g) if (g.length >= 4) tram.push({ p: teile(laenger(um(g, f.e), f.a.brunnel === "bridge" ? 7 : 0), 6), bruecke: f.a.brunnel === "bridge" ? 1 : 0, spur, tram: 1 }); if (!art) continue;
+    for (const g of f.g) { if (g.length < 4) continue; const p = teile(laenger(um(g, f.e), f.a.brunnel === "bridge" ? 7 : 0), 6), m = p.length/2, w = WEGE[art], ortsteil = new Uint8Array(m); for (let i = 0; i < m; i++) ortsteil[i] = innen(p[i*2], p[i*2+1]) ? 1 : 0; for (let q = 0; q < 2; q++) { const c = ortsteil.slice(); for (let i = 0; i < m; i++) { let a = 0, b = 0; for (let j = Math.max(0, i-7); j <= Math.min(m-1, i+7); j++) { a += c[j]; b++; } ortsteil[i] = a*2 > b ? 1 : 0; } } linien.push({ art, p, w, fest: f.a.surface !== "unpaved" && art !== "rail" ? 1 : 0, bruecke: f.a.brunnel === "bridge" ? 1 : 0, hauptstrasse: +f.a.ramp === 1 ? 0 : /^(primary|secondary)$/.test(c) ? 1 : /^(motorway|trunk)$/.test(c) ? 2 : 0, ein: Math.sign(+f.a.oneway || 0), rampe: +f.a.ramp === 1 ? 1 : 0, klasse: c, neben: f.a.service ? 1 : 0, spur, ortsteil }); } }
   for (const f of L.waterway || []) { if (f.t !== 2 || !/^(river|stream|canal|ditch|drain)$/.test(f.a.class) || f.a.brunnel === "tunnel") continue; for (const g of f.g) if (g.length >= 4) baeche.push({ p: teile(um(g, f.e), 5), w: +f.a.width || 1, fluss: f.a.class === "river" ? 1 : 0 }); }
   for (const f of L.water || []) if (f.t === 3) flaechen.push({ art: f.a.class, r: f.g.map(g => Float32Array.from(um(g, f.e))) });
   // Parkplätze: jede Aussenfläche für sich, Löcher (andere Drehrichtung) gehören dazu
   const parkplaetze = [], inhalt = g => { let a = 0; for (let i = 0, j = g.length-2; i < g.length; j = i, i += 2) a += g[j]*g[i+1]-g[i]*g[j+1]; return a/2; }; for (const f of L.landuse || []) if (f.t === 3 && f.a.class === "parking") { let da = null; for (const g of f.g) { const r = Float32Array.from(um(g, f.e)), a = inhalt(r); if (a < 0) { da = a < -60 ? [r] : null; if (da) parkplaetze.push(da); } else if (da) da.push(r); } }
   const [kx0, ky0, kx1, ky1] = um([0, 1, 1, 0], 1);
-  return [{ linien, baeche, flaechen, parkplaetze, kachel: [kx0, ky0, kx1, ky1] }, []];
+  return [{ linien, tram, baeche, flaechen, parkplaetze, kachel: [kx0, ky0, kx1, ky1] }, []];
 }
 /* Strassenrand im Luftbild suchen: quer zur Fahrbahn, bis sich der Farbton ändert */
 const farbK = new Map();
@@ -247,5 +257,5 @@ async function parkplatz({ r, ort, kachel }) {
   if (!wirr && autos.length < soll*.7 && rand.voll < .30) for (const [l, px, py, ex, ey] of kanten) { let ix = -ey, iy = ex; if (lage(px+ex*l/2+ix*3, py+ey*l/2+iy*3) < 2) { ix = -ix; iy = -iy; } for (let d = 2; d < l-1.5; d += 2.5) { if (autos.length+neu.length >= soll) break; const x = px+ex*d+ix*2.7, y = py+ey*d+iy*2.7, k = Math.atan2(ix, iy)+(ein() < .7 ? Math.PI : 0), a = { x, y, kurs: k, f: null, g: 0, neu: 1 }; if (ein() > .5 || !rand.frei(x, y, k) || [...neu, ...autos].some(b => { const [l, q] = neben(b, a); return l < 5 && q < 2.3 || Math.hypot(b.x-x, b.y-y) < 4.6 && neben(b, a)[2] > .3; })) continue; neu.push(a); } }
   return [{ autos: [...autos, ...neu].filter(a => a.x >= kachel[0] && a.x < kachel[2] && a.y >= kachel[1] && a.y < kachel[3]) }, []];
 }
-const ARBEIT = { karte, breite, parkplatz, bild, gelaende, viertel: async a => viertel(a), b3dm, i3dm };
+const ARBEIT = { karte, breite, parkplatz, bild, gelaende, viertel: async a => viertel(a), b3dm, i3dm, platte: async a => platte(a) };
 onmessage = async ({ data: a }) => { try { const [e, t] = await ARBEIT[a.art](a); postMessage({ nr: a.nr, e }, t); } catch (f) { postMessage({ nr: a.nr, fehler: String(f && f.message || f), status: f && f.status || 0 }); } };

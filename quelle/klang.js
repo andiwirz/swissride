@@ -1,7 +1,7 @@
 /* Fahrzeugklang: läuft im AudioWorklet. Motoren als Zündimpulse durch Auspuffrohre, dazu Reifen, Wind, Kette, Rotoren */
 class Klang extends AudioWorkletProcessor {
   constructor() {
-    super(); this.z = { art: -1, u: 0, last: 0, v: 0, bo: 0, qu: 0, ein: 0, tk: 0, innen: 0, an: 0, luft: 0, brems: 0 }; this.g = { ...this.z }; this.ph = 0; this.r = 1; this.L = new Float32Array(8192); this.li = 0; this.sch = 0; this.schF = 60; this.kl = 0; this.tick = 0; this.f = new Float64Array(64); this.rot = [0, .3, .6, .8]; this.kn = 0; this.wh = 0; this.sprung = 0; this.lauf = 0; this.zyl = []; this.jit = []; this.kette = 0; this.dau = [0, 0, 0, 0]; this.sq = [0, 0]; this.blub = 0; this.hu = null; this.t = 0;
+    super(); this.z = { art: -1, u: 0, last: 0, v: 0, bo: 0, qu: 0, ein: 0, tk: 0, innen: 0, an: 0, luft: 0, brems: 0, vk: 0, vkv: 0, vkl: 0 }; this.g = { ...this.z }; this.ph = 0; this.r = 1; this.L = new Float32Array(8192); this.li = 0; this.sch = 0; this.schF = 60; this.kl = 0; this.tick = 0; this.f = new Float64Array(64); this.rot = [0, .3, .6, .8]; this.kn = 0; this.wh = 0; this.sprung = 0; this.lauf = 0; this.zyl = []; this.jit = []; this.kette = 0; this.dau = [0, 0, 0, 0]; this.sq = [0, 0]; this.blub = 0; this.hu = null; this.t = 0;
     this.port.onmessage = ({ data: d }) => { if (d.schlag) { this.sch = Math.min(1.2, d.schlag); this.schT = 0; } if (d.schalt) this.kl = 1; if (d.hupe) this.hu = { art: d.hupe, t: 0 }; if (d.z) { if (d.z.art !== this.g.art) { this.L.fill(0); this.sprung = 1; } Object.assign(this.g, d.z); } };
   }
   rausch() { this.r = Math.imul(this.r, 1664525)+1013904223|0; return this.r/2147483648; }
@@ -11,7 +11,7 @@ class Klang extends AudioWorkletProcessor {
     const n = aus[0].length, z = this.z, g = this.g, sr = sampleRate, MOT = { 1: { max: 10200, zyl: [0, .375], roh: [.0066, .0072], laut: .95, hall: .0128, tb: 900 }, 2: { max: 7400, zyl: [0, 1/6, 2/6, 3/6, 4/6, 5/6], roh: [.0044, .0047, .0050, .0045, .0048, .0051], laut: .80, hall: .0106, tb: 720 }, 3: { max: 2350, zyl: [0, .25, .5, .75], roh: [.0088, .0094, .0091, .0097], laut: .95, hall: .0190, tb: 520 } };
     if (g.art !== z.art) { if (z.an > .02 && z.art >= 0) g.anSoll = 0; else { z.art = g.art; z.u = g.u; } }
     for (let i = 0; i < n; i++) {
-      const s = .0009, sl = .0022; z.u += (g.u-z.u)*s; z.last += (g.last-z.last)*sl; z.v += (g.v-z.v)*s; z.qu += (g.qu-z.qu)*.0012; z.ein += (g.ein-z.ein)*s; z.tk += (g.tk-z.tk)*s; z.innen += (g.innen-z.innen)*.0004; z.an += ((g.art === z.art ? g.an : 0)-z.an)*.0012; z.luft += (g.luft-z.luft)*.002; z.brems += (g.brems-z.brems)*.001;
+      const s = .0009, sl = .0022; z.u += (g.u-z.u)*s; z.last += (g.last-z.last)*sl; z.v += (g.v-z.v)*s; z.qu += (g.qu-z.qu)*.0012; z.ein += (g.ein-z.ein)*s; z.tk += (g.tk-z.tk)*s; z.innen += (g.innen-z.innen)*.0004; z.an += ((g.art === z.art ? g.an : 0)-z.an)*.0012; z.luft += (g.luft-z.luft)*.002; z.brems += (g.brems-z.brems)*.001; z.vk += ((g.vk || 0)-z.vk)*.0004; z.vkv += ((g.vkv || 0)-z.vkv)*.0004; z.vkl += ((g.vkl || 0)-z.vkl)*.0004;
       const R1 = this.rausch(), v = Math.abs(z.v); let y = 0, st = 0; this.t += 1/sr;
       const m = MOT[z.art];
       if (m) { // Motor
@@ -45,6 +45,7 @@ class Klang extends AudioWorkletProcessor {
         if (z.art === 0 && z.brems > .1 && v > 1) y += this.band(48, R1, 2300, .25)*.020*z.brems*Math.min(1, v/5);
       }
       const wind = this.band(50, R1, 220+v*13, .9)*Math.min(.00036*v*v, .34)*(z.art === 0 || z.art === 1 || z.art === 4 ? 1 : .45); y += wind; st += wind*.35*this.rausch()*.2;
+      if (z.vk > .002) { const q = (this.band(58, R1, 430+z.vkv*24, .7)*.16+this.tief(60, R1, 150)*.30)*z.vk; y += q; st += q*z.vkl*.7; } // vorbeifahrende Autos: Rollgeräusch und etwas Motor
       if (this.sch > .002) { this.schT += 1/sr; y += (Math.sin(6.2832*(62+40*Math.exp(-this.schT*30))*this.schT)*.75+this.band(52, R1, 480, .5)*.5)*this.sch; this.sch *= 1-13/sr; }
       if (this.hu) { const h = this.hu, t = h.t += 1/sr; let q = 0; if (h.art === 1) for (const t0 of [0, .17]) { if (t >= t0) { const u = t-t0; for (const [f, a, d] of [[2093,1,4],[4210,.5,7],[6380,.26,11],[3140,.18,9]]) q += Math.sin(6.2832*f*u)*a*Math.exp(-u*d)*.11; } } else { const [a, b] = h.art === 2 ? [415, 523] : [330, 392], hk = Math.min(1, t*60)*Math.min(1, Math.max(0, .55-t)*40); const s2 = f => { const p = (f*t)%1; return Math.tanh((Math.sin(6.2832*p)+.5*Math.sin(12.566*p)+.35*Math.sin(18.85*p))*2.2); }; q = (s2(a)+s2(b))*.12*hk; } y += q; if (t > 1.4) this.hu = null; }
       if (z.innen > .01) { const d = this.tief(54, y, 700)*1.15; y = y*(1-z.innen)+d*z.innen; }

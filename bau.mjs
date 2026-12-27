@@ -6,7 +6,7 @@ const DRACO = { adresse: "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/js
 const html = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fuelle = (s, o) => Object.entries(o).reduce((t, [k, v]) => { const n = t.split(k).length-1; if (!n) throw new Error("Platzhalter fehlt: "+k); return t.split(k).join(v); }, s);
 const rahmen = fuelle(q("rahmen.html"), { "{{NAME}}": html(E.name), "{{UNTERTITEL}}": html(E.untertitel), "{{HEIMAT}}": html(E.heimat) });
-const haupt = fuelle(q("haupt.js"), { "/*PHYSIK*/": q("physik.js"), "/*FAHRZEUG*/": q("fahrzeug.js"), "/*NETZ*/": q("netz.js"), "/*PFOSTEN*/": q("leitpfosten.js"), "/*PARK*/": q("parkplatz.js"), "/*SUCHE*/": q("suche.js") });
+const haupt = fuelle(q("haupt.js"), { "/*PHYSIK*/": q("physik.js"), "/*FAHRZEUG*/": q("fahrzeug.js"), "/*NETZ*/": q("netz.js"), "/*PFOSTEN*/": q("leitpfosten.js"), "/*BRUECKEN*/": q("bruecken.js"), "/*GLEISE*/": q("gleise.js"), "/*PARK*/": q("parkplatz.js"), "/*VERKEHR*/": q("verkehr.js"), "/*SUCHE*/": q("suche.js") });
 const vorspann = `const HEIMAT = ${JSON.stringify(E.heimat)};\nconst VEKTOR = "https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.base.vt/v1.0.0/{z}/{x}/{y}.pbf";\nconst DRACO = ${JSON.stringify(DRACO)};\n`;
 const js = vorspann+q("kopfteil.js")+"\n"+q("natur.js")+"\n"+haupt;
 for (const [n, t] of [["Hauptprogramm", js], ["arbeiter.js", q("arbeiter.js")], ["klang.js", q("klang.js")]]) new vm.Script(t, { filename: n }); // Schreibfehler sofort melden

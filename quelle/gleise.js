@@ -1,0 +1,23 @@
+  /* ---------- Bahngleise und Tramschienen ----------
+     Verlauf aus den Kartenkacheln (rail, transit). In der Nähe als eigene Körper: Schotterbett, Schwellen und Schienen, an Bahnübergängen bündig mit der Strasse.
+     In der Ferne malt wege.wgsl nur einen Streifen Schotter (Art 6). Jede Ecke trägt den Abstand zur Gleismitte (Normale, vierte Zahl) und die Weglänge in mm (untere 24 Bit). */
+  const GLEIS = { stueck: 120, schritt: 2.4, bett: 1.5, fuss: 2.2, hoch: .13, spur: .7525, schiene: .036, nah: 170 }, bettK = new Set(), schienK = new Set(); let gleisRunde = 0, gleisNr = 0;
+  function gleisPlan(e) { const aus = []; for (const l of [...e.linien.filter(l => l.art === 6), ...e.tram]) { const a = l.bruecke ? UEBER : 0, T = laenge(l)-a, n = Math.max(1, Math.round((T-a)/GLEIS.stueck)); if (T-a < 2) continue; for (let i = 0; i < n; i++) { const m = aufLinie(l, a+(T-a)*(i+.5)/n); aus.push({ l, von: a+(T-a)*i/n, bis: a+(T-a)*(i+1)/n, x: m.x, y: m.y, nr: gleisNr++, zoll: -1, da: null }); } } return aus; }
+  function gleisBau(e, g) {
+    const { l, von, bis } = g, n = Math.max(1, Math.ceil((bis-von)/GLEIS.schritt)), k = e.kachel, B = [], R = [], sp = GLEIS.spur*l.spur, art0 = (l.spur < 1 ? 4 : 0)+(l.neben ? 8 : 0)+(l.tram ? 16 : 0), quer = []; let O = null;
+    if (!l.bruecke && !l.tram) for (const m of e.linien) if (m.art < 3 && !m.bruecke && m.box[0] < l.box[2]+5 && m.box[2] > l.box[0]-5 && m.box[1] < l.box[3]+5 && m.box[3] > l.box[1]-5) quer.push(m);
+    const S = []; for (let i = 0; i <= n; i++) { const d = von+(bis-von)*i/n, p = aufLinie(l, d), h = q => { const x = p.x-p.ty*q, y = p.y+p.tx*q; return (l.bruecke ? deckHoehe(x, y, 1e9) : undefined) ?? boden(x, y); }, w = [-GLEIS.fuss, -.9, 0, .9, GLEIS.fuss].map(h); if (w.includes(undefined)) return false;
+      const weg = l.tram || quer.some(m => linieAbst(m, p.x, p.y) < Math.max(...m.b)*.95+.6), z = weg ? Math.max(w[1], w[2], w[3])+.025 : Math.max(w[1], w[2], w[3])+GLEIS.hoch; O ??= [p.x, p.y, z]; S.push({ p, d, z, weg, l: weg ? z-.01 : Math.min(w[0], z-.05)-.10, r: weg ? z-.01 : Math.min(w[4], z-.05)-.10, drin: p.x >= k[0] && p.x < k[2] && p.y >= k[1] && p.y < k[3] }); }
+    const ecke = (v, a, q, z, nx, nz, art) => { const s2 = a.p; v.push(s2.x-s2.ty*q-O[0], s2.y+s2.tx*q-O[1], z-O[2], -s2.ty*nx, s2.tx*nx, nz, q/3, (Math.round(a.d*1000)&0xFFFFFF | art << 24)>>>0); }; // q: nach links
+    const band = (v, a, b, q0, a0, b0, q1, a1, b1, nx, nz, art) => { for (const [s2, q, z] of [[a,q0,a0],[b,q0,b0],[b,q1,b1],[a,q0,a0],[b,q1,b1],[a,q1,a1]]) ecke(v, s2, q, z, nx, nz, art); };
+    for (let i = 0; i < n; i++) { const a = S[i], b = S[i+1]; if (!a.drin && !b.drin) continue; const weg = a.weg || b.weg, art = art0+(weg ? 2 : 0), bt = l.tram ? .8 : GLEIS.bett; band(B, a, b, -bt, a.z, b.z, bt, a.z, b.z, 0, 1, art); if (!l.tram) { band(B, a, b, -GLEIS.fuss, a.r, b.r, -bt, a.z, b.z, -.5, .86, art); band(B, a, b, bt, a.z, b.z, GLEIS.fuss, a.l, b.l, .5, .86, art); }
+      if (!l.tram) for (const v of [-1, 1]) { const q0 = v*sp-GLEIS.schiene, q1 = v*sp+GLEIS.schiene, ha = a.z+(a.weg ? .012 : .15), hb = b.z+(b.weg ? .012 : .15); band(R, a, b, q0, ha, hb, q1, ha, hb, 0, 1, art+1); band(R, a, b, q0, a.z, b.z, q0, ha, hb, -1, 0, art+1); band(R, a, b, q1, ha, hb, q1, a.z, b.z, 1, 0, art+1); } }
+    gleisWeg(g); g.da = []; for (const [v, K] of [[B, bettK], [R, schienK]]) if (v.length) { const m = v.length/8, b = new ArrayBuffer(m*24), F = new Float32Array(b), I = new Int16Array(b), U = new Uint32Array(b), box = [1e9,1e9,1e9,-1e9,-1e9,-1e9]; for (let j = 0, o = 0; j < m; j++, o += 8) { for (let c = 0; c < 3; c++) { F[j*6+c] = v[o+c]; I[j*12+6+c] = v[o+3+c]*32767; const w = v[o+c]+O[c]; box[c] = Math.min(box[c], w); box[c+3] = Math.max(box[c+3], w); } I[j*12+9] = v[o+6]*32767; U[j*6+5] = v[o+7]; } const D = { gpu: puffer(b, VB), n: m, off: O, box, K }; K.add(D); g.da.push(D); }
+    return true;
+  }
+  function gleisWeg(g) { for (const D of g.da || []) { D.K.delete(D); D.gpu.destroy(); } g.da = null; }
+  const gleiseWeg = e => { for (const g of e.gleise || []) gleisWeg(g); e.gleise = null; };
+  function gleisSchritt() {
+    let frei = 5; const weit = Math.min(Lq.park, 500); gleisRunde++; if ([...netzK.values()].some(e => e.st === 1)) return;
+    for (const e of netzK.values()) if (e.st === 2) for (const g of e.gleise ??= gleisPlan(e)) { const d = Math.hypot(g.x-s.x, g.y-s.y)-GLEIS.stueck/2; if (g.da) { if (d > weit+140) { gleisWeg(g); continue; } if ((g.nr+gleisRunde)%8) continue; } else if (d > weit) continue; if (frei <= 0) return; if (g.l.bruecke && saetze[2].offen || boden(g.x, g.y) === undefined || !(bodT.z >= 15 || bodT.kunst) || bodT.z === g.zoll && g.da) continue; const z = bodT.z; frei--; if (gleisBau(e, g)) g.zoll = z; }
+  }
