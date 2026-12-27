@@ -11,8 +11,9 @@ npm install              einmalig (nur playwright-core für die Tests)
 npm run bauen            setzt quelle/ + modelle/ zu dist/swissride.html zusammen
 npm test                 baut und prüft in echtem Chrome mit echten Daten, Bilder in tests/bilder
 npm test -- --kurz       nur Start, Klang, Velo
-npm test -- --baeume     prüft die lokale Variante mit Baumpaket
+npm test -- --baeume     prüft die lokale Variante mit Baum- und Graspaket
 node modelle/baeume.mjs <Ordner>   wandelt das entpackte Baumpaket um (nur nötig, wenn modelle/privat/ fehlt)
+node modelle/gras.mjs <Grass.fbx>  dasselbe für das Graspaket
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
 
@@ -37,7 +38,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/rechnen.wgsl` | Compute: Bäume und Gras auswählen |
 | `quelle/wege.wgsl` | Strassen und Bäche als Abstandskarte von oben zeichnen |
 | `modelle/` | Fahrzeugmodelle, siehe unten |
-| `modelle/baeume.mjs` | wandelt das Laubbaum-Paket um nach `modelle/privat/` (nur lokal, siehe «Bäume») |
+| `modelle/baeume.mjs` | wandelt das Laubbaum-Paket um nach `modelle/privat/` (nur lokal, siehe «Bäume und Wiesen») |
+| `modelle/gras.mjs` | dasselbe für das Graspaket: 256 Halmformen und eine kachelbare Aufsicht |
+| `modelle/bild.mjs` | gemeinsame Bildhelfer der beiden |
 
 `haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»).
 
@@ -62,16 +65,18 @@ Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Gelä
 
 Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → Hauptbild → Glas und Rotoren zuletzt. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
 
-## Bäume
+## Bäume und Wiesen
 
 Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). Es gibt zwei Fassungen, `npm run bauen` erzeugt beide:
 
 - `dist/swissride.html`: gezeichnete Bäume aus `natur.js`. Diese Datei darf veröffentlicht werden.
-- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Entsteht nur, wenn `modelle/privat/baeume.json` da ist.
+- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Dazu Wiesen aus «Grass» (TurboSquid). Entsteht nur, wenn in `modelle/privat/` `baeume.json` oder `gras.json` liegt.
 
-**Das Paket, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich.
+**Die Pakete, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich.
 
 `NADEL` ist die Nummer der Nadelbaum-Art (2 ohne, 8 mit Paket); davor stehen alle Laubbäume. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
+
+Wiesen mit Graspaket: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im Bodenshader die Aufsicht als Zeichnung darüber, `halm` zeichnet die Halme in drei Ringen (ganz nah 12 Halme je Büschel, dann 5, dann 3). `WIESE` ist die Bildebene der Aufsicht, 0 heisst ohne Paket. Wo Gras wächst, entscheidet die Farbe des Luftbilds in `grasC`.
 
 ## Fahrphysik in Kürze
 

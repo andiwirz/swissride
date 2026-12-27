@@ -1,5 +1,5 @@
 /* Compute: die Grafikkarte sucht selbst aus, welche Bäume und Grasbüschel in welcher Feinheit gezeichnet werden */
-// Listen, K Baumarten: Stufe 0–2 je Art (0 bis 3K-1), Fernbilder 3K, Schatten je Art in zwei Karten (ab 3K+1), Schatten als Fläche 5K+1, Gras 5K+2 und 5K+3
+// Listen, K Baumarten: Stufe 0–2 je Art (0 bis 3K-1), Fernbilder 3K, Schatten je Art in zwei Karten (ab 3K+1), Schatten als Fläche 5K+1, Gras 5K+2 und 5K+3, mit Graspaket dazu ganz nah 5K+4
 const K: u32 = NADEL+1u;
 struct Zahl { n: array<atomic<u32>,64> }
 struct Auftrag { v: u32, i: u32, f: u32, b: u32, e: u32 } // passt für drawIndirect und drawIndexedIndirect
@@ -25,9 +25,9 @@ fn sichtbar(p: vec3f, r: f32) -> bool { for (var i = 0; i < 4; i++) { if (dot(F.
   let w = vec2f(((k+ba)%vec2i(8192)+8192)%8192); let z = hz2(w+.5); let q = (vec2f(k)+z)*sp-ve; let d = length(q); let innen = F.gras.x*F.gras.y*.5*(.82+.16*z.x);
   if (ring==0u) { if (d > innen) { return; } } else { if (d < innen || d > innen*1.9) { return; } }
   let G = 1024.; let tc = vec2f((q.x-F.bk.x)/F.bk.z, -(q.y-F.bk.y)/F.bk.z)*.5*G+.5*G; if (any(tc < vec2f(2.)) || any(tc > vec2f(G-3.))) { return; }
-  let c = textureLoad(bodF, vec2i(tc), 0); if (c.a < .5) { return; } let s = pow(c.rgb, vec3f(1./2.2))*255.; if (!(s.g > s.r*1.04 && s.g > s.b*1.17 && s.g > 50. && s.g < 205.)) { return; }
+  let c = textureLoad(bodF, vec2i(tc), 0); if (c.a < .5) { return; } let s = pow(c.rgb, vec3f(1./2.2))*255.; let satt = select(vec3f(1.04,1.17,205.), vec3f(.985,1.10,218.), WIESE > 0u); if (!(s.g > s.r*satt.x && s.g > s.b*satt.y && s.g > 50. && s.g < satt.z)) { return; }
   let tf = tc-.5; let b = vec2i(floor(tf)); let f = fract(tf); if (textureLoad(bodF,b,0).a+textureLoad(bodF,b+vec2i(1,0),0).a+textureLoad(bodF,b+vec2i(0,1),0).a+textureLoad(bodF,b+vec2i(1,1),0).a < 3.5) { return; } let h = mix(mix(textureLoad(bodH,b,0).r, textureLoad(bodH,b+vec2i(1,0),0).r, f.x), mix(textureLoad(bodH,b+vec2i(0,1),0).r, textureLoad(bodH,b+vec2i(1,1),0).r, f.x), f.y);
-  let p = vec3f(q, h-F.kam.z); if (!sichtbar(p, .5)) { return; } let l = 5u*K+2u+ring; let hoch = rausch(w*sp*.11)*.6+rausch(w*sp*.7)*.4; var wuchs = mix(.045,.15,hoch)*select(.85,1.15,s.g < 100.)*(.7+.6*z.y); wuchs *= 1.-smoothstep(innen*1.35,innen*1.9,d);
-  let n = atomicAdd(&zahl.n[l], 1u); if (n < liste[l].platz) { let o = (liste[l].start+n)*2u; var fa = c.rgb; if (z.x*z.y > .965) { fa = select(vec3f(.8,.8,.75), vec3f(.75,.5,.03), z.x > .984); wuchs *= .9; } halm[o] = vec4f(p, wuchs); halm[o+1u] = vec4f(fa, z.x); }
+  let p = vec3f(q, h-F.kam.z); if (!sichtbar(p, .5)) { return; } var l = 5u*K+2u+ring; if (WIESE > 0u && ring == 0u && d < innen*.36) { l = 5u*K+4u; } let hoch = rausch(w*sp*.11)*.6+rausch(w*sp*.7)*.4; var wuchs = mix(.045,.15,hoch)*select(.85,1.15,s.g < 100.)*(.7+.6*z.y); wuchs *= 1.-smoothstep(innen*1.35,innen*1.9,d);
+  let n = atomicAdd(&zahl.n[l], 1u); if (n < liste[l].platz) { let o = (liste[l].start+n)*2u; var fa = c.rgb; if (WIESE > 0u) { fa = mix(fa, dot(fa,vec3f(.3,.59,.11))*vec3f(.78,1.22,.42), .30); } var los = z.x; if (WIESE > 0u) { if (z.x*z.y > .965) { los += select(2., 4., z.x > .984); } } else if (z.x*z.y > .965) { fa = select(vec3f(.8,.8,.75), vec3f(.75,.5,.03), z.x > .984); wuchs *= .9; } halm[o] = vec4f(p, wuchs); halm[o+1u] = vec4f(fa, los); } // los über 2: weisse Blume im Büschel, über 4: gelbe
 }
-@compute @workgroup_size(1) fn abschluss() { for (var i = 0u; i < 5u*K+4u; i++) { let n = atomicExchange(&zahl.n[i], 0u); auftrag[i] = Auftrag(liste[i].ecken, min(n, liste[i].platz), liste[i].erste, 0u, 0u); } }
+@compute @workgroup_size(1) fn abschluss() { for (var i = 0u; i < 5u*K+5u; i++) { let n = atomicExchange(&zahl.n[i], 0u); auftrag[i] = Auftrag(liste[i].ecken, min(n, liste[i].platz), liste[i].erste, 0u, 0u); } }

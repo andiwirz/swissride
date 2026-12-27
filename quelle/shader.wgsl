@@ -16,6 +16,7 @@ struct Ding { m: mat4x4f }
 @group(0) @binding(10) var laub: sampler;
 @group(0) @binding(11) var wegT: texture_2d_array<f32>;
 @group(0) @binding(12) var umT: texture_2d_array<f32>;
+@group(0) @binding(13) var<storage,read> halmF: array<vec4f>; // Grashalme: je Form Mitte und Spitze, Länge 1
 @group(1) @binding(0) var schT: texture_depth_2d_array;
 @group(1) @binding(1) var schS: sampler_comparison;
 
@@ -89,9 +90,14 @@ fn wasser(gr: Grund, p: vec3f, n: vec3f, w: vec2f, e: f32, sh: f32) -> vec3f {
   return mix(grund*li*.84, vec3f(.72)*li*.8, schaum)*(1.-fr)+ufer*fr*(.45+.55*sh)+F.sonnF.rgb*gl*(1.-schaum);
 }
 fn unterFahrzeug(p: vec3f) -> f32 { let r = p.xy-F.fzg.xy; let c = cos(F.fzg.w); let s = sin(F.fzg.w); let q = vec2f(r.x*s+r.y*c, r.x*c-r.y*s)/F.fzg2.xy; return 1.-F.fzg2.z*(1.-smoothstep(.35,1.25,length(q)))*(1.-smoothstep(.2,1.6,abs(p.z-F.fzg.z))); }
+fn wiesenton(c: vec3f) -> vec3f { return mix(c, dot(c,vec3f(.3,.59,.11))*vec3f(.78,1.22,.42), .30); } // Luftbilder sind oft blass: etwas zum Grasgrün hin
+fn wiese(w: vec2f, dx: vec2f, dy: vec2f, e: f32) -> vec3f { // Zeichnung einer Wiese von oben als Faktor; zwei verdrehte Lagen, damit sich nichts sichtbar wiederholt
+  let m = mat2x2f(.337,.270,-.270,.337); let a = textureSampleGrad(blattT, glatt, w*.4, WIESE, dx*.4, dy*.4).rgb; let b = textureSampleGrad(blattT, glatt, m*w, WIESE, m*dx, m*dy).rgb;
+  return mix(vec3f(1.), mix(a, b, smoothstep(.38,.62,rausch(w*.45)))/WGRAU, .9*(1.-smoothstep(.06,.40,e)));
+}
 @fragment fn gelF(v: GV) -> @location(0) vec4f {
   let dx = dpdx(v.p.xy); let dy = dpdy(v.p.xy); let n = normalize(v.n); let d = length(v.p); var c = foto(v.p.xy, dx, dy); 
-  let k = korn(v.p.xy+F.kam.xy, d, abs(v.p.z)/d); let gruen = smoothstep(1.05,1.35,c.g/max(max(c.r,c.b*1.15),.002)); c *= 1.+k*mix(.55,1.,gruen);
+  let k = korn(v.p.xy+F.kam.xy, d, abs(v.p.z)/d); let gruen = smoothstep(select(1.05,.95,WIESE > 0u),select(1.35,1.10,WIESE > 0u),c.g/max(max(c.r,c.b*1.15),.002)); if (WIESE > 0u) { c = mix(c*(1.+k*.55), wiesenton(c)*(1.+k*.35)*wiese(v.p.xy+F.kam.xy, dx, dy, d*F.par.w/max(abs(v.p.z)/d,.12)), gruen); } else { c *= 1.+k*mix(.55,1.,gruen); }
   let sh = schatten(v.p, n); let nn = normalize(mix(vec3f(0,0,1), n, .75)); let l = licht(nn, sh)*unterFahrzeug(v.p)+lampe(v.p, nn);
   let e = max(length(dx),length(dy)); let w = v.p.xy+F.kam.xy; let g = wegKarte(v.p.xy, min(length(dx),length(dy))); if (g.r+g.a > .02) { let gr = belag(c, g, v.p.xy, w, e, n); var a = gr.c*l*.84; if (gr.w > 0.) { a = mix(a, wasser(gr, v.p, n, w, e, sh), gr.w); } return fertig(a, v.p); }
   return fertig(c*l*.84, v.p);
@@ -222,6 +228,23 @@ struct RV { @builtin(position) o: vec4f, @location(0) c: vec3f }
   let n = normalize(vec3f(nei*.8*k+q.yx*vec2f(1.,-1.)*.25,1.)); let sh = schatten(p, vec3f(0,0,1)); let g = pow(max(dot(normalize(p),F.sonne.xyz),0.),4.)*.5;
   var o: RV; o.o = S.vp*vec4f(p,1.); o.c = b.rgb*mix(.62,1.42,k)*vec3f(1.03,1.,.86)*(.82+.36*z.y)*.84*(licht(n,sh)+F.sonnF.rgb*g*sh+lampe(p,vec3f(0.,0.,1.))); return o;
 }
+// Mit Graspaket: gebogene Halme nach echten Formen, nah fünf Dreiecke je Halm, weiter weg drei
+fn halm(hl: u32, t: f32, seite: f32, a: vec4f, b0: vec4f) -> RV {
+  let blume = b0.w > 1.5 && hl == 0u; let b = vec4f(b0.rgb, fract(b0.w));
+  if (blume) { // ein Stängel mit Köpfchen, immer zur Kamera gedreht
+    let kopf = t > .6 || (WIESE > 0u && t > .45 && t < .55); let qb = normalize(vec2f(-a.y,a.x)+vec2f(1e-4,0.)); let ho = a.w*1.35; let hz0 = select(select(0.,.90,t > .2), select(.95,1.04,t > .99), kopf || t > .99); var pb = a.xyz+vec3f(qb*seite*max(select(.0014,.011,kopf), length(a.xyz)*F.par.w*.5), hz0*ho); pb.x += sin(F.kam.w*1.9+(a.x+F.kam.x)*.35)*.10*t*ho;
+    if (length(pb.xy-F.fzg.xy) < F.fzg2.x) { pb.z -= ho*t*.75*(1.-unterFahrzeug(vec3f(pb.xy,F.fzg.z)))/max(F.fzg2.z,.01); }
+    var r: RV; r.o = S.vp*vec4f(pb,1.); r.c = select(b.rgb*.9, select(vec3f(.72,.72,.66), vec3f(.78,.52,.03), b0.w > 3.5), t > .45)*.88*(licht(vec3f(0.,0.,1.), schatten(pb,vec3f(0,0,1)))+lampe(pb,vec3f(0.,0.,1.))); return r; }
+  let z = hz2(vec2f(b.w*977.+f32(hl)*31.7, b.w*131.+f32(hl)*7.3)); let z2 = hz2(z*417.+3.); let nr = min(u32(fract(z.y*7.13+z2.x*3.1)*256.), 255u)*2u; let M = halmF[nr]; let T = halmF[nr+1u]; let d = length(a.xyz);
+  let co = cos(z.x*6.283); let si = sin(z.x*6.283); let C = 2.*M.xyz-.5*T.xyz; let k0 = 2.*(1.-t)*t*C+t*t*T.xyz; let L = a.w*M.w*(.95+.75*z2.y); let ri = vec2f(co*T.x-si*T.y, si*T.x+co*T.y); let q = normalize(vec2f(-ri.y,ri.x)+vec2f(1e-4,0.));
+  let wind = sin(F.kam.w*1.9+(a.x+F.kam.x)*.35+(a.y+F.kam.y)*.22)*.13+.05*sin(F.kam.w*5.+b.w*40.+f32(hl)); let br = max(.0030, d*F.par.w*.62)*(.8+.6*z2.x)*(1.-.45*t*t);
+  var p = a.xyz+vec3f((z2.yx-.5)*F.gras.x*1.45+(z-.5)*F.gras.x*.5, -.010)+vec3f(co*k0.x-si*k0.y, si*k0.x+co*k0.y, max(k0.z,0.))*L; p += vec3f(q*seite*br+vec2f(wind,wind*.4)*t*t*L, 0.);
+  let fz = p.xy-F.fzg.xy; if (length(fz) < F.fzg2.x) { p.z -= L*t*.75*(1.-unterFahrzeug(vec3f(p.xy,F.fzg.z)))/max(F.fzg2.z,.01); }
+  let n = normalize(vec3f(ri*.55*t+q*(z.y-.5)*.8,1.)); let sh = schatten(p, vec3f(0,0,1)); let g = pow(max(dot(normalize(p),F.sonne.xyz),0.),4.)*.6*t; var c = b.rgb*mix(.40,1.50,smoothstep(.0,1.,t*.85+.08)); c *= mix(vec3f(.86,1.,.80), vec3f(1.22,1.06,.74), z2.x)*(.78+.44*z.y); if (z.x > .955) { c = dot(c,vec3f(.3,.59,.11))*vec3f(1.22,1.16,.60); } // einzelne dürre Halme
+  var o: RV; o.o = S.vp*vec4f(p,1.); o.c = c*.88*(licht(n,sh)+F.sonnF.rgb*g*sh+lampe(p,vec3f(0.,0.,1.))); return o;
+}
+@vertex fn grasNV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f) -> RV { let v = array<u32,15>(0u,1u,2u,2u,1u,3u,2u,3u,4u,4u,3u,5u,4u,5u,6u)[i%15u]; return halm(i/15u, f32(v/2u)/3., select(f32(v%2u)*2.-1., 0., v == 6u), a, b); }
+@vertex fn grasMV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f) -> RV { let v = array<u32,9>(0u,1u,2u,2u,1u,3u,2u,3u,4u)[i%9u]; return halm(i/9u, f32(v/2u)/2., select(f32(v%2u)*2.-1., 0., v == 4u), a, b); }
 @fragment fn grasF(v: RV) -> @location(0) vec4f { return bunt(v.c); }
 
 /* ---------- Fahrzeuge ---------- */

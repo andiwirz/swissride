@@ -12,5 +12,5 @@ const text = (id, t, art = "text/plain") => `<script type="${art}" id="${id}">\n
 const seite = (zusatz = "") => rahmen+zusatz+text("fahrzeugkopf", lies("modelle/fahrzeuge.json"), "application/json")+text("fahrzeugdaten", lies("modelle/fahrzeuge.b64"))+text("shader", q("shader.wgsl"))+text("rechnen", q("rechnen.wgsl"))+text("wege", q("wege.wgsl"))+text("klang", q("klang.js"))+text("arbeiter", q("arbeiter.js"))+`<script>\n${js}</script>\n</body>\n</html>\n`;
 const schreibe = (datei, aus) => { fs.writeFileSync(path.join(W, "dist", datei), aus); console.log(`dist/${datei}: ${(aus.length/1e6).toFixed(2)} MB`); };
 fs.mkdirSync(path.join(W, "dist"), { recursive: true }); schreibe(E.datei, seite());
-// Baumpaket (nur lokal vorhanden, Lizenz erlaubt kein Veröffentlichen): eigene Datei, die Git ignoriert
-if (fs.existsSync(path.join(W, "modelle/privat/baeume.json"))) schreibe(E.datei.replace(/\.html$/, "-baeume.html"), seite(text("baumdaten", lies("modelle/privat/baeume.json"), "application/json")));
+// Baum- und Graspaket (nur lokal vorhanden, Lizenz erlaubt kein Veröffentlichen): eigene Datei, die Git ignoriert
+const pakete = [["baumdaten", "baeume"], ["grasdaten", "gras"]].filter(([, n]) => fs.existsSync(path.join(W, `modelle/privat/${n}.json`))); if (pakete.length) schreibe(E.datei.replace(/\.html$/, "-baeume.html"), seite(pakete.map(([id, n]) => text(id, lies(`modelle/privat/${n}.json`), "application/json")).join("")));

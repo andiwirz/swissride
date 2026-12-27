@@ -1,9 +1,8 @@
 // Wandelt das Laubbaum-Paket (k4_treepack1, TurboSquid) für Swissride um: node modelle/baeume.mjs <entpackter Ordner>
 // Ergebnis: modelle/privat/baeume.json. Der Ordner privat/ bleibt aus Git draussen: die Lizenz erlaubt kein Weitergeben der Modelle.
-import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib"; import { fileURLToPath } from "node:url"; import { chromium } from "playwright-core";
+import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib"; import { fileURLToPath } from "node:url"; import { chromium } from "playwright-core"; import { lin, srgb, png, webp } from "./bild.mjs";
 const M = path.dirname(fileURLToPath(import.meta.url)), QUELLE = process.argv[2], ZIEL = path.join(M, "privat"); if (!QUELLE || !fs.existsSync(QUELLE)) { console.error("Aufruf: node modelle/baeume.mjs <entpackter Ordner mit «tree 1a - 1b» usw.>"); process.exit(1); }
 const S = 1024, ARTEN = [1, 2, 3, 4].flatMap(k => [[k, "a"], [k, "b"]]), ordner = k => path.join(QUELLE, `tree ${k}a - ${k}b`), t0 = Date.now();
-const lin = Float32Array.from({ length: 256 }, (_, i) => { const c = i/255; return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4; }), srgb = x => { x = Math.min(1, Math.max(0, x)); return 255*(x <= .0031308 ? x*12.92 : 1.055*x**(1/2.4)-.055); };
 
 /* ---------- Bilder ---------- */
 function tga(f) { // unkomprimiert oder lauflängenkodiert, Ergebnis RGBA von oben nach unten
@@ -18,11 +17,6 @@ function auffuellen({ w, h, d }) { // Farbe in die durchsichtigen Stellen ziehen
 function angleichen(b, ziel, saett) { // mittlere Helligkeit wie bei den bisherigen Bäumen, damit Licht und Luftbildton weiter passen
   let s = 0, n = 0; for (let i = 0; i < b.d.length; i += 4) if (b.d[i+3] > 128) { s += .3*lin[b.d[i]]+.59*lin[b.d[i+1]]+.11*lin[b.d[i+2]]; n++; } const f = ziel/(s/n);
   for (let i = 0; i < b.d.length; i += 4) { const r = lin[b.d[i]]*f, g = lin[b.d[i+1]]*f, u = lin[b.d[i+2]]*f, l = .3*r+.59*g+.11*u, hell = l > ziel*2.2 ? (ziel*2.2+(l-ziel*2.2)*.45)/l : 1; b.d[i] = srgb((l+(r-l)*saett)*hell); b.d[i+1] = srgb((l+(g-l)*saett)*hell); b.d[i+2] = srgb((l+(u-l)*saett)*hell); } return f;
-}
-const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320^(n >>> 1) : n >>> 1; return n >>> 0; });
-function png(w, h, rgb) { // rgb(i) liefert drei Werte je Bildpunkt
-  const teil = (t, b) => { const l = Buffer.alloc(4), k = Buffer.concat([Buffer.from(t), b]), c = Buffer.alloc(4); let q = ~0; for (const x of k) q = crcT[(q^x) & 255]^(q >>> 8); l.writeUInt32BE(b.length); c.writeUInt32BE(~q >>> 0); return Buffer.concat([l, k, c]); }, ih = Buffer.alloc(13), r = Buffer.alloc(h*(w*3+1)); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = rgb(y*w+x), z = y*(w*3+1)+1+x*3; r[z] = q[0]; r[z+1] = q[1]; r[z+2] = q[2]; } return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), teil("IHDR", ih), teil("IDAT", zlib.deflateSync(r, { level: 1 })), teil("IEND", Buffer.alloc(0))]);
 }
 const mitAlpha = b => png(b.w, b.h*2, i => { const n = b.w*b.h, k = (i%n)*4; return i < n ? [b.d[k], b.d[k+1], b.d[k+2]] : [b.d[k+3], b.d[k+3], b.d[k+3]]; }); // oben Farbe, unten Deckung
 
@@ -60,7 +54,7 @@ const alle = ARTEN.map(([k, s]) => baum(k, s)); alle.forEach((st, i) => { const 
 // Ecke: 3 x int16 Ort (x 2), 3 x int8 Normale, 1 x int8 Helligkeit (/1.27), 2 x int16 Bildort (/8), 1 x uint8 Bildebene, 1 leer = 16 Byte. Danach die Nummern als uint32.
 const E = [], I = [], bereich = []; for (const [i, st] of alle.entries()) bereich.push(st.map(m => { const von = I.length, o = E.length; for (const n of m.I) I.push(n+o); for (const e of m.E) E.push({ ...e, e: e.e ? 5+ARTEN[i][0]-1 : 1+ARTEN[i][0]-1 }); return [von, m.I.length]; }));
 const eb = Buffer.alloc(E.length*16), ib = Buffer.from(new Uint32Array(I).buffer), i8 = x => Math.max(-127, Math.min(127, Math.round(x*127))); E.forEach((e, i) => { const o = i*16; for (let c = 0; c < 3; c++) { eb.writeInt16LE(Math.round(Math.max(-1, Math.min(1, e.p[c]/2))*32767), o+c*2); eb.writeInt8(i8(e.n[c]), o+6+c); } eb.writeInt8(i8(e.w/1.27), o+9); eb.writeInt16LE(Math.round(Math.max(-1, Math.min(1, e.u/8))*32767), o+10); eb.writeInt16LE(Math.round(Math.max(-1, Math.min(1, e.v/8))*32767), o+12); eb[o+14] = e.e; });
-const b = await chromium.launch({ channel: "chrome", headless: true }), p = await b.newPage(), webp = async (bild, guete) => p.evaluate(async ([q, g]) => { const i = new Image(); i.src = q; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d", { alpha: false }).drawImage(i, 0, 0); return c.toDataURL("image/webp", g); }, ["data:image/png;base64,"+bild.toString("base64"), guete]);
-const bilder = []; for (const x of blatt) bilder.push({ a: 1, q: await webp(mitAlpha(x), .82) }); for (const x of rinde) bilder.push({ a: 0, q: await webp(png(x.w, x.h, i => [x.d[i*4], x.d[i*4+1], x.d[i*4+2]]), .75) }); bilder.push({ a: 1, q: await webp(mitAlpha(fern), .88) }); await b.close();
+const b = await chromium.launch({ channel: "chrome", headless: true }), p = await b.newPage();
+const bilder = []; for (const x of blatt) bilder.push({ a: 1, q: await webp(p, mitAlpha(x), .82) }); for (const x of rinde) bilder.push({ a: 0, q: await webp(p, png(x.w, x.h, i => [x.d[i*4], x.d[i*4+1], x.d[i*4+2]]), .75) }); bilder.push({ a: 1, q: await webp(p, mitAlpha(fern), .88) }); await b.close();
 const aus = { arten: ARTEN.length, ecken: E.length, nummern: I.length, bereich, bilder, daten: zlib.gzipSync(Buffer.concat([eb, ib]), { level: 9 }).toString("base64") }; fs.mkdirSync(ZIEL, { recursive: true }); fs.writeFileSync(path.join(ZIEL, "baeume.json"), JSON.stringify(aus)); if (process.argv[3]) fs.writeFileSync(process.argv[3], png(S, S, i => { const a = fern.d[i*4+3]/255; return [0, 1, 2].map(c => fern.d[i*4+c]*a+[150, 180, 205][c]*(1-a)); }));
 console.log(`${ARTEN.length} Bäume, Dreiecke je Stufe ${[0, 1, 2].map(l => bereich.map(x => Math.round(x[l][1]/3)).join("/")).join("  ")}\nBilder ${bilder.map(x => Math.round(x.q.length/1e3)).join(" + ")} kB, Modelle ${Math.round(aus.daten.length/1e3)} kB, ${((Date.now()-t0)/1000).toFixed(1)} s`);

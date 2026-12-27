@@ -18,7 +18,7 @@
   suchfeld($("suchfeld"), $("treffer"), o => { starteBei(o); $("suchfeld").value = ""; $("suchfeld").blur(); });
 
   /* ---------- Startmenü ---------- */
-  let menue = true, will = false, gewaehltText = ""; const AUSFLUG = [["Bern", 46.94795, 7.44775, 0, "Bern"], ["Luzern", 47.05240, 8.30860, 0, "Luzern"], ["Lauterbrunnen", 46.59350, 7.90910, 0, "Lauterbrunnen"], ["Zermatt", 46.02070, 7.74910, 0, "Zermatt"]];
+  const AUSFLUG = [["Bern", 46.94795, 7.44775, 0, "Bern"], ["Luzern", 47.05240, 8.30860, 0, "Luzern"], ["Lauterbrunnen", 46.59350, 7.90910, 0, "Lauterbrunnen"], ["Zermatt", 46.02070, 7.74910, 0, "Zermatt"]];
   const waehleOrt = o => { gewaehltText = $("startfeld").value = o[0]; $("starttreffer").hidden = true; will = false; $("los").textContent = "Losfahren"; starteBei(o); $("los").focus(); };
   suchfeld($("startfeld"), $("starttreffer"), waehleOrt);
   for (const o of [[HEIMAT, ...ORTE[0].slice(1, 4), HEIMAT], ...AUSFLUG]) { const b = document.createElement("button"); b.type = "button"; b.textContent = o[0]; b.onclick = () => waehleOrt(o); $("startorte").append(b); }
