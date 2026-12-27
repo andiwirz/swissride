@@ -1,0 +1,12 @@
+node_modules/
+tests/bilder/
+tests/ton/
+modelle/roh.bin
+modelle/roh.json
+modelle/auto.json
+modelle/*.so
+modelle/*.dll
+__pycache__/
+*.png
+modelle/privat/
+dist/*-baeume.html

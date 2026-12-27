@@ -1,0 +1,1 @@
+{ "name": "swissride-modelle", "private": true, "type": "module", "scripts": { "bauen": "node auto_lies.mjs && python export.py && node packe.mjs" }, "dependencies": { "meshoptimizer": "^1.0.0" } }

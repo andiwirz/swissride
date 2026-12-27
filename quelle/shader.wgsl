@@ -1,0 +1,279 @@
+struct Bild { kam: vec4f, sonne: vec4f, sonnF: vec4f, ambO: vec4f, ambU: vec4f, merc: vec4f, sch: array<mat4x4f,3>, schT: vec4f, par: vec4f, fzg: vec4f, fzg2: vec4f, bk: vec4f, gras: vec4f, grasB: vec4i, grasF: vec4f, eb: array<vec4f,4>, wald: vec4f, zen: vec4f, hor: vec4f, ecke: array<vec4f,3>, weg: array<vec4f,3> }
+struct Sicht { vp: mat4x4f, blick: vec4f }
+struct Stufe { fen: vec4f, bits: vec4u } // fen: Kamera in Kacheln (mod 8), Fensterecke relativ zur Kamera
+struct Haus { a: vec4f, b: vec4f, wand: vec4f, trim: vec4f }
+struct Ding { m: mat4x4f }
+@group(0) @binding(0) var<uniform> F: Bild;
+@group(0) @binding(1) var<uniform> S: Sicht;
+@group(0) @binding(2) var glatt: sampler;
+@group(0) @binding(3) var luft: texture_2d_array<f32>;
+@group(0) @binding(4) var<uniform> stufen: array<Stufe,9>;
+@group(0) @binding(5) var<storage,read> haus: array<Haus>;
+@group(0) @binding(6) var<storage,read> orte: array<vec4f>;
+@group(0) @binding(7) var<storage,read> baeume: array<vec4f>;
+@group(0) @binding(8) var blattT: texture_2d_array<f32>; // Ebene 0: gezeichnete Blätter, 1–4 Laub, 5–8 Rinde, 9 Fernbilder (nur mit Baumpaket)
+@group(0) @binding(9) var<storage,read> dinge: array<Ding>;
+@group(0) @binding(10) var laub: sampler;
+@group(0) @binding(11) var wegT: texture_2d_array<f32>;
+@group(0) @binding(12) var umT: texture_2d_array<f32>;
+@group(1) @binding(0) var schT: texture_depth_2d_array;
+@group(1) @binding(1) var schS: sampler_comparison;
+
+fn md(a: f32, b: f32) -> f32 { return a-b*floor(a/b); }
+fn hz(p: vec2f) -> f32 { var q = fract(p.xyx*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+fn hz2(p: vec2f) -> vec2f { var q = fract(p.xyx*vec3f(.1031,.1030,.0973)); q += dot(q, q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
+fn rausch(p: vec2f) -> f32 { let i = floor(p); var f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2f(1,0)),f.x),mix(hz(i+vec2f(0,1)),hz(i+vec2f(1,1)),f.x),f.y); }
+
+/* Luftbild: neun Auflösungsstufen rund um die Kamera, jede ein umlaufendes Fenster von 8 x 8 Kacheln */
+fn foto(p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
+  let ab = F.merc.y+2.*F.merc.z*p.y; let q = vec2f(p.x*F.merc.x, -(p.y*F.merc.y+p.y*p.y*F.merc.z+p.y*p.y*p.y*F.merc.w));
+  let qx = vec2f(dx.x*F.merc.x, -dx.y*ab); let qy = vec2f(dy.x*F.merc.x, -dy.y*ab); let gross = max(length(qx), length(qy))*256.; let klein = abs(qx.x*qy.y-qx.y*qy.x)*65536./max(gross,1e-6);
+  var l = i32(clamp(floor(log2(max(max(klein, gross/F.ecke[0].w),1e-5))+.25), 0., 8.));
+  for (; l < 9; l++) { let s = exp2(-f32(l)); let r = q*s; let fe = stufen[l].fen; let w = r-fe.zw;
+    if (all(w >= vec2f(0.)) && all(w < vec2f(8.))) { let k = vec2u(vec2i(floor(fe.xy+r)+16.) & vec2i(7)); let nr = k.y*8u+k.x; if (((stufen[l].bits[nr/32u] >> (nr%32u)) & 1u) == 1u) { return textureSampleGrad(luft, glatt, (fe.xy+r)*.125, l, qx*s*.125, qy*s*.125).rgb; } } }
+  return vec3f(.13,.17,.08);
+}
+fn schatten(p: vec3f, n: vec3f) -> f32 {
+  let anz = i32(F.par.z);
+  for (var c = 0; c < anz; c++) { let te = F.schT[c]; let q = F.sch[c]*vec4f(p+n*te*1.6, 1.); let m = max(abs(q.x),abs(q.y));
+    if (m < .985 && q.z < 1.) { let uv = q.xy*vec2f(.5,-.5)+.5; let t = .9/f32(textureDimensions(schT).x); var s = 0.;
+      for (var i = 0; i < 4; i++) { let o = vec2f(f32(i&1)-.5, f32(i>>1)-.5)*1.5*t; s += textureSampleCompareLevel(schT, schS, uv+o, c, q.z); } s *= .25;
+      if (c == anz-1) { s = mix(s, 1., smoothstep(.8,.985,m)); } return s; } }
+  return 1.;
+}
+fn himmel(d: vec3f) -> vec3f {
+  let h = max(d.z, 0.); var c = mix(F.hor.rgb, F.zen.rgb, pow(clamp(h*1.1,0.,1.),.72)); let s = max(dot(d, F.sonne.xyz), 0.);
+  c += F.sonnF.rgb*(pow(s,8.)*.08+pow(s,64.)*.13)*F.sonne.w; if (d.z < 0.) { c = mix(c, vec3f(.20,.24,.17)*(F.ambO.g+.2), smoothstep(0.,-.1,d.z)); } return c;
+}
+fn licht(n: vec3f, sh: f32) -> vec3f { return mix(F.ambU.rgb, F.ambO.rgb, n.z*.5+.5)+F.sonnF.rgb*max(dot(n,F.sonne.xyz),0.)*sh; }
+fn kurve(c0: vec3f) -> vec3f { let k = .66; let u = max(c0-k, vec3f(0.)); let c = max(min(c0, vec3f(k))+(1.-k)*(1.-exp(-u/(1.-k))), vec3f(0.)); let g = mix(c*12.92, 1.055*pow(max(c,vec3f(1e-5)), vec3f(1./2.4))-.055, step(vec3f(.0031308), c)); return mix(g, g*g*(3.-2.*g), .28); } // weiche Lichter, dann sRGB
+fn dunst(p: vec3f) -> vec4f { // rgb: Zuschlag, a: Rest der eigenen Farbe
+  let d = length(p); if (d < 40.) { return vec4f(0.,0.,0.,1.); } let v = p/d; let f = 1.-exp(-pow(d*F.hor.w, 1.15)*exp(-max(p.z,0.)*.00035)); return vec4f(mix(F.hor.rgb, himmel(vec3f(v.xy, max(v.z,.02))), .35)*.96*f, 1.-f);
+}
+fn bunt(c: vec3f) -> vec4f { return vec4f(kurve(max(mix(vec3f(dot(c, vec3f(.3,.59,.11))), c, 1.16), vec3f(0.))), 1.); }
+fn fertig(c: vec3f, p: vec3f) -> vec4f { let d = dunst(p); return bunt(c*d.a+d.rgb); }
+
+/* ---------- Gelände ---------- */
+struct GV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec3f }
+@vertex fn gelV(@location(0) p: vec3f, @location(1) n: vec4f, @builtin(instance_index) i: u32) -> GV { var a: GV; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n.xyz; return a; }
+fn korn(w: vec2f, d: f32, steil: f32) -> f32 { let e = d*F.par.w/max(steil,.12); return (rausch(w*3.1)-.5)*.34*(1.-smoothstep(.1,.4,e))+(rausch(w*17.)-.5)*.55*(1.-smoothstep(.02,.07,e))+(hz(floor(w*70.))-.5)*.45*(1.-smoothstep(.006,.02,e)); }
+/* Strassen und Wasser */
+fn wegKarte(p: vec2f, fuss: f32) -> vec4f { for (var l = 0; l < 3; l++) { let w = F.weg[l]; let q = (p-w.xy)/w.z; if (w.w > .5 && all(abs(q) < vec2f(.985)) && (l == 2 || fuss < w.z*.004)) { return textureSampleLevel(wegT, laub, q*vec2f(.5,-.5)+.5, l, 0.); } } return vec4f(0.); }
+fn deckKarte(p: vec2f, fuss: f32) -> vec4f { for (var l = 0; l < 2; l++) { let w = F.weg[l]; let q = (p-w.xy)/w.z; if (w.w > .5 && all(abs(q) < vec2f(.985)) && (l == 1 || fuss < w.z*.004)) { return textureSampleLevel(wegT, laub, q*vec2f(.5,-.5)+.5, l+3, 0.); } } return vec4f(0.); }
+fn asphalt(w: vec2f, e: f32) -> vec3f {
+  let gr = rausch(w*.21)*.55+rausch(w*.9)*.45; var c = vec3f(.172,.173,.180)*(.80+.42*gr); 
+  c *= 1.+.20*(rausch(w*37.)-.5)*(1.-smoothstep(.008,.03,e))+.16*(rausch(w*6.)-.5)*(1.-smoothstep(.05,.2,e))+.6*(hz(floor(w*85.))-.5)*(1.-smoothstep(.005,.016,e));
+  let riss = abs(rausch(w*.9+rausch(w*3.7)*.55)-.5); return c*(1.-.24*(1.-smoothstep(.002,.006+e*.35,riss))*(1.-smoothstep(.01,.035,e))*smoothstep(.60,.72,rausch(w*.05+3.)));
+}
+fn welle(q: vec2f) -> f32 { return rausch(q*1.7)*.6+rausch(q*4.3+9.)*.3+rausch(q*9.1)*.12; }
+fn wellen(w: vec2f, di: vec2f, tempo: f32) -> vec3f { // Neigung und Höhe, zwei versetzte Phasen gegen sichtbares Springen
+  var s = vec3f(0.); for (var i = 0; i < 2; i++) { let ph = fract(F.kam.w*.32+f32(i)*.5); let q = w-di*tempo*(ph-.5)*3.1+f32(i)*17.; let a = welle(q); let e = .05; s += vec3f(welle(q+vec2f(e,0.))-a, welle(q+vec2f(0.,e))-a, a*e)/e*(1.-abs(ph*2.-1.)); } return s;
+}
+struct Grund { c: vec3f, cov: f32, w: f32, wd: f32, di: vec2f, fall: f32 }
+fn belag(c0: vec3f, g: vec4f, p: vec2f, w: vec2f, e: f32, n: vec3f) -> Grund {
+  var o: Grund; o.c = c0; o.cov = 0.; o.w = 0.; o.wd = (g.a-.5)*3.; let aa = e*.6+.004; var rd = (g.r-.5)*3.;
+  if (g.r > .02) { let fest = g.b > .66; if (!fest) { rd += .12+(rausch(w*2.3)-.5)*.30; } let cov = smoothstep(-aa, aa, rd); if (cov > 0.) { var s = c0; let f2 = foto(p, vec2f(2.4,0.), vec2f(0.,2.4)); let hell = clamp(dot(f2, vec3f(.3,.59,.11)), .09, .30); let m = (g.g-.5)*.8;
+      if (fest) { s = asphalt(w, e)*mix(1., hell/.19, .38); s *= 1.-.22*(1.-smoothstep(.05,.55,rd));
+        if (g.b > .9) { let k = 1.-smoothstep(.13-aa, .13+aa, rd); let fuge = smoothstep(.0,.02+e*.5,abs(fract((w.x+w.y)*.7)-.5)); s = mix(s, vec3f(.36,.355,.34)*(.8+.25*rausch(w*7.))*mix(1.,.72+.28*fuge,1.-smoothstep(.02,.06,e)), k*(1.-smoothstep(.10,.35,e))); s *= 1.-.35*(1.-smoothstep(0.,.05+aa,abs(rd-.17)))*(1.-smoothstep(.02,.08,e)); }
+        s = mix(s, vec3f(.62,.62,.60), smoothstep(-aa, aa, m)*(.55+.4*rausch(w*3.)*(.6+.4*rausch(w*23.)))); }
+      else { let st = rausch(w*24.)*.5+rausch(w*53.)*.5; s = mix(vec3f(.27,.245,.20), f2, .35)*(.86+.3*rausch(w*.8))*(1.+(st-.5)*.75*(1.-smoothstep(.01,.05,e))); let gm = smoothstep(-.10,.10, m+(rausch(w*3.1)-.5)*.3)*.85*smoothstep(1.03,1.16,c0.g/max(max(c0.r,c0.b*1.12),.002)); s = mix(s, mix(vec3f(.075,.12,.035), c0, .4)*(.8+.4*rausch(w*9.)), gm); }
+      o.c = mix(c0, s, cov); o.cov = cov; } }
+  if (g.a > .02) { let nass = smoothstep(-.8,.05,o.wd)*(1.-o.cov); o.c *= 1.-.38*nass; o.w = smoothstep(-aa, aa, o.wd)*(1.-o.cov); if (g.b > .005 && g.b < .42) { let a = ((g.b-.01)/.39-.5)*6.2832; o.di = vec2f(cos(a), sin(a)); } let quer = select(length(n.xy), abs(dot(n.xy, vec2f(-o.di.y,o.di.x))), length(o.di) > .5); o.fall = abs(dot(n.xy,o.di)); o.w *= 1.-smoothstep(.20,.36,quer); }
+  return o;
+}
+fn wasser(gr: Grund, p: vec3f, n: vec3f, w: vec2f, e: f32, sh: f32) -> vec3f {
+  let V = normalize(p); let steil = gr.fall; let tempo = clamp(.35+steil*9., .35, 2.4); let nah = 1.-smoothstep(.04,.22,e); var we = vec3f(0.); if (nah > 0.) { we = wellen(w, gr.di, tempo)*nah; }
+  let staerke = .055+.10*clamp(steil*4.,0.,1.); let N = normalize(vec3f(-we.xy*staerke, 1.)); var R = reflect(V, N); R.z = abs(R.z); let fr = .025+.975*pow(1.-max(-dot(V,N),0.), 5.); let tief = smoothstep(0., 1.3, gr.wd);
+  let grund = mix(gr.c*1.15, vec3f(.030,.058,.046), .25+.55*tief); let schaum = smoothstep(.50, .78, we.z)*smoothstep(.04,.22,steil)*.75;
+  let li = licht(vec3f(0.,0.,1.), sh); let ufer = mix(vec3f(.07,.10,.05)*F.ambO.g, himmel(R), smoothstep(.03,.32,R.z)); let gl = pow(max(dot(R,F.sonne.xyz),0.), 220.)*5.*sh*F.sonne.w;
+  return mix(grund*li*.84, vec3f(.72)*li*.8, schaum)*(1.-fr)+ufer*fr*(.45+.55*sh)+F.sonnF.rgb*gl*(1.-schaum);
+}
+fn unterFahrzeug(p: vec3f) -> f32 { let r = p.xy-F.fzg.xy; let c = cos(F.fzg.w); let s = sin(F.fzg.w); let q = vec2f(r.x*s+r.y*c, r.x*c-r.y*s)/F.fzg2.xy; return 1.-F.fzg2.z*(1.-smoothstep(.35,1.25,length(q)))*(1.-smoothstep(.2,1.6,abs(p.z-F.fzg.z))); }
+@fragment fn gelF(v: GV) -> @location(0) vec4f {
+  let dx = dpdx(v.p.xy); let dy = dpdy(v.p.xy); let n = normalize(v.n); let d = length(v.p); var c = foto(v.p.xy, dx, dy); 
+  let k = korn(v.p.xy+F.kam.xy, d, abs(v.p.z)/d); let gruen = smoothstep(1.05,1.35,c.g/max(max(c.r,c.b*1.15),.002)); c *= 1.+k*mix(.55,1.,gruen);
+  let sh = schatten(v.p, n); let nn = normalize(mix(vec3f(0,0,1), n, .75)); let l = licht(nn, sh)*unterFahrzeug(v.p)+lampe(v.p, nn);
+  let e = max(length(dx),length(dy)); let w = v.p.xy+F.kam.xy; let g = wegKarte(v.p.xy, min(length(dx),length(dy))); if (g.r+g.a > .02) { let gr = belag(c, g, v.p.xy, w, e, n); var a = gr.c*l*.84; if (gr.w > 0.) { a = mix(a, wasser(gr, v.p, n, w, e, sh), gr.w); } return fertig(a, v.p); }
+  return fertig(c*l*.84, v.p);
+}
+/* Karte rund ums Fahrzeug: Farbe und Höhe des Bodens von oben, daraus wächst das Gras */
+struct KF { @location(0) c: vec4f, @location(1) h: f32 }
+@fragment fn karteF(v: GV) -> KF { var a: KF; let t = F.bk.z*2./1024.; a.c = vec4f(foto(v.p.xy, vec2f(t,0.), vec2f(0.,t)), 1.); a.h = v.p.z+F.kam.z; let g = wegKarte(v.p.xy, 0.); if (max(g.r, g.a) > .46) { a.c.a = 0.; } return a; }
+@fragment fn karteSperre(v: HV) -> KF { var a: KF; a.c = vec4f(0.); a.h = v.p.z+F.kam.z; return a; }
+
+/* ---------- Häuser und Bauwerke ---------- */
+struct HV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) @interpolate(flat) n: vec3f, @location(2) @interpolate(flat) h: u32 }
+@vertex fn hausV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> HV { var a: HV; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n.xyz; a.h = h; return a; }
+fn rk(q: vec2f, m: vec2f, h: vec2f, aa: vec2f) -> f32 { let d = abs(q-m)-h; let s = 1.-smoothstep(-aa, aa, d); return s.x*s.y; }
+@fragment fn hausF(v: HV) -> @location(0) vec4f {
+  let dx = dpdx(v.p); let dy = dpdy(v.p); let V = normalize(v.p); let p = v.p+F.kam.xyz; let uf = F.par.y;
+  var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; }
+  let H = haus[v.h]; let typ = H.a.z; let saat = H.b.z; let tr = max(H.a.y,2.); let nSt = max(H.a.w,1.); var y = p.z-H.a.x; var mitte = H.b.xy; if (H.a.y <= 0.) { y = md(p.z,2.8); mitte = floor(p.xy/40.)*40.; }
+  let sh = schatten(v.p, n); let li = licht(n, sh)+lampe(v.p, n);
+  if (n.z > .3) { // Dach: Luftbild mit Ziegelreihen
+    var c = foto(v.p.xy, dx.xy, dy.xy); let g = max(length(n.xy),.05); let fall = normalize(n.xy+1e-5); let sl = -p.z/g; let qu = dot(p.xy, vec2f(-fall.y,fall.x)); let w = (abs(dx.z)+abs(dy.z))/g;
+    let z = step(n.z,.985)*(1.-smoothstep(.04,.13,w)); let zi = floor(vec2f(qu/.24+.5*floor(sl/.34), sl/.34)); c *= mix(1., (.72+.4*smoothstep(0.,.35,fract(sl/.34)))*(.9+.2*hz(zi)), z);
+    return fertig(c*.88*mix(li, licht(vec3f(0,0,1), sh), .45), v.p);
+  }
+  if (n.z < -.3) { return fertig(vec3f(.17,.1,.055)*(.8+.4*step(.08,fract(dot(p.xy,vec2f(.8,.6))/.2)))*F.ambU.rgb*1.1, v.p); }
+  let t = normalize(vec2f(-n.y,n.x)+1e-5); let u = dot(p.xy-mitte, t); let q = vec2f(u, y); let aa = vec2f(abs(dot(dx.xy,t))+abs(dot(dy.xy,t)), abs(dx.z)+abs(dy.z))*.7+.002; let fein = 1.-smoothstep(.04,.25,max(aa.x,aa.y));
+  let seite = hz(vec2f(floor(atan2(n.y,n.x)*2.6+.5), saat)); var fh = tr/nSt; let giebel = step(tr+.15, y);
+  var cw = 2.7+md(saat,5.)*.17; var fm = vec2f(.5+md(saat,3.)*.05,.62); var br = 1.0; let laeden = typ<=1.;
+  if (typ==1.) { cw = 1.95+md(saat,4.)*.16; fm = vec2f(.42,.52); }
+  if (typ==2.) { cw = 3.4+md(saat,4.)*.35; fm = vec2f(select(.85,1.15,md(saat,2.)<1.), select(.72,1.02,md(saat,3.)<1.)); br = select(.85,.25,md(saat,3.)<1.); }
+  if (typ==3.) { cw = 4.; fm = vec2f(1.75,.5); br = max(fh-1.8,.8); }
+  if (typ==4.) { cw = 5.2; fm = vec2f(.4,.3); br = 1.5; }
+  if (typ==5.) { cw = 3.1; fm = vec2f(.35,.3); br = 1.45; }
+  if (typ==6.) { cw = 3.6; fm = vec2f(.55,1.9); fh = max(tr,6.); br = 1.6; }
+  if (typ==7.) { cw = 3.2; fm = vec2f(1.05,.72); br = .85; }
+  fm.y = min(fm.y, (fh-br)*.5-.12);
+  let ver = md(saat,2.)*.5; let c = vec2f(floor(u/cw+ver), floor(y/fh)); let f = vec2f((fract(u/cw+ver)-.5)*cw, y-c.y*fh);
+  let zu = hz(c*vec2f(1.,3.7)+saat*1.3+seite*91.); var da = step(0.,y)*uf*step(.05,fm.y);
+  if (typ==4.) { da *= step(.7,zu); } else if (typ==5.) { da *= step(.6,zu)*step(c.y,.5); } else if (typ==3.) { da *= step(.18,seite); } else { da *= step(.1,zu); }
+  let wohn = typ<=2.||typ>=6.; let tuer = select(step(.45,seite), step(.55,seite), wohn); let tx = select(0., (floor(md(saat,3.))-.5-ver)*cw, wohn);
+  if (wohn && tuer>.5 && c.y<.5 && abs(u-tx)<cw*.5) { da = 0.; }
+  if (y > tr) { da *= select(step(abs(u),1.7)*step(c.y,nSt+.5)*step(c.y*fh+br+fm.y*2.,tr+fh), 0., typ==2.||typ==7.||typ==3.); }
+  // Wandoberfläche
+  let w = H.wand.rgb; let alt = rausch(vec2f(u*.35,y*.12)+saat); let unten = step(y, fh)*step(1.5,nSt); var putz = w*(.93+.09*rausch(q*2.3)+.05*fein*(hz(floor(q*70.))-.5));
+  if (typ==1.||typ==4.) { let b = select(.155,.2,typ==4.); let quer = typ==4.||md(saat,3.)<1.; let wa = select(y,u,quer); let i = floor(wa/b); let fr = fract(wa/b);
+    var hh = w*(.72+.5*hz(vec2f(i,saat)))*(.86+.24*rausch(select(vec2f(u*1.2,y*30.),vec2f(u*30.,y*1.2),quer))); hh *= mix(1., smoothstep(0.,.09,fr)*(.86+.14*smoothstep(1.,.85,fr)), 1.-smoothstep(.02,.09,select(aa.y,aa.x,quer)));
+    hh = mix(hh, vec3f(dot(hh,vec3f(.34)))*1.25, .35*alt); if (typ==1.&&unten>0.&&md(saat,4.)<2.8) { putz = vec3f(.62,.58,.5)*(.93+.1*rausch(q*2.)); } else { putz = hh; } }
+  if (typ==3.) { putz = w*(.84+.2*mix(.5,smoothstep(.25,.5,abs(fract(u/.28)-.5)),1.-smoothstep(.03,.14,aa.x)))*(.95+.05*step(.02,fract(y/3.2))); }
+  if (typ==2.&&md(saat,5.)<1.&&c.y>=nSt-1.) { putz = vec3f(.198,.087,.03)*(.8+.35*hz(vec2f(floor(u/.12),saat)))*mix(1.,smoothstep(0.,.12,fract(u/.12)),fein); }
+  putz *= 1.-.13*alt*smoothstep(1.,4.,y);
+  if (typ!=4.) { putz = mix(putz, vec3f(.24,.235,.225)*(.9+.2*rausch(q*4.)), (1.-smoothstep(.38,.38+aa.y,y))*select(.9,.4,typ==5.)); }
+  var dunkel = (1.-.42*smoothstep(tr-1.1,tr,y)*(1.-giebel))*(.72+.28*smoothstep(-.1,.7,y)); var farbe = putz; var glas = 0.;
+  if (laeden && da > 0.) { let lb = fm.x*.52; let l = max(rk(f,vec2f(-fm.x-lb-.03,br+fm.y),vec2f(lb,fm.y+.02),aa), rk(f,vec2f(fm.x+lb+.03,br+fm.y),vec2f(lb,fm.y+.02),aa));
+    farbe = mix(farbe, H.trim.rgb*(.8+.3*mix(.6,smoothstep(.2,.5,abs(fract(y/.055)-.5)),1.-smoothstep(.012,.04,aa.y))), l*da*step(cw*.5-fm.x-lb*2.,3.)); }
+  let m = vec2f(0.,br+fm.y); let par = .13*vec2f(dot(V.xy,t), V.z)/max(-dot(V,n),.25); var offen = rk(f, m, fm, aa)*da;
+  if (typ==6. && f.y > m.y+fm.y-fm.x) { offen *= 1.-smoothstep(fm.x-aa.x,fm.x+aa.x,length(f-vec2f(0.,m.y+fm.y-fm.x))); }
+  farbe = mix(farbe, vec3f(.55,.54,.52), rk(f, vec2f(0.,br-.05), vec2f(fm.x+.07,.045), aa)*da*select(1.,0.,typ==3.));
+  let fi = f+par; let rs = select(.065,.045,typ==2.||typ==7.); let innen = rk(fi, m, fm, aa); var scheibe = rk(fi, m, fm-rs, aa);
+  if (typ<=1.) { scheibe *= smoothstep(.028,.028+aa.x,abs(fi.x)); if (md(saat,3.)<2.) { scheibe *= smoothstep(.013,.013+aa.y,abs(fi.y-m.y-fm.y*.35)); } }
+  if (typ==2.||typ==7.||typ==3.) { scheibe *= smoothstep(.03,.03+aa.x,abs(abs(fi.x)-select(0.,.6,typ==3.))); }
+  var rahmen = vec3f(.74,.73,.7); if (typ==2.||typ==7.) { rahmen = H.trim.rgb; } if (typ==3.) { rahmen = vec3f(.12); }
+  farbe = mix(farbe, putz*.5, offen); farbe = mix(farbe, rahmen, offen*innen);
+  let gl = offen*innen*scheibe; let vor = step(.5,zu)*smoothstep(fm.x*(.35+.5*zu),fm.x*(.35+.5*zu)+.05,abs(fi.x)); var raum = mix(vec3f(.018,.02,.022), vec3f(.5,.47,.42)*(.75+.25*sin(fi.x*55.)), vor*.55);
+  if (zu > .86 && typ != 6.) { raum = mix(raum, vec3f(.55,.54,.5), step(m.y, fi.y)); }
+  farbe = mix(farbe, raum, gl); glas = gl;
+  var tm = vec2f(.5,1.05); if (typ==5.) { tm = vec2f(1.25,1.08); } if (typ==4.) { tm = vec2f(1.7,1.6); } if (typ==3.) { tm = vec2f(1.9,1.9); }
+  let to = rk(q, vec2f(tx,tm.y+.02), tm, aa)*tuer*uf;
+  if (to > 0.) { var tf = H.trim.rgb*.8*(.85+.25*step(.12,abs(fract((q.x-tx)*1.6)-.5))); if (typ==5.) { tf = mix(vec3f(.62),H.trim.rgb,step(.5,fract(saat*.37)))*(.78+.25*smoothstep(0.,.08,fract(y/.42))); } if (typ==3.) { tf = vec3f(.42,.44,.45)*(.75+.3*fract(y/.3)); } if (typ==4.) { tf = w*.6*(.8+.3*step(.06,fract(u/.24))); }
+    farbe = mix(farbe, tf, to); glas *= 1.-to; }
+  if ((typ==7.||(typ==2.&&md(saat,2.)<1.)||(typ==1.&&md(saat,5.)<2.)) && n.y < -.25 && c.y >= 1. && y < tr+.2 && abs(u) < select(4.6,60.,typ==7.)) { // Balkone
+    let pl = 1.-smoothstep(.16,.16+aa.y,f.y); let gel = (1.-smoothstep(1.02,1.02+aa.y,f.y))*(1.-pl); var gf = H.trim.rgb*(.75+.35*step(.3,fract(u/.12))); if (typ==1.) { gf = w*1.25*(.7+.4*smoothstep(0.,.12,fract(u/.14))); } else if (md(saat,3.)<1.) { gf = vec3f(.33,.42,.44); }
+    farbe = mix(farbe, mix(gf, vec3f(.25), smoothstep(.95,.97,f.y)), gel*.93); farbe = mix(farbe, vec3f(.5,.49,.47), pl); glas *= 1.-max(gel*.93,pl); dunkel *= 1.-.3*smoothstep(1.02,fh,f.y); }
+  let R = reflect(V,n); let fr = .06+.75*pow(1.-max(-dot(V,n),0.),4.); let spiegel = mix(vec3f(.10,.13,.08)*F.ambO.g, himmel(normalize(vec3f(R.xy,max(R.z,.02)))), smoothstep(-.03,.12,R.z+.06*rausch(R.xy*9.)));
+  var aus = farbe*dunkel*.95*li+(spiegel*fr+vec3f(1.,.6,.24)*step(.52,zu)*F.par.x*.8)*glas; let gx = pow(max(dot(R,F.sonne.xyz),0.),180.)*glas*sh; aus += F.sonnF.rgb*gx*1.5; return fertig(aus, v.p);
+}
+@fragment fn betonF(v: HV) -> @location(0) vec4f {
+  let V = normalize(v.p); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let p = v.p+F.kam.xyz; let w = length(v.p)*F.par.w;
+if (v.h == 2u) { let R = reflect(V, n); return fertig(vec3f(.20,.205,.21)*licht(n, schatten(v.p,n))+himmel(normalize(vec3f(R.xy,max(R.z,.02))))*.16, v.p); } // Geländer
+  var oben = asphalt(p.xy, w)*mix(1., clamp(dot(foto(v.p.xy, vec2f(2.4,0.), vec2f(0.,2.4)), vec3f(.3,.59,.11)), .09, .30)/.19, .38); var seite = vec3f(.36,.35,.33)*(.78+.38*rausch(vec2f(p.x+p.y,p.z*3.)*1.7)); seite *= 1.-.25*smoothstep(.55,.8,rausch(vec2f((p.x+p.y)*3.,p.z*.4))); if (v.h == 1u) { return fertig(seite*1.12*licht(n, schatten(v.p,n)), v.p); }
+  let g = deckKarte(v.p.xy, w); if (g.r > .02 && n.z > .6) { oben = belag(oben, vec4f(g.rgb,0.), v.p.xy, p.xy, w, vec3f(0.,0.,1.)).c; }
+  return fertig(mix(seite, oben, smoothstep(.6,.8,abs(n.z)))*(licht(n, schatten(v.p,n))*unterFahrzeug(v.p)+lampe(v.p,n)), v.p);
+}
+
+/* ---------- Bäume ---------- */
+fn zuf(t: vec3f) -> vec3f { let q = floor(t.xy*8.); return vec3f(hz(q), hz(q*1.37+11.), hz(q*.73+47.)); }
+fn art(r: vec3f) -> u32 { if (r.x < F.wald.x) { return NADEL; } if (NADEL == 2u) { return select(1u, 0u, r.y < .55); } return min(u32(fract(r.y*5.37+r.z*3.71)*f32(NADEL)), NADEL-1u); }
+// NADEL (Nummer der Nadelbaum-Art, davor alle Laubbäume) setzt haupt.js: 2 ohne, 8 mit Baumpaket
+fn breite(a: u32, r: vec3f) -> f32 { if (a == NADEL) { return .8+.35*r.y; } return select(.9+.5*r.z, .86+.3*r.z, NADEL > 2u); }
+struct BV { @builtin(position) o: vec4f, @location(0) uv: vec2f, @location(1) c: vec3f, @location(2) d: vec4f, @location(3) @interpolate(flat) e: u32 }
+struct SV { @builtin(position) o: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) e: u32 }
+struct BO { p: vec3f, n: vec3f, uv: vec2f, c: vec3f, e: u32 }
+fn baumLicht(b: BO) -> BV { // Licht, Schatten und Dunst pro Ecke: spart Arbeit bei tausenden Blättern
+  let n = normalize(b.n); let sh = schatten(b.p, n*.3+F.sonne.xyz*2.); let durch = max(dot(normalize(b.p),F.sonne.xyz),0.); let l = mix(F.ambU.rgb,F.ambO.rgb,n.z*.5+.5)*1.25+F.sonnF.rgb*(max(dot(n,F.sonne.xyz)*.78+.22,0.)+pow(durch,3.)*.35)*sh+lampe(b.p,n)*1.2;
+  var o: BV; o.o = S.vp*vec4f(b.p,1.); o.uv = b.uv; o.e = b.e; o.c = b.c*l*1.08; o.d = dunst(b.p); return o;
+}
+fn ton(t: vec3f, r: vec3f, a: u32, rel: vec2f) -> vec3f {
+  var c = mix(vec3f(.8,.92,.7), vec3f(1.3,1.2,.78), r.z*r.z)*(.9+.3*r.y); if (a == NADEL) { c = mix(vec3f(.8,.9,.85),vec3f(1.1,1.12,1.),r.y); }
+  let paket = NADEL > 2u && a != NADEL; if (paket) { c = mix(vec3f(.84,.96,.80), vec3f(1.10,1.13,.84), r.z)*(.92+.22*r.y); } // fotografierte Blätter: heller Boden im Luftbild darf sie nicht braun färben
+  let f = foto(rel, vec2f(3.,0.), vec2f(0.,3.)); let g = max(f.g,.01); let l = clamp(g/.06, .55, 1.9); let ge = c*mix(vec3f(1.), vec3f(clamp(f.r/g*1.28,.6,select(1.5,1.06,paket)), 1., clamp(f.b/g*1.75,.6,select(1.4,1.1,paket)))*l, .5); return mix(vec3f(dot(ge,vec3f(.3,.59,.11))), ge, .84)*vec3f(.90,.80,.88);
+}
+fn baumO(lp: vec3f, nn: vec4f, uv: vec2f, eb: u32, nr: u32, tonAn: bool) -> BO {
+  let t = baeume[nr]; let r = zuf(t.xyz); let a = art(r); let w = r.z*6.283; let br = breite(a, r); let co = cos(w); let si = sin(w);
+  var p = lp; p = vec3f((co*p.x-si*p.y)*br, (si*p.x+co*p.y)*br, p.z); let z = F.kam.w; p.x += sin(z*1.3+r.x*40.+p.z*5.)*.006*p.z*p.z; p.y += cos(z*1.7+r.y*50.+p.x*9.)*.004*p.z;
+  var o: BO; let rel = t.xyz-F.kam.xyz; o.p = rel+p*t.w; o.n = vec3f(co*nn.x-si*nn.y, si*nn.x+co*nn.y, nn.z); o.uv = uv*8.; o.e = eb; if (tonAn) { o.c = ton(t.xyz,r,a,rel.xy)*nn.w*1.27; } return o;
+}
+@vertex fn baumV(@location(0) lp: vec3f, @location(1) nn: vec4f, @location(2) uv: vec2f, @location(3) nr: u32, @location(4) e: vec4u) -> BV { return baumLicht(baumO(lp,nn,uv,e.x,nr,true)); }
+@vertex fn baumSV(@location(0) lp: vec3f, @location(1) nn: vec4f, @location(2) uv: vec2f, @location(3) nr: u32, @location(4) e: vec4u) -> SV { let b = baumO(lp,nn,uv,e.x,nr,false); var o: SV; o.o = S.vp*vec4f(b.p,1.); o.uv = b.uv; o.e = b.e; return o; }
+fn karteO(i: u32, nr: u32, tonAn: bool) -> BO { // ferne Bäume und Schattenwurf: eine Fläche zur Kamera
+  let t = baeume[nr]; let r = zuf(t.xyz); let a = art(r); let rel = t.xyz-F.kam.xyz; let k = array<vec2f,6>(vec2f(-1,0),vec2f(1,0),vec2f(1,1),vec2f(-1,0),vec2f(1,1),vec2f(-1,1))[i];
+  let paket = NADEL > 2u && a != NADEL; var b = select(.36,.58,paket)*breite(a, r); var u0 = .5; if (a == NADEL) { b = .27*breite(a, r); u0 = .75; } if (NADEL == 2u && a == 1u) { b *= .72; } let sp = select(1.,-1.,r.z > .5);
+  var bl = normalize(rel); if (S.blick.w > .5) { bl = S.blick.xyz; } let q = normalize(vec2f(bl.y,-bl.x)+1e-5); let hoch = normalize(vec3f(-bl.xy*bl.z*min(1.,abs(bl.z)*1.2), 1.)); let g = 1.+F.wald.z*smoothstep(.4,1.,length(rel)/F.wald.y);
+  var o: BO; o.p = rel+(vec3f(q*k.x*b*g,0.)+hoch*k.y*.99)*t.w; o.uv = vec2f(u0+.125+k.x*sp*.123, (1.-k.y*.99-.004)*.5); o.e = 0u; if (paket) { o.uv = vec2f((f32(a%4u)+.5+k.x*sp*.496)*.25, (f32(a/4u)+1.-k.y*.99-.004)*.5); o.e = 9u; } let e = vec3f(q*k.x,0.); o.n = normalize(e*.8-vec3f(bl.xy,0.)*.45+vec3f(0,0,.25+k.y*.75)); if (tonAn) { o.c = ton(t.xyz,r,a,rel.xy)*select(.62+.42*k.y, .92+.14*k.y, paket); } return o;
+}
+@vertex fn karteV(@builtin(vertex_index) i: u32, @location(3) nr: u32) -> BV { return baumLicht(karteO(i,nr,true)); }
+@vertex fn karteSV(@builtin(vertex_index) i: u32, @location(3) nr: u32) -> SV { let b = karteO(i,nr,false); var o: SV; o.o = S.vp*vec4f(b.p,1.); o.uv = b.uv; o.e = b.e; return o; }
+fn baumFarbe(v: BV, c: vec3f) -> vec4f { return bunt(mix(vec3f(dot(c,vec3f(.3,.59,.11))), c, .92)*v.c*v.d.a+v.d.rgb); }
+@fragment fn baumF(v: BV) -> @location(0) vec4f { let t = textureSample(blattT, laub, v.uv, v.e); let a = clamp((t.a-.42)/max(fwidth(t.a),.02)+.5, 0., 1.); if (a < .02) { discard; } var c = baumFarbe(v, t.rgb); c.a = a; return c; }
+@fragment fn baumF1(v: BV) -> @location(0) vec4f { let t = textureSample(blattT, laub, v.uv, v.e); if (t.a < .42) { discard; } return baumFarbe(v, t.rgb); }
+@fragment fn baumS(v: SV) { if (textureSample(blattT, laub, v.uv, v.e).a < .42) { discard; } }
+
+/* ---------- Gras ---------- */
+struct RV { @builtin(position) o: vec4f, @location(0) c: vec3f }
+@vertex fn grasV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f) -> RV { // a: Ort, Wuchs; b: Farbe, Zufall
+  let vn = 9u; let hl = i/vn; let e = i%vn; let z = hz2(vec2f(b.w*977.+f32(hl)*31.7, b.w*131.+f32(hl)*7.3)); let z2 = hz2(z*417.+3.); let d = length(a.xyz);
+  let fo = array<vec2f,9>(vec2f(-1,0),vec2f(1,0),vec2f(-.72,.55),vec2f(-.72,.55),vec2f(1,0),vec2f(.72,.55),vec2f(-.72,.55),vec2f(.72,.55),vec2f(0,1))[e];
+  let wi = z.x*6.283; let q = vec2f(cos(wi),sin(wi)); let nei = (z2-.5)*1.3; let h = a.w*(.7+.6*z.y); let br = max(.0042, d*F.par.w*.75)*(1.+b.w*.4); let wind = sin(F.kam.w*1.9+(a.x+F.kam.x)*.35+(a.y+F.kam.y)*.22)*.16+.05*sin(F.kam.w*5.+b.w*40.);
+  var p = a.xyz+vec3f((z2.yx-.5)*F.gras.x*1.3, 0.); let k = fo.y; p += vec3f(q*fo.x*br, h*k*(1.-.18*k))+vec3f((nei+vec2f(wind,wind*.4))*k*k*h, 0.); p.z -= .012;
+  let fz = p.xy-F.fzg.xy; if (length(fz) < F.fzg2.x) { p.z -= h*k*.75*(1.-unterFahrzeug(vec3f(p.xy,F.fzg.z)))/max(F.fzg2.z,.01); }
+  let n = normalize(vec3f(nei*.8*k+q.yx*vec2f(1.,-1.)*.25,1.)); let sh = schatten(p, vec3f(0,0,1)); let g = pow(max(dot(normalize(p),F.sonne.xyz),0.),4.)*.5;
+  var o: RV; o.o = S.vp*vec4f(p,1.); o.c = b.rgb*mix(.62,1.42,k)*vec3f(1.03,1.,.86)*(.82+.36*z.y)*.84*(licht(n,sh)+F.sonnF.rgb*g*sh+lampe(p,vec3f(0.,0.,1.))); return o;
+}
+@fragment fn grasF(v: RV) -> @location(0) vec4f { return bunt(v.c); }
+
+/* ---------- Fahrzeuge ---------- */
+struct FV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) m: vec3f, @location(4) l: vec3f }
+@vertex fn fzgV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) c: vec4f, @location(3) m: vec4f, @builtin(instance_index) i: u32) -> FV { // m.w: Gewicht zwischen zwei Gelenken (Beine)
+  let g = u32(round(n.w*32767.)); let a = array<u32,6>(0u,1u,2u,0u,4u,5u)[g]; let b = array<u32,6>(1u,2u,3u,4u,5u,6u)[g]; var M = dinge[i+a].m; if (m.w > .004) { let w = min(m.w*255./240., 1.); M = M*(1.-w)+dinge[i+b].m*w; }
+  var o: FV; o.p = (M*vec4f(p,1.)).xyz; o.o = S.vp*vec4f(o.p,1.); o.n = (M*vec4f(n.xyz,0.)).xyz; o.c = vec4f(c.rgb*c.rgb, c.a); o.m = vec3f(m.xy, m.z*255.); o.l = p; return o;
+}
+fn umgeb(R: vec3f, ra: f32, p: vec3f, bo: vec3f) -> vec3f { // Spiegelbild: gezeichnete Umgebung, gegen unten der Boden
+  if (R.z < -.58) { return bo; } if (F.sonnF.w < .5) { return mix(bo, himmel(normalize(vec3f(R.xy,max(R.z,.01)))), smoothstep(-.12,.12,R.z)); }
+  let a = abs(R); var f = 4; var q = vec2f(R.x, -R.y)/max(a.z,1e-4); if (a.z <= max(a.x,a.y)) { if (a.x > a.y) { if (R.x > 0.) { f = 0; q = vec2f(-R.y,R.z)/a.x; } else { f = 1; q = vec2f(R.y,R.z)/a.x; } } else if (R.y > 0.) { f = 2; q = vec2f(R.x,R.z)/a.y; } else { f = 3; q = vec2f(-R.x,R.z)/a.y; } }
+  let u = textureSampleLevel(umT, laub, clamp(q*vec2f(.5,-.5)+.5, vec2f(.004), vec2f(.996)), f, clamp(ra*7.5, 0., 5.)).rgb; let c = u*u*(.45+.55*u)*1.18; let hell = max(c.r,max(c.g,c.b)); return mix(c*(1.+1.1*smoothstep(.72,1.,hell)), bo, smoothstep(-.36,-.57,R.z));
+}
+fn glanz(n: vec3f, V: vec3f, ra: f32) -> f32 { let L = F.sonne.xyz; let h = normalize(L-V); let nh = max(dot(n,h),0.); let lh = max(dot(L,h),0.); let a = ra*ra; let a2 = a*a; let d = nh*nh*(a2-1.)+1.00001; return min(a2/(max(.1,lh*lh)*(ra+.5)*4.*d*d), 60.); }
+fn spiegelF(f0: vec3f, ra: f32, nv: f32) -> vec3f { let r = ra*vec4f(-1.,-.0275,-.572,.022)+vec4f(1.,.0425,1.04,-.04); let a = min(r.x*r.x, exp2(-9.28*nv))*r.x+r.y; let k = vec2f(-1.04,1.04)*a+r.zw; return f0*k.x+k.y; }
+fn lampe(p: vec3f, n: vec3f) -> vec3f { // Abblendlicht des eigenen Fahrzeugs
+  if (F.fzg2.w <= .001) { return vec3f(0.); } let f = vec2f(sin(F.fzg.w), cos(F.fzg.w)); let q = p-F.fzg.xyz-vec3f(f*(F.fzg2.x+.25), .70); let d = length(q); let r = q/max(d,.01); let vo = dot(r.xy,f); if (vo < .3 || d > 130.) { return vec3f(0.); }
+  let quer = abs(r.x*f.y-r.y*f.x)/vo; let hoch = r.z/vo-F.zen.w; let keg = exp(-quer*quer*5.5)*(1.-smoothstep(-.012,.030,hoch))*smoothstep(-.62,-.20,hoch)+.035*exp(-quer*quer*3.); let nl = max(-dot(n,r),0.);
+  return vec3f(1.,.94,.82)*keg*(.22+.95*nl)*F.fzg2.w*4.6/(1.+d*d*.0045)*smoothstep(130.,70.,d);
+}
+struct Stoff { c: vec3f, n: vec3f, ra: f32 }
+fn stoffe(v: FV, n0: vec3f, art: i32, e: f32) -> Stoff { // feine Struktur je Werkstoff
+  var o: Stoff; o.c = v.c.rgb; o.n = n0; o.ra = v.m.y; let nah = 1.-smoothstep(.0015,.006,e); let l = v.l;
+  if (art == 4) { let k = vec3f(rausch(l.xz*17.+l.yy*9.), rausch(l.yx*15.+l.zz*11.+5.), rausch(l.zy*16.+l.xx*7.+9.))-.5; o.n = normalize(o.n+k*.42*(1.-smoothstep(.006,.02,e))); let w = rausch(l.xz*900.)*rausch(l.yz*900.+3.); o.c *= 1.+(w-.25)*.5*nah; o.c *= .93+.14*rausch(l.xy*6.+l.zz*5.); }
+  if (art == 3) { let r = length(l.xz); let w = atan2(l.z,l.x); let ri = md(w*26.+abs(l.y)*r*70., 1.); let pr = smoothstep(.06,.16,ri)*(1.-smoothstep(.84,.94,ri)); o.c *= mix(1., .55+.45*pr, nah*.55*(1.-smoothstep(.55,.8,abs(l.y)*8.)*.6)); o.c = mix(o.c, vec3f(.075,.066,.052), .16+.22*rausch(vec2f(w*7.,l.y*30.))); }
+  if (art == 8) { o.c *= .95+.10*rausch(l.xz*220.+l.yy*90.); }
+  if (art == 1) { let g = (hz(floor(l.xz*900.)+floor(l.yy*900.))-.5)*nah; o.n = normalize(o.n+vec3f(g,-g,g)*.022); }
+  return o;
+}
+fn schattiere(v: FV, V: vec3f) -> vec4f {
+  let e = length(v.p)*F.par.w; let art = i32(round(v.m.z)); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let st = stoffe(v, n, art, e); let ao = v.c.a; let sh = schatten(v.p, n); let me = v.m.x; let ra = clamp(st.ra, .05, 1.); let nv = max(-dot(st.n,V), .001); let R = reflect(V, st.n); let So = F.sonnF.rgb;
+  let zuB = max(v.p.z-F.fzg.z, .02); let bp = v.p+R*vec3f(1.,1.,0.)*(zuB/max(-R.z,.12)); let bsh = select(1., schatten(vec3f(bp.xy,F.fzg.z+.02), vec3f(0.,0.,1.)), R.z < -.02); let bl = licht(vec3f(0.,0.,1.), bsh); var boden = foto(bp.xy, vec2f(.6,0.), vec2f(0.,.6)); let wk = wegKarte(bp.xy, .3); if (wk.r > .5 && wk.b > .66) { boden = vec3f(.15); } let bo = boden*bl*.84;
+  var amb = mix(mix(F.ambU.rgb, boden*(F.ambO.rgb*.45+So*.55*max(F.sonne.z,0.)*bsh), .65), F.ambO.rgb, st.n.z*.5+.5)*ao; let nl = max(dot(st.n,F.sonne.xyz),0.); var dif = nl; if (art == 8) { dif = (nl*1.0+.12); amb *= vec3f(1.06,.99,.95); } if (art == 4) { dif = nl*.9+.06*pow(1.-nv,3.); amb *= 1.+.35*pow(1.-nv,3.); }
+  let f0 = mix(vec3f(.04), st.c, me); let fr = spiegelF(f0, ra, nv); let so = clamp(pow(nv+ao, exp2(-16.*ra-1.))-1.+ao, 0., 1.);
+  var c = st.c*(1.-me)*(amb+So*dif*sh)+fr*umgeb(R, ra, v.p, bo)*so+So*nl*sh*glanz(st.n, V, max(ra,.09))*f0;
+  if (art == 1) { let N = normalize(v.n)*select(1.,-1.,dot(v.n,V) > 0.); let nk = max(-dot(N,V),0.); let fk = .04+.96*pow(1.-nk,5.); let Rk = reflect(V,N); c = c*(1.-fk)+umgeb(Rk, .02, v.p, bo)*fk*clamp(so*1.3,0.,1.)+So*max(dot(N,F.sonne.xyz),0.)*sh*glanz(N, V, .075)*.04; } // Klarlack
+  let nacht = F.par.x; if (art == 5) { c += vec3f(1.,.96,.88)*(.55+3.2*max(nacht,F.fzg2.w)); } if (art == 6) { c += st.c*(.25+1.3*max(nacht,F.fzg2.w)+3.6*F.bk.w)*vec3f(1.15,.9,.9); } if (v.m.z > 6.5 && v.m.z < 7.5) { c += st.c*.18*(1.+nacht); }
+  return vec4f(c+st.c*lampe(v.p,n)*0., 1.);
+}
+@fragment fn fzgF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); return fertig(schattiere(v, V).rgb, v.p); }
+@fragment fn glasF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); if (abs(v.m.z-2.) > .5) { let k = .20; return vec4f(fertig(schattiere(v, V).rgb, v.p).rgb*k, k); } // Rotoren verwischt
+  var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let nk = max(-dot(n,V),0.); let fk = clamp(.045+.955*pow(1.-nk,5.), 0., 1.); let R = reflect(V,n); let zuB = max(v.p.z-F.fzg.z,.02); let bp = v.p.xy+R.xy*(zuB/max(-R.z,.12)); let sh = schatten(v.p,n); let c = umgeb(R, 0., v.p, foto(bp, vec2f(.6,0.), vec2f(0.,.6))*licht(vec3f(0.,0.,1.),.6)*.84)*fk+F.sonnF.rgb*max(dot(n,F.sonne.xyz),0.)*sh*glanz(n, V, .06)*.045; if (F.ambU.w > .5) { return vec4f(kurve(c*.10), .07); } let ton = 1.-v.c.rgb; let a = clamp(fk+.10+dot(ton,vec3f(.33))*.72, 0., 1.);
+  return vec4f(kurve(c), a);
+}
+
+/* ---------- Himmel ---------- */
+struct MV { @builtin(position) o: vec4f, @location(0) d: vec3f }
+@vertex fn himU(@builtin(vertex_index) i: u32) -> MV { let q = vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1.; var a: MV; a.o = vec4f(q, 0., 1.); let M = S.vp; a.d = vec3f(M[0][3],M[1][3],M[2][3])+vec3f(M[0][0],M[1][0],M[2][0])*q.x+vec3f(M[0][1],M[1][1],M[2][1])*q.y; return a; }
+@vertex fn himV(@builtin(vertex_index) i: u32) -> MV { let q = vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1.; var a: MV; a.o = vec4f(q, 0., 1.); a.d = F.ecke[0].xyz+F.ecke[1].xyz*q.x+F.ecke[2].xyz*q.y; return a; }
+fn wolke(p: vec2f) -> f32 { var s = 0.; var a = .5; var q = p; for (var i = 0; i < 5; i++) { s += a*rausch(q); q = q*2.03+vec2f(17.,9.); a *= .5; } return s; }
+@fragment fn himF(v: MV) -> @location(0) vec4f {
+  let d = normalize(v.d); var c = himmel(d); let s = dot(d,F.sonne.xyz); c += F.sonnF.rgb*smoothstep(.99985,.99995,s)*8.*F.sonne.w; if (F.par.x > .3) { let q = floor(d*420.); c += vec3f(step(.9985,hz(q.xy+q.z*7.)))*F.par.x*.6*smoothstep(.02,.3,d.z); }
+  if (d.z > .015 && F.wald.w > .5) { let p = d.xy/(d.z+.06)*.95+F.kam.xy*.00012+F.kam.w*.0006; let w = wolke(p*1.1); let di = smoothstep(.50,.74,w)*smoothstep(.015,.14,d.z); if (di > .003) { let w2 = wolke(p*1.1+F.sonne.xy*.10); let hell = clamp(.86+(w-w2)*2.6-di*.10, .5, 1.12); c = mix(c, (F.sonnF.rgb*.53*F.sonne.w+F.ambO.rgb*.55)*hell, di*.92); } }
+  return vec4f(kurve(c), 1.);
+}

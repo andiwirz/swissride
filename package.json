@@ -1,0 +1,11 @@
+{
+  "name": "swissride",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bauen": "node bau.mjs",
+    "test": "node bau.mjs && node tests/pruefe.mjs",
+    "klang": "node tests/klangtest.mjs"
+  },
+  "devDependencies": { "playwright-core": "^1.55.0" }
+}

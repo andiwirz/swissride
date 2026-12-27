@@ -1,0 +1,20 @@
+// Ausduennen, ordnen, quantisieren, packen -> fahrzeuge.b64
+import fs from 'fs'; import zlib from 'zlib'; import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer'; await S.ready; await E.ready; S.useExperimentalFeatures=true;
+const J=JSON.parse(fs.readFileSync('roh.json')), B=fs.readFileSync('roh.bin'), MN=Object.keys(J.mat); const FEHL={Velo:.00055,'Töff':.0008,Auto:.0012,Traktor:.0016,Drohne:.0006}, benutzt=new Map(); const teile=[]; let P=[],N=[],C=[],G=[],A=[],M=[],X=[]; const ges={};
+for(const t of J.teile){const q=new Float32Array(B.buffer.slice(B.byteOffset+t.off,B.byteOffset+t.off+t.nv*48)), f=new Uint32Array(B.buffer.slice(B.byteOffset+t.off+t.nv*48,B.byteOffset+t.off+t.nv*48+t.nf*12)), m=new Uint32Array(B.buffer.slice(B.byteOffset+t.off+t.nv*48+t.nf*12,B.byteOffset+t.off+t.nv*48+t.nf*16)); const pos=new Float32Array(t.nv*3),att=new Float32Array(t.nv*8);
+ for(let i=0;i<t.nv;i++){for(let c=0;c<3;c++)pos[i*3+c]=q[i*12+c];for(let c=0;c<8;c++)att[i*8+c]=q[i*12+3+c];}
+ const gr=new Map();for(let i=0;i<t.nf;i++){if(!gr.has(m[i]))gr.set(m[i],[]);gr.get(m[i]).push(f[i*3],f[i*3+1],f[i*3+2]);}
+ const art=k=>J.mat[MN[k]][5]===2?1:0, reihe=[...gr.keys()].sort((a,b)=>art(a)-art(b)||a-b); const rec={fz:t.fz,teil:t.teil,von:X.length,n:0,glas:0}; const nah=/mensch|kopf/.test(t.teil);
+ for(const k of reihe){let idx=Uint32Array.from(gr.get(k)); const w=nah?[.0014,.0014,.0014,.004,.004,.004,.02,.03]:[.0022,.0022,.0022,.004,.004,.004,.0,.0]; const [neu]=S.simplifyWithAttributes(idx,pos,3,att,8,w,null,12,FEHL[t.fz]*(nah?1.15:t.fz==='Auto'&&/^(rot|schwarzlack|glas)$/.test(MN[k])?.30:1),nah||t.fz==='Auto'&&/^(rot|schwarzlack|glas)$/.test(MN[k])?['LockBorder','ErrorAbsolute']:['ErrorAbsolute']);
+  let [rem,nvu]=E.reorderMesh(neu,true,true); const base=P.length/3; const um=new Uint32Array(nvu); for(let i=0;i<rem.length;i++)if(rem[i]!==0xffffffff)um[rem[i]]=i; if(!benutzt.has(k))benutzt.set(k,benutzt.size);
+  for(const o of um){P.push(q[o*12],q[o*12+1],q[o*12+2]);N.push(q[o*12+3],q[o*12+4],q[o*12+5]);C.push(q[o*12+6],q[o*12+7],q[o*12+8]);G.push(q[o*12+9],q[o*12+10]);A.push(q[o*12+11]);M.push(benutzt.get(k));}
+  for(const i of neu)X.push(base+i); if(art(k))rec.glas+=neu.length; else rec.n+=neu.length;}
+ teile.push(rec);ges[t.fz]=(ges[t.fz]||0)+(rec.n+rec.glas)/3;}
+const nv=P.length/3,ni=X.length; console.log('Ecken',nv,'Dreiecke',ni/3,ges);
+// Fahrzeuge getrennt halten: Eckenbereich je Fahrzeug
+const PS=6000, spalten=[]; const delta=(w,st,k)=>{const a=new Uint8Array(w.length*k);for(let c=0;c<st;c++)for(let i=0,p=0;i<w.length/st;i++){const x=w[i*st+c],d=x-p;p=x;let z=((d<<1)^(d>>31))>>>0;const o=c*(w.length/st)+i;for(let b=0;b<k;b++)a[b*w.length+o]=(z>>>(8*b))&255;}return a};
+const Pi=P.map(v=>Math.round(v*PS)), okt=[]; for(let i=0;i<nv;i++){let [x,y,z]=[N[i*3],N[i*3+1],N[i*3+2]];const s=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;x/=s;y/=s;z/=s;if(z<0){const a=(1-Math.abs(y))*(x>=0?1:-1),b=(1-Math.abs(x))*(y>=0?1:-1);x=a;y=b;}okt.push(Math.round(x*1023),Math.round(y*1023));}
+const f8=[];for(let i=0;i<nv;i++)f8.push(Math.min(255,Math.round(C[i*3]*127)),Math.min(255,Math.round(C[i*3+1]*127)),Math.min(255,Math.round(C[i*3+2]*127)),Math.round(A[i]*63)*4,M[i],G[i*2],Math.round(G[i*2+1]*60)*4);
+let h=0;const xi=X.map(i=>{const d=h-i;if(i>=h)h=i+1;return d+0}); const xz=new Uint8Array(ni*3);xi.forEach((d,i)=>{const z=((d<<1)^(d>>31))>>>0;xz[i]=z&255;xz[ni+i]=(z>>>8)&255;xz[2*ni+i]=(z>>>16)&255});
+const roh=Buffer.concat([delta(Pi,3,2),delta(okt,2,2),delta(f8,7,2),xz].map(a=>Buffer.from(a))); const gz=zlib.deflateRawSync(roh,{level:9}); const kopf={nv,ni,PS,teile,mat:[...benutzt.keys()].map(k=>({n:MN[k],w:J.mat[MN[k]].map(x=>+x.toFixed(4))})),info:Object.fromEntries(Object.entries(J.info).map(([k,v])=>[k,v.extra]))};
+fs.writeFileSync('fahrzeuge.json',JSON.stringify(kopf));fs.writeFileSync('fahrzeuge.b64',gz.toString('base64'));console.log('roh',roh.length,'gepackt',gz.length,'base64',Math.ceil(gz.length/3)*4,'Kopf',JSON.stringify(kopf).length);
