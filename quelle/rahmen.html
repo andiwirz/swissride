@@ -2,18 +2,21 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{REGELN}}">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b5121b">
+<meta name="description" content="{{UNTERTITEL}}">
 <title>{{NAME}}</title>
 <style>
-:root{--rot:#b5121b;--papier:#fff;--tinte:#16211c;--glas:rgba(16,24,20,.78);--linie:rgba(255,255,255,.18)}
+:root{--rot:#b5121b;--papier:#fff;--tinte:#16211c;--glas:rgba(16,24,20,.78);--linie:rgba(255,255,255,.18);--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--o:max(16px,env(safe-area-inset-top))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#a9bfcc;color:#fff;font:15px/1.35 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
 #welt{position:fixed;inset:0;touch-action:none}
 #welt canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
-.schild{position:fixed;left:16px;top:16px;width:min(310px,calc(100vw - 88px));z-index:4}
+.schild{position:fixed;left:var(--l);top:var(--o);width:min(310px,calc(100vw - 88px));z-index:4}
 .tafel{background:var(--rot);border:2px solid #fff;border-radius:6px;padding:8px 14px 9px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;box-shadow:0 0 0 2px var(--rot)}
 .tafel b{font-size:21px;font-weight:700}
 .tafel span{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -24,7 +27,7 @@ button{cursor:pointer}
 #treffer button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-bottom:1px solid var(--linie)}
 #treffer button:hover,#treffer button:focus{background:rgba(255,255,255,.14)}
 #treffer p{margin:0;padding:9px 12px}
-.tacho{position:fixed;left:20px;bottom:30px;z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.75);pointer-events:none}
+.tacho{position:fixed;left:calc(var(--l) + 4px);bottom:30px;z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.75);pointer-events:none}
 .tacho strong{font-size:68px;line-height:.9;font-weight:700;font-variant-numeric:tabular-nums}
 .tacho em{font-style:normal;font-size:18px;margin-left:6px}
 .tacho div{margin-top:8px;white-space:pre;font-variant-numeric:tabular-nums}
@@ -32,23 +35,28 @@ button{cursor:pointer}
 .wahl button{border:0;background:none;padding:9px 14px;border-radius:5px;white-space:nowrap}
 .wahl button[aria-pressed=true]{background:#fff;color:var(--tinte);font-weight:600}
 .wahl kbd{font:inherit;opacity:.65;margin-right:6px}
-#karte{position:fixed;right:16px;bottom:30px;width:190px;height:190px;border-radius:50%;border:3px solid #fff;z-index:3;background:#dfe5df}
-.oben{position:fixed;right:16px;top:16px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#karte{position:fixed;right:var(--r);bottom:30px;width:190px;height:190px;border-radius:50%;border:3px solid #fff;z-index:3;background:#dfe5df}
+.oben{position:fixed;right:var(--r);top:var(--o);z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .knoepfe{display:flex;gap:8px}
 .knoepfe button{background:var(--glas);border:1px solid var(--linie);border-radius:6px;padding:9px 14px}
-.panel{background:rgba(16,24,20,.9);border-radius:8px;padding:14px 16px;width:290px;max-height:calc(100vh - 90px);overflow:auto}
+.panel{background:rgba(16,24,20,.94);border-radius:8px;padding:14px 16px;width:min(310px,calc(100vw - 32px));max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6b7a72 transparent}
+.panel h2{margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--linie);font-size:15px;font-weight:700}
+.reihe{display:flex;gap:6px;margin-bottom:8px}.reihe button{flex:1}
+.panel button{background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:7px 8px}.panel button:hover{background:#33423a}
+.panel summary{padding:10px 0 4px;margin-top:10px;border-top:1px solid var(--linie);font-weight:700;cursor:pointer}
+.wert{display:flex;align-items:center;gap:8px}.wert output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}#p_werk{width:100%;margin-top:14px}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
 .panel input[type=range]{width:130px;accent-color:#ffd84a}
 .panel input[type=checkbox]{width:19px;height:19px;accent-color:#ffd84a}
 .mess{margin:2px 0 8px;font-size:13px;color:#d5ddd8}#gpuwarnung{color:#ffd84a}
 .panel select{max-width:165px;background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:5px 8px}
-.panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--linie)}
+.panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:6px 0 0}.panel details p{margin:6px 0}
 .panel dt{font-weight:600}.panel dd{margin:0}
 [hidden]{display:none!important}
 #laden{position:fixed;inset:0;z-index:10;background:linear-gradient(#6f97ad,#c9d8d3 62%,#5e7d52 62.2%,#40603b);display:grid;align-items:center;justify-items:start;padding:16px clamp(16px,6vw,96px);overflow:auto;transition:opacity .5s,visibility .5s}
 #laden.da{background:linear-gradient(90deg,rgba(12,18,15,.62),rgba(12,18,15,.12) 62%,transparent)}
 #laden.weg{opacity:0;visibility:hidden;pointer-events:none}
-.menue .schild,.menue .wahl,.menue .tacho,.menue #karte,.menue .oben,.menue #stick{visibility:hidden}
+.menue .schild,.menue .wahl,.menue .tacho,.menue #karte,.menue .oben,.menue #stick,.menue #griffe{visibility:hidden}
 .karte{background:var(--rot);border:3px solid #fff;box-shadow:0 0 0 3px var(--rot);border-radius:10px;padding:24px 28px 20px;width:min(440px,calc(100vw - 38px))}
 .karte h1{margin:0 0 4px;font-size:46px;line-height:1}
 .karte p{margin:0}
@@ -65,6 +73,8 @@ button{cursor:pointer}
 .fahrzeuge button{flex:1;border:0;background:none;padding:9px 4px;border-radius:5px}
 .fahrzeuge button[aria-pressed=true]{background:#fff;color:var(--tinte);font-weight:600}
 #los{width:100%;margin-top:14px;padding:13px;border:0;border-radius:7px;background:#fff;color:var(--rot);font-size:19px;font-weight:700}
+#neuladen{margin-top:14px;padding:12px 18px;border:0;border-radius:7px;background:#fff;color:var(--rot);font-weight:700}
+#netzlos{position:fixed;left:50%;top:var(--o);transform:translateX(-50%);z-index:11;background:#ffd84a;color:var(--tinte);padding:8px 16px;border-radius:6px;font-weight:600;text-align:center;max-width:calc(100vw - 32px)}
 #los:hover{background:#ffe9e9}#los[data-wartet]{opacity:.72}
 #ladezeile{margin-top:10px!important;min-height:21px;font-size:14px}
 #status{display:none}
@@ -72,55 +82,82 @@ button{cursor:pointer}
 #meldung{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 #meldung.an{opacity:1}
 #quelle{position:fixed;left:0;right:0;bottom:0;padding:3px 10px;font-size:12px;background:rgba(16,24,20,.6);z-index:2;display:flex;gap:10px;align-items:center;height:22px;overflow:hidden;white-space:nowrap}
-#stick{display:none;position:fixed;left:24px;bottom:150px;width:130px;height:130px;border-radius:50%;background:rgba(16,24,20,.45);border:2px solid rgba(255,255,255,.5);z-index:4;touch-action:none}
+#griffe{display:none;position:fixed;right:var(--r);bottom:236px;grid-template-columns:62px 62px;gap:8px;z-index:4}
+#griffe button{height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(16,24,20,.55);font-size:12.5px;padding:0;touch-action:none}#griffe button.an{background:#fff;color:var(--tinte)}
+#stick{display:none;position:fixed;left:calc(var(--l) + 8px);bottom:150px;width:130px;height:130px;border-radius:50%;background:rgba(16,24,20,.45);border:2px solid rgba(255,255,255,.5);z-index:4;touch-action:none}
 #stick i{position:absolute;left:40px;top:40px;width:46px;height:46px;border-radius:50%;background:#fff}
-@media (max-width:560px){.schild{width:calc(100vw - 172px)}.tafel{padding:8px 10px;flex-direction:column;gap:0}.suche input{padding:10px 8px}#startknopf{display:none}}
+@media (max-width:560px){.schild{width:calc(100vw - 172px)}.tafel{padding:8px 10px;flex-direction:column;gap:0}.suche input{padding:10px 8px}#startknopf{display:none}#quelle{font-size:min(10px,2.4vw);gap:6px;padding:3px 6px}}
+@media (min-width:561px){#p_start{display:none}}
 @media (max-width:900px){
  .wahl{left:8px;right:8px;transform:none;justify-content:space-between}
  .wahl kbd{display:none}.wahl button{padding:9px 8px}
  .tacho{bottom:86px}.tacho strong{font-size:46px}
  #karte{width:120px;height:120px;bottom:86px;right:12px}
- #stick{bottom:190px}
+ #stick{bottom:200px}#griffe{bottom:226px}
+ .einst #stick,.einst #griffe{visibility:hidden}
 }
-@media (pointer:coarse){#stick{display:block}}
+@media (pointer:coarse){
+ #stick{display:block}#griffe{display:grid}.wahl kbd,.nurtaste{display:none!important}
+ .wahl button,.knoepfe button,.orte button,.fahrzeuge button,.panel button,.panel select,.panel label,.panel summary,#treffer button,#starttreffer button{min-height:44px}
+ .orte button{padding:5px 14px}.panel input[type=checkbox]{width:24px;height:24px}.panel input[type=range]{height:30px}
+}
+@media (pointer:fine){.nurtipp{display:none!important}}
+@media (pointer:coarse) and (max-width:900px){.tacho,#karte{bottom:94px}}
+@media (min-width:561px) and (max-width:900px){.wahl{left:50%;right:auto;transform:translateX(-50%)}.wahl button{padding:9px 14px}}
+@media (max-height:480px){
+ .karte{width:min(620px,calc(100vw - 38px));padding:12px 20px 10px}.karte h1{font-size:28px}.karte h1+p{display:none}.karte label{margin:6px 0 4px}.karte input{padding:9px 13px}.orte{margin-top:8px}.fahrzeuge{margin-top:8px}#los{margin-top:8px;padding:9px}#ladezeile{margin-top:4px!important}#laden{padding-top:10px;padding-bottom:10px}
+ .panel{max-height:calc(100dvh - 76px)}
+}
+@media (max-height:480px) and (pointer:coarse){#stick{bottom:92px;width:120px;height:120px}#stick i{left:35px;top:35px}.tacho{left:calc(var(--l) + 148px)}#karte{width:120px;height:120px;bottom:92px}#griffe{right:calc(var(--r) + 130px);bottom:90px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body class="menue">
-<div id="welt"><canvas id="bild"></canvas></div>
+<div id="welt"><canvas id="bild" role="img" aria-label="3D-Ansicht der Landschaft"></canvas></div>
 
 <div class="schild">
   <div class="tafel"><b id="ort">{{HEIMAT}}</b><span id="hoehe"></span></div>
   <div class="suche">
-    <input id="suchfeld" type="search" placeholder="Adresse oder Ort anfahren" aria-label="Adresse oder Ort anfahren" autocomplete="off">
+    <input id="suchfeld" type="search" placeholder="Adresse oder Ort anfahren" aria-label="Adresse oder Ort anfahren" aria-controls="treffer" aria-expanded="false" autocomplete="off" maxlength="100" enterkeyhint="search">
     <div id="treffer" hidden></div>
   </div>
 </div>
 
 <div class="oben">
-  <div class="knoepfe"><button id="startknopf">Neuer Start</button><button id="menuknopf" aria-expanded="false">Einstellungen</button></div>
-  <div class="panel" id="panel" hidden>
-    <label>Tageszeit <span><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11"></span></label>
-    <label>Qualität <select id="qualitaet"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
-    <p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p><p class="mess" id="gpuwarnung" hidden></p>
+  <div class="knoepfe"><button id="startknopf">Neuer Start</button><button id="menuknopf" aria-expanded="false" aria-controls="panel">Einstellungen</button></div>
+  <div class="panel" id="panel" role="region" aria-label="Einstellungen" hidden>
+    <div class="reihe"><button id="p_start" type="button">Neuer Start</button><button id="p_zurueck" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
+    <label>Tageszeit <span class="wert"><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11" autocomplete="off"><output id="zeitwert" for="zeit"></output></span></label>
+    <label id="autozeile" hidden>Automodell <select id="automodell" autocomplete="off"></select></label>
+    <label>Orte in {{HEIMAT}} <select id="sprung" autocomplete="off"></select></label>
+    <label>Ton <input id="o_ton" type="checkbox" checked autocomplete="off"></label>
+    <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
+    <h2>Bild</h2>
+    <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
+    <p class="mess" id="gpuwarnung" hidden></p>
     <label>Bäume <input id="o_baum" type="checkbox" checked></label>
+    <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
     <label>Gras <input id="o_gras" type="checkbox" checked></label>
     <label>Schatten <input id="o_schatten" type="checkbox" checked></label>
     <label>Fenster an Fassaden <input id="o_fassade" type="checkbox" checked></label>
     <label>Strassen und Wasser zeichnen <input id="o_weg" type="checkbox" checked></label>
-    <label>Kollision mit Gebäuden <input id="o_kollision" type="checkbox" checked></label>
-    <label>Ton <input id="o_ton" type="checkbox" checked></label>
-    <label>Direkt zu <select id="sprung"></select></label>
-    <dl>
+    <details id="tastenhilfe" class="nurtaste"><summary>Tasten</summary><dl>
       <dt>W A S D</dt><dd>Fahren und lenken (auch Pfeiltasten)</dd>
       <dt>Leertaste</dt><dd>Bremse; Drohne steigt</dd>
       <dt>Shift</dt><dd>Sprint / Vollgas; Drohne sinkt</dd>
       <dt>1–5</dt><dd>Fahrzeug wechseln</dd>
+      <dt id="autotaste" hidden>3, 3</dt><dd id="autotext" hidden>Nächstes Auto</dd>
       <dt>C</dt><dd>Kamera wechseln</dd>
       <dt>Maus</dt><dd>Ziehen: umsehen, Rad: Abstand</dd>
       <dt>R</dt><dd>Zurück zum Start</dd>
       <dt>M</dt><dd>Neuer Start: Adresse und Fahrzeug wählen</dd>
       <dt>H</dt><dd>Klingel / Hupe</dd>
-    </dl>
+      <dt>F</dt><dd>Vollbild</dd>
+    </dl></details>
+    <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
+    <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>
 
@@ -128,17 +165,19 @@ button{cursor:pointer}
 <div class="wahl" id="wahl" role="group" aria-label="Fahrzeug"></div>
 <canvas id="karte" width="380" height="380" aria-label="Übersichtskarte"></canvas>
 <div id="stick" aria-hidden="true"><i></i></div>
+<div id="griffe" role="group" aria-label="Bedienung"><button type="button" data-tun="kamera" aria-label="Kamera wechseln">Kamera</button><button type="button" data-tun="hupe">Hupe</button><button type="button" data-taste="ShiftLeft" id="g_voll">Sprint</button><button type="button" data-taste="Space" id="g_brems">Bremse</button></div>
+<div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>
 <div id="meldung" role="status"></div>
 <div id="quelle"><span>© swisstopo</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, CC0</span></div>
 
-<div id="laden"><div class="karte" role="dialog" aria-label="Startmenü">
+<div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
   <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>
   <label for="startfeld">Wo willst du starten?</label>
-  <input id="startfeld" type="search" placeholder="Strasse und Nummer, Ort oder PLZ" autocomplete="off" spellcheck="false">
+  <input id="startfeld" type="search" placeholder="Adresse, Ort oder PLZ" aria-controls="starttreffer" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search">
   <div id="starttreffer" hidden></div>
   <div class="orte" id="startorte" role="group" aria-label="Vorschläge"></div>
   <div class="fahrzeuge" id="startwahl" role="group" aria-label="Fahrzeug"></div>
-  <button id="los">Losfahren</button>
-  <p id="ladezeile" role="status"></p><ul id="status"></ul><p id="fehler" hidden></p>
+  <button id="los" type="button">Losfahren</button>
+  <p id="ladezeile" role="status"></p><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button>
 </div></div>
 

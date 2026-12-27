@@ -265,6 +265,23 @@ fn lampe(p: vec3f, n: vec3f) -> vec3f { // Abblendlicht des eigenen Fahrzeugs
   let quer = abs(r.x*f.y-r.y*f.x)/vo; let hoch = r.z/vo-F.zen.w; let keg = exp(-quer*quer*5.5)*(1.-smoothstep(-.012,.030,hoch))*smoothstep(-.62,-.20,hoch)+.035*exp(-quer*quer*3.); let nl = max(-dot(n,r),0.);
   return vec3f(1.,.94,.82)*keg*(.22+.95*nl)*F.fzg2.w*4.6/(1.+d*d*.0045)*smoothstep(130.,70.,d);
 }
+// Leitpfosten: h trägt das Material, beim Rückstrahler auch die Lage zur Mitte in Zehntelmillimetern
+struct PV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) @interpolate(flat) k: vec2f, @location(3) hoch: f32 }
+@vertex fn pfV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> PV {
+  var a: PV; a.p = p+orte[i].xyz; a.n = n.xyz; a.hoch = n.w; let mat = h & 255u; a.k = vec2f(f32(mat), 1.);
+  if (mat == 3u) { let v = (vec2f(f32((h>>8u)&4095u), f32(h>>20u))-2048.)*1e-4; let quer = vec3f(-n.y,n.x,0.); if (dot(n.xyz, a.p-quer*v.x-vec3f(0.,0.,v.y)) > 0.) { a.o = vec4f(0.,0.,0.,1.); return a; }
+    let mind = length(a.p)*F.par.w*.8*min(F.fzg2.w*4.,1.); let gx = max(1., mind/.025); let gy = select(gx, max(1., mind/.09), abs(v.y) > .05); a.p += quer*v.x*(gx-1.)+vec3f(0.,0.,v.y*(gy-1.))+n.xyz*.003*(gx-1.); a.k.y = pow(gx, -.35); } // im Scheinwerferlicht auch von weitem mindestens ein, zwei Bildpunkte gross
+  a.o = S.vp*vec4f(a.p,1.); return a;
+}
+fn rueckstrahl(p: vec3f) -> vec3f { // wirft das Licht der eigenen Scheinwerfer zurück, wirkt darum viel weiter als auf anderen Flächen
+  if (F.fzg2.w <= .001) { return vec3f(0.); } let f = vec2f(sin(F.fzg.w), cos(F.fzg.w)); let q = p-F.fzg.xyz-vec3f(f*(F.fzg2.x+.25), .70); let d = length(q); let vo = dot(q.xy,f)/max(d,.01); if (vo < .2) { return vec3f(0.); }
+  let quer = abs(q.x*f.y-q.y*f.x)/max(d*vo,.01); return vec3f(1.,.97,.90)*exp(-quer*quer*3.5)*F.fzg2.w*1.9/(1.+d*d*.00006);
+}
+@fragment fn pfF(v: PV) -> @location(0) vec4f {
+  let V = normalize(v.p); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let li = licht(n, schatten(v.p,n))+lampe(v.p,n); let R = reflect(V,n); let sp = himmel(normalize(vec3f(R.xy,max(R.z,.02))));
+  if (v.k.x > 2.5) { return fertig(vec3f(.46,.48,.50)*li+sp*.10+rueckstrahl(v.p)*v.k.y*step(v.k.x,3.5), v.p); } if (v.k.x > 1.5) { return fertig(vec3f(.016)*li+sp*.02, v.p); }
+  let p = v.p+F.kam.xyz; return fertig(vec3f(.70,.70,.68)*mix(.58, 1., smoothstep(.0,.34,v.hoch+.10*(rausch(p.xy*40.+p.zz*22.)-.5)))*li+sp*.02, v.p);
+}
 struct Stoff { c: vec3f, n: vec3f, ra: f32 }
 fn stoffe(v: FV, n0: vec3f, art: i32, e: f32) -> Stoff { // feine Struktur je Werkstoff
   var o: Stoff; o.c = v.c.rgb; o.n = n0; o.ra = v.m.y; let nah = 1.-smoothstep(.0015,.006,e); let l = v.l;
@@ -274,9 +291,9 @@ fn stoffe(v: FV, n0: vec3f, art: i32, e: f32) -> Stoff { // feine Struktur je We
   if (art == 1) { let g = (hz(floor(l.xz*900.)+floor(l.yy*900.))-.5)*nah; o.n = normalize(o.n+vec3f(g,-g,g)*.022); }
   return o;
 }
-fn schattiere(v: FV, V: vec3f) -> vec4f {
+fn schattiere(v: FV, V: vec3f, zb: f32) -> vec4f { // zb: Höhe des Bodens unter dem Fahrzeug
   let e = length(v.p)*F.par.w; let art = i32(round(v.m.z)); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let st = stoffe(v, n, art, e); let ao = v.c.a; let sh = schatten(v.p, n); let me = v.m.x; let ra = clamp(st.ra, .05, 1.); let nv = max(-dot(st.n,V), .001); let R = reflect(V, st.n); let So = F.sonnF.rgb;
-  let zuB = max(v.p.z-F.fzg.z, .02); let bp = v.p+R*vec3f(1.,1.,0.)*(zuB/max(-R.z,.12)); let bsh = select(1., schatten(vec3f(bp.xy,F.fzg.z+.02), vec3f(0.,0.,1.)), R.z < -.02); let bl = licht(vec3f(0.,0.,1.), bsh); var boden = foto(bp.xy, vec2f(.6,0.), vec2f(0.,.6)); let wk = wegKarte(bp.xy, .3); if (wk.r > .5 && wk.b > .66) { boden = vec3f(.15); } let bo = boden*bl*.84;
+  let zuB = max(v.p.z-zb, .02); let bp = v.p+R*vec3f(1.,1.,0.)*(zuB/max(-R.z,.12)); let bsh = select(1., schatten(vec3f(bp.xy,zb+.02), vec3f(0.,0.,1.)), R.z < -.02); let bl = licht(vec3f(0.,0.,1.), bsh); var boden = foto(bp.xy, vec2f(.6,0.), vec2f(0.,.6)); let wk = wegKarte(bp.xy, .3); if (wk.r > .5 && wk.b > .66) { boden = vec3f(.15); } let bo = boden*bl*.84;
   var amb = mix(mix(F.ambU.rgb, boden*(F.ambO.rgb*.45+So*.55*max(F.sonne.z,0.)*bsh), .65), F.ambO.rgb, st.n.z*.5+.5)*ao; let nl = max(dot(st.n,F.sonne.xyz),0.); var dif = nl; if (art == 8) { dif = (nl*1.0+.12); amb *= vec3f(1.06,.99,.95); } if (art == 4) { dif = nl*.9+.06*pow(1.-nv,3.); amb *= 1.+.35*pow(1.-nv,3.); }
   let f0 = mix(vec3f(.04), st.c, me); let fr = spiegelF(f0, ra, nv); let so = clamp(pow(nv+ao, exp2(-16.*ra-1.))-1.+ao, 0., 1.);
   var c = st.c*(1.-me)*(amb+So*dif*sh)+fr*umgeb(R, ra, v.p, bo)*so+So*nl*sh*glanz(st.n, V, max(ra,.09))*f0;
@@ -284,8 +301,13 @@ fn schattiere(v: FV, V: vec3f) -> vec4f {
   let nacht = F.par.x; if (art == 5) { c += vec3f(1.,.96,.88)*(.55+3.2*max(nacht,F.fzg2.w)); } if (art == 6) { c += st.c*(.25+1.3*max(nacht,F.fzg2.w)+3.6*F.bk.w)*vec3f(1.15,.9,.9); } if (v.m.z > 6.5 && v.m.z < 7.5) { c += st.c*.18*(1.+nacht); }
   return vec4f(c+st.c*lampe(v.p,n)*0., 1.);
 }
-@fragment fn fzgF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); return fertig(schattiere(v, V).rgb, v.p); }
-@fragment fn glasF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); if (abs(v.m.z-2.) > .5) { let k = .20; return vec4f(fertig(schattiere(v, V).rgb, v.p).rgb*k, k); } // Rotoren verwischt
+@fragment fn fzgF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); return fertig(schattiere(v, V, F.fzg.z).rgb, v.p); }
+// Geparkte Autos: o Ort zur Kamera, fa Lack (Wurzel), vo vorn, ob oben. Art 9 heisst: hier kommt der Lack hin
+@vertex fn parkV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) c: vec4f, @location(3) m: vec4f, @location(4) o: vec3f, @location(5) fa: vec4f, @location(6) vo: vec4f, @location(7) ob: vec4f) -> FV {
+  let M = mat3x3f(vo.xyz, cross(ob.xyz,vo.xyz), ob.xyz); var a: FV; a.p = o+M*p; a.o = S.vp*vec4f(a.p,1.); a.n = M*n.xyz; var art = round(m.z*255.); var f = c.rgb*c.rgb; if (art > 8.5) { f *= fa.rgb*fa.rgb; art = 1.; } a.c = vec4f(f, c.a); a.m = vec3f(m.xy, art); a.l = p; return a;
+}
+@fragment fn parkF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } return fertig(schattiere(v, V, v.p.z-v.l.z).rgb+v.c.rgb*lampe(v.p,n), v.p); }
+@fragment fn glasF(v: FV) -> @location(0) vec4f { let V = normalize(v.p); if (abs(v.m.z-2.) > .5) { let k = .20; return vec4f(fertig(schattiere(v, V, F.fzg.z).rgb, v.p).rgb*k, k); } // Rotoren verwischt
   var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let nk = max(-dot(n,V),0.); let fk = clamp(.045+.955*pow(1.-nk,5.), 0., 1.); let R = reflect(V,n); let zuB = max(v.p.z-F.fzg.z,.02); let bp = v.p.xy+R.xy*(zuB/max(-R.z,.12)); let sh = schatten(v.p,n); let c = umgeb(R, 0., v.p, foto(bp, vec2f(.6,0.), vec2f(0.,.6))*licht(vec3f(0.,0.,1.),.6)*.84)*fk+F.sonnF.rgb*max(dot(n,F.sonne.xyz),0.)*sh*glanz(n, V, .06)*.045; if (F.ambU.w > .5) { return vec4f(kurve(c*.10), .07); } let ton = 1.-v.c.rgb; let a = clamp(fk+.10+dot(ton,vec3f(.33))*.72, 0., 1.);
   return vec4f(kurve(c), a);
 }

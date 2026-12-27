@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "bauen": "node bau.mjs",
-    "test": "node bau.mjs && node tests/pruefe.mjs",
+    "test": "node bau.mjs && node tests/einheiten.mjs && node tests/bedienung.mjs && node tests/pruefe.mjs",
+    "einheiten": "node tests/einheiten.mjs",
+    "bedienung": "node tests/bedienung.mjs",
+    "fahrwerk": "node tests/fahrwerk.mjs",
     "klang": "node tests/klangtest.mjs"
   },
   "devDependencies": { "playwright-core": "^1.55.0" }

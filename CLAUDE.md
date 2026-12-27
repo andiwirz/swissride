@@ -9,11 +9,16 @@ Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer 
 ```
 npm install              einmalig (nur playwright-core für die Tests)
 npm run bauen            setzt quelle/ + modelle/ zu dist/swissride.html zusammen
-npm test                 baut und prüft in echtem Chrome mit echten Daten, Bilder in tests/bilder
+npm test                 baut und prüft alles: einheiten, bedienung, dann Fahren und Bilder in echtem Chrome mit echten Daten (tests/bilder)
+npm run einheiten        ohne Browser, 1 s: gemerkte Werte, Wiederholen, beschädigte Daten, Schutzregeln, Lizenz
+npm run bedienung        20 s im Browser: Tastatur, Suche, Handy, Ausfälle der Dienste. KANAL=msedge für Edge, --nur=Handy für einen Teil
 npm test -- --kurz       nur Start, Klang, Velo
-npm test -- --baeume     prüft die lokale Variante mit Baum- und Graspaket
+npm test -- --baeume     prüft die lokale Variante mit Baum-, Gras- und Autopaket
+npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, Kurven, Berg), mit -- --pruefen gegen Sollwerte
 node modelle/baeume.mjs <Ordner>   wandelt das entpackte Baumpaket um (nur nötig, wenn modelle/privat/ fehlt)
 node modelle/gras.mjs <Grass.fbx>  dasselbe für das Graspaket
+node modelle/autos.mjs <Ordner> [Kürzel ...]   dasselbe für die Automodelle, vorher einmal cd modelle && npm install
+node modelle/parkautos.mjs   baut die geparkten Autos neu (mit --eigene nur die sechs veröffentlichten Formen)
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
 
@@ -23,24 +28,29 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*NETZ*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*PARK*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
-| `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Ladeanzeige |
+| `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
 | `quelle/natur.js` | Baummodelle, Hausstile (`hausstil`), Fahrzeugliste `FAHRZEUGE` (Masse, Kamera, Höchsttempo) |
 | `quelle/physik.js` | Untergrund, Fahrwerk `FW`, Getriebe, Haftung, Federung (`schritt`) |
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine |
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
+| `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren |
+| `quelle/parkplatz.js` | Geparkte Autos: aufstellen, zeichnen, Kollision |
 | `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
 | `quelle/klang.js` | Klangerzeugung im AudioWorklet |
-| `quelle/arbeiter.js` | Web Worker: lädt und entpackt Bilder, Gelände, Häuser, Bäume, Vektorkacheln; misst Strassenbreiten |
+| `quelle/arbeiter.js` | Web Worker: lädt und entpackt Bilder, Gelände, Häuser, Bäume, Vektorkacheln; misst Strassenbreiten; sucht geparkte Autos im Luftbild (`parkplatz`) |
 | `quelle/shader.wgsl` | alle Hauptshader (Boden, Strasse, Wasser, Haus, Baum, Gras, Fahrzeug, Glas, Himmel) |
 | `quelle/rechnen.wgsl` | Compute: Bäume und Gras auswählen |
 | `quelle/wege.wgsl` | Strassen und Bäche als Abstandskarte von oben zeichnen |
 | `modelle/` | Fahrzeugmodelle, siehe unten |
 | `modelle/baeume.mjs` | wandelt das Laubbaum-Paket um nach `modelle/privat/` (nur lokal, siehe «Bäume und Wiesen») |
 | `modelle/gras.mjs` | dasselbe für das Graspaket: 256 Halmformen und eine kachelbare Aufsicht |
-| `modelle/bild.mjs` | gemeinsame Bildhelfer der beiden |
+| `modelle/autos.mjs` | gekaufte Autos: Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
+| `modelle/parkautos.mjs` | geparkte Autos: sechs eigene Formen nach `modelle/parkautos.json`, vereinfachte Paketautos nach `modelle/privat/parkautos.json` |
+| `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 4) ohne fremde Programme |
+| `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume und Gras |
 
 `haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»).
 
@@ -59,28 +69,57 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten.
+
+## Abrufe und Störungen
+
+- Nie `fetch(...).json()` direkt: `holeJson` hat eine Frist und prüft die Antwort. Im Arbeiter macht das `hole`.
+- Nach einem Fehler entscheidet `nochmal(objekt, fehler, tun)`: 4xx ist endgültig (ausser 408 und 429), alles andere wird mit wachsendem Abstand bis zu achtmal wiederholt. Kommt das Internet zurück (`online`), beginnen aufgegebene Dateien von vorn.
+- Stürzt ein Arbeiter ab, ersetzt ihn `neuerArbeiter` und seine Aufträge kommen als Fehler zurück.
+- **Gebäuderegister sparsam fragen:** `identify` ist laut swisstopo für einzelne Klicks gedacht, viele kleine Abfragen werden gesperrt. `amtSchritt` fragt darum nur bis 900 m ums Fahrzeug, in Feldern von rund 450 m, mit Vorrat 12 und danach 40 je Minute. 403 heisst zehn Minuten Pause.
+
+## Schutzregeln
+
+`bau.mjs` schreibt eine CSP in die Seite: Ausgeführt wird nur das eine Programm (Prüfsumme), Verbindungen gehen nur zu swisstopo und zu jsdelivr. **Neue Datenquelle: Adresse in `regeln` eintragen**, sonst blockiert der Browser sie. Kein `eval`, kein `new Function`, kein `innerHTML`. Der Draco-Entpacker läuft nur, wenn seine Prüfsumme (`DRACO.summe`) stimmt; bei einer neuen Fassung neu rechnen. Tests laden ihren Code mit `page.evaluate`, weil `addScriptTag` an der CSP scheitert.
+
+## Bedienung
+
+Einstellungen, Fahrzeug, Automodell und Ort stehen in `localStorage` unter `swissride.*` und werden beim Lesen geprüft (`pruefeOrt`, `stelle`). Neue Einstellung: Kennung in `MERKEN` eintragen. Mit Tab gehören Pfeile und Leertaste dem Element mit Rahmen, nach einem Mausklick wieder dem Fahrzeug (`perTab`, `bedient`). Auf Geräten mit Finger (`pointer: coarse`) kommen Steuerkreis und `#griffe` dazu, Tasten sind dort mindestens 44 px hoch.
 
 ## Grafik in Kürze
 
-Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → Hauptbild → Glas und Rotoren zuletzt. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
+Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → Hauptbild → Glas und Rotoren zuletzt. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit und geht nur auf «Maximal», wenn die Grafikkarte hochgerechnet unter 8 ms bleibt. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
 
 ## Bäume und Wiesen
 
 Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). Es gibt zwei Fassungen, `npm run bauen` erzeugt beide:
 
 - `dist/swissride.html`: gezeichnete Bäume aus `natur.js`. Diese Datei darf veröffentlicht werden.
-- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Dazu Wiesen aus «Grass» (TurboSquid). Entsteht nur, wenn in `modelle/privat/` `baeume.json` oder `gras.json` liegt.
+- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Dazu Wiesen aus «Grass» (TurboSquid). Und zehn Autos (auch geparkt), siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `baeume.json`, `gras.json` oder `auto_*.json` liegt.
 
-**Die Pakete, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich.
+**Die Pakete, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich. Das gilt auch für die Autos, dort kommen Markenrechte dazu; bei Audi A7 und Aston Martin ist die Herkunft nicht einmal bekannt.
 
 `NADEL` ist die Nummer der Nadelbaum-Art (2 ohne, 8 mit Paket); davor stehen alle Laubbäume. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
 
 Wiesen mit Graspaket: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im Bodenshader die Aufsicht als Zeichnung darüber, `halm` zeichnet die Halme in drei Ringen (ganz nah 12 Halme je Büschel, dann 5, dann 3). `WIESE` ist die Bildebene der Aufsicht, 0 heisst ohne Paket. Wo Gras wächst, entscheidet die Farbe des Luftbilds in `grasC`.
 
+## Leitpfosten
+
+**Nur an Hauptstrassen und nur ausserorts** (Wunsch von Andi): `hauptstrasse` im Arbeiter, das sind bei swisstopo `primary` und `secondary` ohne Rampen. Keine an Autobahnen und Nebenstrassen. Masse nach dem Normal 241.402 des Kantons Thurgau: 1 m hoch, 50 cm neben der Fahrbahn, 50 m Abstand auf der Geraden. Der Abstand in Kurven (`PFOSTEN.abstand`) ist eine eigene Näherung, die Tabelle der VSS-Norm liegt nicht vor. In Fahrtrichtung rechts ein Rechteck, links zwei Punkte (SSV 6.30, 6.31). Selbst modelliert, darf veröffentlicht werden.
+
+## Geparkte Autos
+
+Die Flächen stehen in den Vektorkacheln (Ebene `landuse`, Klasse `parking`). `parkplatz` im Arbeiter sucht darin im Luftbild (Stufe 19, 20 cm je Punkt) nach Autos: bis zu drei Hauptrichtungen aus den Kanten, dann ein Kasten von 4,6 × 1,8 m, der sich vom Belag abhebt und dessen Umfeld frei ist. Wer in einer Reihe steht, braucht weniger Deutlichkeit als ein Einzelner. Farbe aus dem Bild, Form gewürfelt (gleicher Ort, gleiches Auto). Fast leere Plätze werden am Rand mit erfundenen Autos ergänzt.
+
+`parkSchritt` stellt sie erst auf, wenn Gelände und Strassenbreiten da sind, und lässt weg, was auf einer Fahrbahn, unter einer Brücke, in einem Haus oder an einer Böschung stünde. `parkBild` sortiert je Bild nach Form und Feinheit in einen gemeinsamen Puffer. Reichweite und Feinheit je Qualitätsstufe: `park`, `parkFein` in `STUFE`. Im Modell heisst Werkstoffart 9 «hier kommt der Lack des einzelnen Autos hin».
+
+Grenzen: Autos im tiefen Schatten und unter Bäumen werden oft übersehen. `parking` umfasst in Städten auch Plätze über Tiefgaragen; dort kann ein Marktstand als Auto gelten.
+
 ## Fahrphysik in Kürze
 
-`schritt(dt)`: Bodenhöhe unter jedem Rad (`strasse3`, dazu Unebenheit je Belag) → Antrieb und Bremse → Seitenkräfte (Auto/Traktor: Schräglauf; Zweiräder: Schräglage bestimmt die Kurve) → Kollision (`bewege`) → Federung. Belag: Strassenlinien, Bäche, sonst entscheidet die Farbe des Luftbilds zwischen Wiese und Platz. Abstimmung nur über `FW` und `BODEN`.
+`schritt(dt)`: Bodenhöhe unter jedem Rad (`strasse3`, dazu Unebenheit je Belag) → Antrieb und Bremse → Seitenkräfte (Auto/Traktor: Schräglauf; Zweiräder: Schräglage bestimmt die Kurve) → Kollision (`bewege`) → Federung. Belag: Strassenlinien, Bäche, sonst entscheidet die Farbe des Luftbilds zwischen Wiese und Platz. Abstimmung nur über `FW` und `BODEN`. Haftung teilt sich auf Bremsen und Kurve auf; das Auto hat Blockier- und Schleuderschutz (`abs`, `esp`), Traktor und Velo eine Grenze fürs Anfahren (`sanft`), der Traktor eine für die Kurve (`kurv`).
+
+Nach jeder Änderung an der Physik zuerst `npm run fahrwerk -- --pruefen`: `tests/fahrwerk.mjs` rechnet `physik.js` in Node auf künstlichem Boden, die Sollwerte stehen in `urteile()`. Mit `PHYSIK=<datei>` misst es einen anderen Stand zum Vergleich.
 
 Ohne zu zeichnen testen: `gams.schritt(1/60)` in der Konsole, fertige Abläufe in `tests/fahrtests.js` (`pruefung.hang`, `pruefung.tempo`, `pruefung.bruecken`). `window.gams` ist die Test-Schnittstelle.
 
@@ -101,12 +140,24 @@ npm run bauen
 
 `python velo.py` (ebenso `toeff.py`, `traktor.py`, `auto.py`) legt Vorschaubilder `x.png` und `y.png` ab, ohne den Browser zu brauchen. Farben und Materialien stehen in `mod.py` (`mat(...)`), Haltung und Kleidung der Fahrer in `fahrer.py`. Lizenzen: `modelle/vorlagen/HERKUNFT.md`; die Nennung in der Fusszeile muss bleiben.
 
+## Automodelle (nur lokale Variante)
+
+Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Sie sind Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `fahrzeug.js` tauscht Modell, Masse, Kamera und Fahrwerk aus, 0 ist das eingebaute. Im Spiel: Taste 3 nochmals drücken oder «Automodell» in den Einstellungen.
+
+- Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr` (p in W je kg, a, vmax, haft, cw). Neue Reihenfolge auch in `bau.mjs` eintragen.
+- Die sieben schlanken Modelle haben keinen Innenraum: Sitze kommen vom eingebauten Auto, Armaturenbrett und Dachhimmel sind selbst gebaut. Der RS6 leiht sich den Innenraum vom A7 (gleicher Radstand).
+- Fahrer und Lenkrad zeichnet das Programm vom eingebauten Auto, verschoben um `info.sitz` (x, y, z, Massstab).
+- Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen gerundete Werksangaben 0–100.
+- Nicht übernommen: Renault Clio (Cinema 4D, besteht aus Bauanleitungen statt Flächen, bräuchte einen FBX-Export) und Tesla Model S (1500 Dreiecke mit Fototextur, CC BY; geeignet für späteren Verkehr).
+
 ## Offene Punkte
 
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
 - Trottoirs, Zäune, Strassenlampen, Verkehr und Leute fehlen.
+- Alle Automodelle klingen wie das eingebaute Auto.
 - Mitfotografierte Schatten im Luftbild (auffällig in engen Gassen, z. B. Bern).
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.
 - Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt.
-- Auf Windows mit Andis Grafikkarte noch nicht gemessen.
+- Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
+- Der Draco-Entpacker kommt von jsdelivr. Fällt das aus, fehlen Häuser und Brücken. Einbetten kostet 0,3 MB.
 - Ideen: Jahreszeiten und Wetter, GPX-Touren, Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).

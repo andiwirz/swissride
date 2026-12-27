@@ -1,15 +1,23 @@
   /* ---------- Fahrzeuge: fertige Modelle auspacken ---------- */
-  const FD = JSON.parse($("fahrzeugkopf").textContent), wagen = await (async () => {
-    const z = atob($("fahrzeugdaten").textContent.trim()), gz = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) gz[i] = z.charCodeAt(i);
+  const packeAus = async (FD, daten) => {
+    const z = atob(daten.trim()), gz = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) gz[i] = z.charCodeAt(i);
     const R = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()), { nv, ni, PS } = FD; let p = 0;
     const spalte = (st, k) => { const n = nv*st, a = new Int32Array(n); for (let c = 0; c < st; c++) for (let i = 0, w = 0; i < nv; i++) { const o = p+c*nv+i, z = k > 1 ? R[o]|R[n+o]<<8 : R[o]; w += (z>>>1)^-(z&1); a[i*st+c] = w; } p += n*k; return a; };
     const P = spalte(3, 2), O = spalte(2, 2), B = spalte(7, 2), I = new Uint32Array(ni); for (let i = 0, h = 0; i < ni; i++) { const z = R[p+i]|R[p+ni+i]<<8|R[p+2*ni+i]<<16, d = (z>>>1)^-(z&1), w = h-d; if (w >= h) h = w+1; I[i] = w; }
     const b = new ArrayBuffer(nv*28), F = new Float32Array(b), S = new Int16Array(b), U = new Uint8Array(b); for (let i = 0; i < nv; i++) { const m = FD.mat[B[i*7+4]].w; for (let c = 0; c < 3; c++) F[i*7+c] = P[i*3+c]/PS; let x = O[i*2]/1023, y = O[i*2+1]/1023, z = 1-Math.abs(x)-Math.abs(y); if (z < 0) { const t = -z; x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; } const l = Math.hypot(x, y, z)*1.0001; S[i*14+6] = x/l*32767; S[i*14+7] = y/l*32767; S[i*14+8] = z/l*32767; S[i*14+9] = B[i*7+5];
       for (let c = 0; c < 3; c++) U[i*28+20+c] = Math.sqrt(klemm(m[c]*B[i*7+c]/127, 0, 1))*255; U[i*28+23] = B[i*7+3]; U[i*28+24] = m[3]*255; U[i*28+25] = m[4]*255; U[i*28+26] = m[5]; U[i*28+27] = B[i*7+6]; }
-    const gpu = puffer(b, VB), ib = puffer(I, IB); return FAHRZEUGE.map(f => ({ gpu, ib, info: FD.info[f.name], teile: FD.teile.filter(t => t.fz === f.name) }));
-  })();
-  FAHRZEUGE.forEach((f, i) => { const b = document.createElement("button"); b.innerHTML = `<kbd>${i+1}</kbd>${f.name}`; b.onclick = () => { waehle(i); b.blur(); }; $("wahl").append(b); });
-  function waehle(i) { const alt = FAHRZEUGE[fz], neu = FAHRZEUGE[i]; fz = i; if (neu.flug && !alt.flug) s.h += 1.5; if (typeof fahrNeu === "function") fahrNeu(); if (!neu.flug) { s.vz = 0; s.v = Math.min(s.v, neu.vmax); } [...$("wahl").children].forEach((b, j) => b.setAttribute("aria-pressed", j === i)); }
+    const gpu = puffer(b, VB), ib = puffer(I, IB); return { gpu, ib };
+  };
+  const FD = JSON.parse($("fahrzeugkopf").textContent), wagen = await packeAus(FD, $("fahrzeugdaten").textContent).then(({ gpu, ib }) => FAHRZEUGE.map(f => ({ gpu, ib, info: FD.info[f.name], teile: FD.teile.filter(t => t.fz === f.name) })));
+  // Autopaket (nur lokal): andere Karosserien und Fahrwerte für das Fahrzeug «Auto». Fahrer und Lenkrad kommen vom eingebauten Auto
+  const AUTO = 2, autoD = $("autodaten") ? JSON.parse($("autodaten").textContent) : [], autoStamm = { wagen: wagen[AUTO], form: { ...FAHRZEUGE[AUTO] } }; let autoNr = 0, autoLauf = 0;
+  async function waehleAuto(i) { // 0 ist das eingebaute, danach die Autos aus dem Paket
+    const n = autoD.length+1, nr = (i%n+n)%n, a = autoD[nr-1], lauf = ++autoLauf; if (a && !a.fertig) { const g = await packeAus(a, a.daten), fremd = autoStamm.wagen.teile.filter(t => /^(mensch|kopf)$/.test(t.teil) || t.teil === "lenk" && !a.info.eigenesLenkrad).map(t => ({ ...t, gpu: autoStamm.wagen.gpu, ib: autoStamm.wagen.ib })); a.daten = null; a.fertig = { ...g, info: { ...autoStamm.wagen.info, ...a.info }, teile: [...a.teile, ...fremd] }; } if (lauf !== autoLauf) return; // inzwischen wurde ein anderes gewählt
+    autoNr = nr; wagen[AUTO] = a ? a.fertig : autoStamm.wagen; Object.assign(FAHRZEUGE[AUTO], autoStamm.form, a ? a.form : {}); autoFahrwerk(a); if (fz === AUTO) { fahrNeu(); s.v = Math.min(s.v, FAHRZEUGE[AUTO].vmax); } $("wahl").children[AUTO].lastChild.textContent = a ? a.name : "Auto"; $("automodell").value = nr; merke("auto", a ? a.name : ""); if (window.gams) melde(a ? a.name : "Auto"); }
+  if (autoD.length) { $("autozeile").hidden = $("autotaste").hidden = $("autotext").hidden = false; ["Sportwagen", ...autoD.map(a => a.name)].forEach((n, i) => $("automodell").add(new Option(n, i))); $("automodell").onchange = async e => { await waehleAuto(+e.target.value); if (fz !== AUTO) taste(AUTO); e.target.blur(); }; }
+  FAHRZEUGE.forEach((f, i) => { const b = document.createElement("button"); b.type = "button"; const k = document.createElement("kbd"); k.textContent = i+1; b.append(k, f.name); b.onclick = () => { taste(i); loslassen(b); }; $("wahl").append(b); });
+  const taste = i => { merke("fz", i); if (i === AUTO && fz === AUTO && autoD.length) waehleAuto(autoNr+1); else waehle(i); }; // nochmals 3: nächstes Auto
+  function waehle(i) { const alt = FAHRZEUGE[fz], neu = FAHRZEUGE[i]; fz = i; if (neu.flug && !alt.flug) s.h += 1.5; if (typeof fahrNeu === "function") fahrNeu(); if (!neu.flug) { s.vz = 0; s.v = Math.min(s.v, neu.vmax); } [...$("wahl").children].forEach((b, j) => b.setAttribute("aria-pressed", j === i)); $("g_voll").textContent = neu.flug ? "Sinken" : i ? "Vollgas" : "Sprint"; $("g_brems").textContent = neu.flug ? "Steigen" : "Bremse"; }
   const drehA = (a, w) => { const [x, y, z] = a, c = Math.cos(w), s_ = Math.sin(w), t = 1-c; return [t*x*x+c, t*x*y+s_*z, t*x*z-s_*y, 0, t*x*y-s_*z, t*y*y+c, t*y*z+s_*x, 0, t*x*z+s_*y, t*y*z-s_*x, t*z*z+c, 0, 0,0,0,1]; };
   const rahmenA = (a, b) => { a = V.norm(a); b = V.norm(V.sub(b, V.mul(a, V.dot(a, b)))); return [a, b, V.cross(a, b)]; };
   // Matrix, die ein Körperteil von der Ruhelage (Gelenk p0, Achsen A0) in die neue Lage (p1, A1) bringt
@@ -25,5 +33,5 @@
           M.push(vonNach(H0, rahmenA(V.sub(K0, H0), y0), H0, rahmenA(V.sub(K1, H0), y1)), vonNach(K0, rahmenA(V.sub(A0, K0), y0), K1, rahmenA(V.sub(A1, K1), y1)), mal(T(...A1), Ry(fi), T(-A0[0], -A0[1], -A0[2]))); }
         K.mensch = [M]; } }
     else { const tl = Math.tan(s.lenk), L = f.L, ack = sg => Math.atan(tl/(1-sg*tl*f.spur/L)); for (const [k, i] of [["VL", 0], ["VR", 1], ["HL", 2], ["HR", 3]]) { const p = I.rad[k], v = i < 2, M = mal(T(p[0], p[1], p[2]+s.hub[i]), v ? Rz(ack(i ? -1 : 1)) : EINS); K["rad"+k] = [mal(M, Ry(s.dreh4[i]/(v ? I.rv : I.rh)))]; K["zange"+k] = [M]; }
-      K.lenk = [I.lenkA ? um(I.lenkP, I.lenkA, s.lenk*1.9) : mal(T(...I.lenkP), Ry(I.lenkW), Rz(s.lenk*1.9))]; }
+      K.lenk = [I.lenkA ? um(I.lenkP, I.lenkA, s.lenk*1.9) : mal(T(...I.lenkP), Ry(I.lenkW), Rz(s.lenk*1.9))]; if (I.sitz) { const g = I.sitz[3], v = mal(T(I.sitz[0], I.sitz[1], I.sitz[2]), [g,0,0,0, 0,g,0,0, 0,0,g,0, 0,0,0,1]); K.mensch = K.kopf = [v]; if (!I.eigenesLenkrad) K.lenk = [mal(v, K.lenk[0])]; } }
     return K; }
