@@ -119,6 +119,8 @@ Grenzen: Autos im tiefen Schatten und unter Bäumen werden oft übersehen. `park
 
 `schritt(dt)`: Bodenhöhe unter jedem Rad (`strasse3`, dazu Unebenheit je Belag) → Antrieb und Bremse → Seitenkräfte (Auto/Traktor: Schräglauf; Zweiräder: Schräglage bestimmt die Kurve) → Kollision (`bewege`) → Federung. Belag: Strassenlinien, Bäche, sonst entscheidet die Farbe des Luftbilds zwischen Wiese und Platz. Abstimmung nur über `FW` und `BODEN`. Haftung teilt sich auf Bremsen und Kurve auf; das Auto hat Blockier- und Schleuderschutz (`abs`, `esp`), Traktor und Velo eine Grenze fürs Anfahren (`sanft`), der Traktor eine für die Kurve (`kurv`).
 
+**Lenkung bei hohem Tempo ist absichtlich nicht echt** (Wunsch von Andi): Mit echter Haftung dreht ein Auto bei 120 nur 15° je Sekunde, mit Tasten fühlt sich das an, als lenke es nicht. `griff` in `FW` lässt den Seitenhalt darum mit dem Tempo wachsen (im Code `kq`), rund 30° je Sekunde bei 120. Bremsweg, Wanken und Schräglage rechnen weiter ohne `kq`. Damit kurzes Antippen fein bleibt, läuft die Lenkung sanft an.
+
 Nach jeder Änderung an der Physik zuerst `npm run fahrwerk -- --pruefen`: `tests/fahrwerk.mjs` rechnet `physik.js` in Node auf künstlichem Boden, die Sollwerte stehen in `urteile()`. Mit `PHYSIK=<datei>` misst es einen anderen Stand zum Vergleich.
 
 Ohne zu zeichnen testen: `gams.schritt(1/60)` in der Konsole, fertige Abläufe in `tests/fahrtests.js` (`pruefung.hang`, `pruefung.tempo`, `pruefung.bruecken`). `window.gams` ist die Test-Schnittstelle.
