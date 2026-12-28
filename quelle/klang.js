@@ -1,7 +1,7 @@
 /* Fahrzeugklang: läuft im AudioWorklet. Motoren als Zündimpulse durch Auspuffrohre, dazu Reifen, Wind, Kette, Rotoren */
 class Klang extends AudioWorkletProcessor {
   constructor() {
-    super(); this.z = { art: -1, u: 0, last: 0, v: 0, bo: 0, qu: 0, ein: 0, tk: 0, innen: 0, an: 0, luft: 0, brems: 0, vk: 0, vkv: 0, vkl: 0 }; this.g = { ...this.z }; this.ph = 0; this.r = 1; this.L = new Float32Array(8192); this.li = 0; this.sch = 0; this.schF = 60; this.kl = 0; this.tick = 0; this.f = new Float64Array(64); this.rot = [0, .3, .6, .8]; this.kn = 0; this.wh = 0; this.sprung = 0; this.lauf = 0; this.zyl = []; this.jit = []; this.kette = 0; this.dau = [0, 0, 0, 0]; this.sq = [0, 0]; this.blub = 0; this.hu = null; this.t = 0;
+    super(); this.z = { art: -1, em: 0, u: 0, last: 0, v: 0, bo: 0, qu: 0, ein: 0, tk: 0, innen: 0, an: 0, luft: 0, brems: 0, vk: 0, vkv: 0, vkl: 0 }; this.g = { ...this.z }; this.ph = 0; this.r = 1; this.L = new Float32Array(8192); this.li = 0; this.sch = 0; this.schF = 60; this.kl = 0; this.tick = 0; this.f = new Float64Array(64); this.rot = [0, .3, .6, .8]; this.kn = 0; this.wh = 0; this.sprung = 0; this.lauf = 0; this.zyl = []; this.jit = []; this.kette = 0; this.dau = [0, 0, 0, 0]; this.sq = [0, 0]; this.blub = 0; this.bw = [0, 0, 0, 0]; this.pg = 0; this.pr = 0; this.pt = 0; this.sur = 0; this.hu = null; this.t = 0;
     this.port.onmessage = ({ data: d }) => { if (d.schlag) { this.sch = Math.min(1.2, d.schlag); this.schT = 0; } if (d.schalt) this.kl = 1; if (d.hupe) this.hu = { art: d.hupe, t: 0 }; if (d.z) { if (d.z.art !== this.g.art) { this.L.fill(0); this.sprung = 1; } Object.assign(this.g, d.z); } };
   }
   rausch() { this.r = Math.imul(this.r, 1664525)+1013904223|0; return this.r/2147483648; }
@@ -11,7 +11,7 @@ class Klang extends AudioWorkletProcessor {
     const n = aus[0].length, z = this.z, g = this.g, sr = sampleRate, MOT = { 1: { max: 10200, zyl: [0, .375], roh: [.0066, .0072], laut: .95, hall: .0128, tb: 900 }, 2: { max: 7400, zyl: [0, 1/6, 2/6, 3/6, 4/6, 5/6], roh: [.0044, .0047, .0050, .0045, .0048, .0051], laut: .80, hall: .0106, tb: 720 }, 3: { max: 2350, zyl: [0, .25, .5, .75], roh: [.0088, .0094, .0091, .0097], laut: .95, hall: .0190, tb: 520 } };
     if (g.art !== z.art) { if (z.an > .02 && z.art >= 0) g.anSoll = 0; else { z.art = g.art; z.u = g.u; } }
     for (let i = 0; i < n; i++) {
-      const s = .0009, sl = .0022; z.u += (g.u-z.u)*s; z.last += (g.last-z.last)*sl; z.v += (g.v-z.v)*s; z.qu += (g.qu-z.qu)*.0012; z.ein += (g.ein-z.ein)*s; z.tk += (g.tk-z.tk)*s; z.innen += (g.innen-z.innen)*.0004; z.an += ((g.art === z.art ? g.an : 0)-z.an)*.0012; z.luft += (g.luft-z.luft)*.002; z.brems += (g.brems-z.brems)*.001; z.vk += ((g.vk || 0)-z.vk)*.0004; z.vkv += ((g.vkv || 0)-z.vkv)*.0004; z.vkl += ((g.vkl || 0)-z.vkl)*.0004;
+      const s = .0009, sl = .0022; z.u += (g.u-z.u)*s; z.last += (g.last-z.last)*sl; z.em += ((g.em || 0)-z.em)*.0006; z.v += (g.v-z.v)*s; z.qu += (g.qu-z.qu)*.0012; z.ein += (g.ein-z.ein)*s; z.tk += (g.tk-z.tk)*s; z.innen += (g.innen-z.innen)*.0004; z.an += ((g.art === z.art ? g.an : 0)-z.an)*.0012; z.luft += (g.luft-z.luft)*.002; z.brems += (g.brems-z.brems)*.001; z.vk += ((g.vk || 0)-z.vk)*.0004; z.vkv += ((g.vkv || 0)-z.vkv)*.0004; z.vkl += ((g.vkl || 0)-z.vkl)*.0004;
       const R1 = this.rausch(), v = Math.abs(z.v); let y = 0, st = 0; this.t += 1/sr;
       const m = MOT[z.art];
       if (m) { // Motor
@@ -33,13 +33,15 @@ class Klang extends AudioWorkletProcessor {
       } else if (z.art === 0) { // Velo: Freilauf, Kette
         const umd = v/2.168; if (z.ein < .5 && v > .4) { this.tick += umd*30/sr; if (this.tick >= 1) { this.tick -= 1; this.kn = 1; } } this.kn *= 1-900/sr; const kl = this.band(20, this.kn*(.7+.3*R1), 3900, .16)*.9+this.band(22, this.kn*R1, 6200, .3)*.35; y += kl*.16*(1-z.ein);
         this.kette += z.tk/6.2832*42/sr; if (this.kette >= 1) { this.kette -= 1; this.wh = .6+.4*R1; } this.wh *= 1-420/sr; y += this.band(24, this.wh*R1, 2700, .5)*.075*z.ein+this.band(26, R1, 1500, .6)*.004*z.ein*Math.min(1, z.tk/5);
+        if (z.em > .01) { this.sur = (this.sur+(90+v*34)/sr)%1; const p = 6.2832*this.sur; y += this.tief(63, Math.sin(p)+.45*Math.sin(2*p+.7)+.22*Math.sin(3*p+1.9)+.10*Math.sin(5*p), 1500)*.016*z.em*Math.min(1, .25+v*.2); } // E-Bike: leises Surren des Nabenmotors
       }
       // Abrollen je nach Belag
-      if (z.art >= 0 && z.art < 4) { const kraft = [.30, .95, 1.0, 1.5][z.art], w = (1-Math.min(1, z.luft*6))*Math.min(1, v/2); let a = 0;
-        if (g.bo === 0) a = this.band(28, R1, (z.art === 0 ? 1500 : 760)+v*14, .75)*(z.art === 0 ? .013 : .0062)*Math.pow(v, 1.12)+this.tief(30, R1, 190)*.020*Math.min(v, 30)**.8;
-        else if (g.bo === 1) { if (this.rausch() > 1-Math.min(.12, v*.0045)) this.dau[0] = .4+.6*Math.abs(this.rausch()); this.dau[0] *= 1-1500/sr; a = this.band(32, this.dau[0]*this.rausch(), 2400+900*R1, .45)*.95+this.band(34, R1, 1150, .6)*.013*Math.min(v, 22); }
-        else if (g.bo === 2) a = this.band(36, R1, 620, .8)*.0085*Math.min(v, 22)+this.band(38, R1*(.5+.5*Math.sin(this.t*v*2.1)), 2100, .7)*.0042*Math.min(v, 20)+this.tief(40, R1, 90)*.022*Math.min(v, 14)**.7;
-        else { this.blub += (Math.abs(this.rausch())-this.blub)*.0009*(1+v*.3); a = this.band(42, R1*(.3+2.2*this.blub), 1000, .7)*.030*Math.min(v+1, 12)+this.band(44, R1, 3400, .6)*.011*Math.min(v, 12); }
+      if (z.art >= 0 && z.art < 4) { const kraft = [.30, .95, 1.0, 1.5][z.art], w = (1-Math.min(1, z.luft*6))*Math.min(1, v/2), bw = this.bw; let a = 0; for (let b = 0; b < 4; b++) bw[b] += ((g.bo === b ? 1 : 0)-bw[b])*.00012; // Belagwechsel über rund 0,2 s
+        if (bw[0] > .004) a += bw[0]*(this.band(28, R1, (z.art === 0 ? 1500 : 760)+v*14, .75)*(z.art === 0 ? .013 : .0062)*Math.pow(v, 1.12)+this.tief(30, R1, 190)*.020*Math.min(v, 30)**.8);
+        if (bw[1] > .004) { if (this.rausch() > 1-Math.min(.05, .004+v*.0022)) this.dau[0] = Math.min(1, this.dau[0]+.25+.45*Math.abs(this.rausch())); this.dau[0] *= 1-420/sr; this.pg += (this.dau[0]-this.pg)*.02; this.pr += (Math.abs(this.rausch())-this.pr)*.0004; // Steinchen: viele kleine, weich einsetzende Körner, langsam unruhig
+          const k = this.pg*(.55+.9*this.pr); a += bw[1]*(this.band(32, R1*k, 880+v*9, .9)*.29+this.tief(61, this.band(34, R1*k, 1750, 1.1), 2400)*.105+this.tief(62, R1, 240)*.038*Math.min(v, 22)**.7)*Math.min(1, .45+v*.045); }
+        if (bw[2] > .004) { this.pt = (this.pt+v*.33/sr)%1; a += bw[2]*(this.band(36, R1, 480, 1)*.0062*Math.min(v, 22)+this.band(38, R1*(.72+.28*Math.sin(6.2832*this.pt)), 1250, 1)*.0024*Math.min(v, 18)+this.tief(40, R1, 90)*.024*Math.min(v, 14)**.7); } // eigene Phase: mit der Laufzeit malgenommen wurde aus dem Streifen nach Minuten ein Flattern
+        if (bw[3] > .004) { this.blub += (Math.abs(this.rausch())-this.blub)*.0009*(1+v*.3); a += bw[3]*(this.band(42, R1*(.3+2.2*this.blub), 1000, .7)*.030*Math.min(v+1, 12)+this.band(44, R1, 3400, .6)*.011*Math.min(v, 12)); }
         y += a*kraft*w*(z.art === 3 && g.bo === 0 ? 1+.8*Math.sin(this.t*v*24) : 1);
         if (z.qu > .01) { const f0 = (g.art === 1 ? 980 : 760)*(1+.05*Math.sin(this.t*31)+.03*R1); this.sq[0] = (this.sq[0]+f0/sr)%1; this.sq[1] = (this.sq[1]+f0*1.335/sr)%1; const q = this.band(46, (this.sq[0]*2-1)*.5+(this.sq[1]*2-1)*.35+R1*.45, 1350, .35); y += q*.17*z.qu*z.qu; }
         if (z.art === 0 && z.brems > .1 && v > 1) y += this.band(48, R1, 2300, .25)*.020*z.brems*Math.min(1, v/5);

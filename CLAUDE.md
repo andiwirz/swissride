@@ -1,6 +1,6 @@
 # Swissride
 
-Die ganze Schweiz in 3D im Browser befahren: Velo, Töff, Auto, Traktor, Drohne. Alles kommt live von swisstopo, es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
+Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Alles kommt live von swisstopo, es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
 
 Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer Schreibweise, ss statt ß). Antworten an Andi auf Deutsch, per Du, kurz.
 
@@ -28,13 +28,14 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
 | `quelle/natur.js` | Baummodelle, Hausstile (`hausstil`), Fahrzeugliste `FAHRZEUGE` (Masse, Kamera, Höchsttempo) |
 | `quelle/physik.js` | Untergrund, Fahrwerk `FW`, Getriebe, Haftung, Federung (`schritt`) |
-| `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine |
+| `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine, Arme am Lenkrad |
+| `quelle/ebike.js` | E-Bike: beim Laden aus dem Velo abgeleitet |
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
@@ -139,10 +140,11 @@ Grenzen: Autos im tiefen Schatten und unter Bäumen werden oft übersehen. `park
 Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
 - `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
+- Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, Paketautos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
 - Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
 - Das eigene Fahrzeug zählt als Hindernis (ausser die fliegende Drohne). Wer angefahren wird, bleibt ein paar Sekunden stehen.
-- **Änderungen zuerst in `tests/einheiten.mjs` prüfen**, dort fahren 26 Autos zwei Minuten auf einem künstlichen Netz. Mehrere Startwerte (`z`) probieren: Ein einzelner Durchlauf übersieht seltene Zusammenstösse. Echte Strassennetze sind schwieriger als das künstliche, dort zählt der Test «Verkehr» in `npm test`.
+- **Änderungen zuerst in `tests/einheiten.mjs` prüfen**, dort fahren 26 Autos mit drei Motorstärken zwei Minuten auf einem künstlichen Netz. Mehrere Startwerte (`z`) probieren: Ein einzelner Durchlauf übersieht seltene Zusammenstösse. Echte Strassennetze sind schwieriger als das künstliche, dort zählt der Test «Verkehr» in `npm test`.
 - Fahrtests rechnen im Zeitraffer, der Verkehr steht dabei still und im Weg. `tests/pruefe.mjs` schaltet ihn darum aus.
 
 Grenzen: keine Lastwagen, Busse und Ampeln, niemand überholt. In engen Ecken streifen sich selten zwei Autos im Schritttempo (gemessen: 6 Fälle in 12 Autostunden, vor allem an winzigen Verkehrsinseln). Vortritt ist eine Näherung (höhere Strassenklasse, Kreisel, links abbiegen), Signale stehen nicht in den Daten.
@@ -150,6 +152,8 @@ Grenzen: keine Lastwagen, Busse und Ampeln, niemand überholt. In engen Ecken st
 ## Fahrphysik in Kürze
 
 `schritt(dt)`: Bodenhöhe unter jedem Rad (`strasse3`, dazu Unebenheit je Belag) → Antrieb und Bremse → Seitenkräfte (Auto/Traktor: Schräglauf; Zweiräder: Schräglage bestimmt die Kurve) → Kollision (`bewege`) → Federung. Belag: Strassenlinien, Bäche, sonst entscheidet die Farbe des Luftbilds zwischen Wiese und Platz. Abstimmung nur über `FW` und `BODEN`. Haftung teilt sich auf Bremsen und Kurve auf; das Auto hat Blockier- und Schleuderschutz (`abs`, `esp`), Traktor und Velo eine Grenze fürs Anfahren (`sanft`), der Traktor eine für die Kurve (`kurv`).
+
+**Bergab nicht hüpfen:** Das Gelände besteht aus ebenen Dreiecken, bei Tempo wäre jede Kante eine Schanze. Darum rundet `schritt` die Höhe unter den Rädern in Fahrtrichtung (`rund`), und `kleb` zieht das Fahrzeug nach, wenn der Boden sanft wegfällt. Erst über einer Stufe von mehr als 30 bis 90 cm fliegt es. Ein neuer Belag gilt erst, wenn er dreimal nacheinander gemessen wurde (`grundWart`), sonst flattern Klang und Haftung. Die Kamera geht mit dem Hang hinter dem Fahrzeug hoch (`kamHang`).
 
 **Lenkung bei hohem Tempo ist absichtlich nicht echt** (Wunsch von Andi): Mit echter Haftung dreht ein Auto bei 120 nur 15° je Sekunde, mit Tasten fühlt sich das an, als lenke es nicht. `griff` in `FW` lässt den Seitenhalt darum mit dem Tempo wachsen (im Code `kq`), rund 30° je Sekunde bei 120. Bremsweg, Wanken und Schräglage rechnen weiter ohne `kq`. Damit kurzes Antippen fein bleibt, läuft die Lenkung sanft an.
 
@@ -159,7 +163,7 @@ Ohne zu zeichnen testen: `gams.schritt(1/60)` in der Konsole, fertige Abläufe i
 
 ## Ton
 
-Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den AudioWorklet. `klangKnoten` versucht darum Blob, dann `data:`-Adresse, dann Rechnen auf der Hauptspur. Immer auch über `file://` testen, nicht nur über einen Server. Der Ton startet erst nach dem ersten Klick.
+Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den AudioWorklet. `klangKnoten` versucht darum Blob, dann `data:`-Adresse, dann Rechnen auf der Hauptspur. Immer auch über `file://` testen, nicht nur über einen Server. Der Ton startet erst nach dem ersten Klick. Das Abrollen auf Kies und Wiese darf nicht lauter sein als auf Asphalt (Wunsch von Andi, geprüft in `tests/einheiten.mjs`); beim Belagwechsel wird überblendet.
 
 ## Fahrzeugmodelle
 
@@ -174,6 +178,12 @@ npm run bauen
 
 `python velo.py` (ebenso `toeff.py`, `traktor.py`, `auto.py`) legt Vorschaubilder `x.png` und `y.png` ab, ohne den Browser zu brauchen. Farben und Materialien stehen in `mod.py` (`mat(...)`), Haltung und Kleidung der Fahrer in `fahrer.py`. Lizenzen: `modelle/vorlagen/HERKUNFT.md`; die Nennung in der Fusszeile muss bleiben.
 
+**Arme am Lenkrad** (Auto, Traktor): Im Modell ist der Fahrer starr mit gestreckten Armen. `armGewichte` ordnet die Ecken beim Laden Schulter, Ellbogen und Hand zu, `armLage` rechnet die Haltung. Die Gelenke stehen in `ARME` und sind am Modell gemessen: Wer die Haltung in `auto.py` oder `traktor.py` ändert, muss sie anpassen. `lenkradW` dreht das Lenkrad bei Tempo stärker als die Räder, höchstens 85°. Velo und Töff haben noch starre Arme.
+
+## E-Bike
+
+Schnelles E-Bike mit gelbem Schild: Der Motor (`motor` in `FW`, W je kg) hilft bis gegen 47 km/h, mit Sprint bis 56, und zieht vor allem am Berg. Kein eigenes Modell in `modelle/`: `ebikeBauen` übernimmt beim Laden Räder, Beine und Kleidung des Velos, ersetzt Lenker und Unterrohr, ergänzt Akku, Nabenmotor, Schutzbleche und Licht und richtet den Fahrer auf (`lage`). Wer das Velomodell ändert, prüft auch das E-Bike (Test in `tests/einheiten.mjs`). Es steht als letztes in `FAHRZEUGE` (Taste 6), damit die Nummern der anderen gleich bleiben. `tritt` heisst «wird getreten» (Velo und E-Bike), `motor` nur E-Bike.
+
 ## Automodelle (nur lokale Variante)
 
 Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Sie sind Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `fahrzeug.js` tauscht Modell, Masse, Kamera und Fahrwerk aus, 0 ist das eingebaute. Im Spiel: Taste 3 nochmals drücken oder «Automodell» in den Einstellungen.
@@ -181,6 +191,7 @@ Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Si
 - Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr` (p in W je kg, a, vmax, haft, cw). Neue Reihenfolge auch in `bau.mjs` eintragen.
 - Die sieben schlanken Modelle haben keinen Innenraum: Sitze kommen vom eingebauten Auto, Armaturenbrett und Dachhimmel sind selbst gebaut. Der RS6 leiht sich den Innenraum vom A7 (gleicher Radstand).
 - Fahrer und Lenkrad zeichnet das Programm vom eingebauten Auto, verschoben um `info.sitz` (x, y, z, Massstab).
+- Beim Wechsel zeigt eine Meldung 0–100 und Höchsttempo. `fahrwerte` in `physik.js` rechnet sie mit demselben Antrieb wie beim Fahren aus.
 - Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen gerundete Werksangaben 0–100.
 - Nicht übernommen: Renault Clio (Cinema 4D, besteht aus Bauanleitungen statt Flächen, bräuchte einen FBX-Export) und Tesla Model S (1500 Dreiecke mit Fototextur, CC BY; geeignet für späteren Verkehr).
 
