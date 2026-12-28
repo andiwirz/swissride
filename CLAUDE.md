@@ -1,6 +1,6 @@
 # Swissride
 
-Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Gelände, Häuser, Bäume, Strassen und Luftbild kommen live von swisstopo; Hecken, Lampen, Fussgängerstreifen und Tempolimiten stammen aus OpenStreetMap und stecken fertig in der Seite. Es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
+Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Gelände, Häuser, Bäume, Strassen und Luftbild kommen live von swisstopo; Hecken, Ampeln, Lampen, Fussgängerstreifen und Tempolimiten stammen aus OpenStreetMap und stecken fertig in der Seite. Es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
 
 Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer Schreibweise, ss statt ß). Antworten an Andi auf Deutsch, per Du, kurz.
 
@@ -21,6 +21,7 @@ node modelle/gras.mjs         zeichnet die Wiese neu
 node modelle/autos.mjs <Ordner> [Kürzel ...]   wandelt die fremden Automodelle um (nur lokal), vorher einmal cd modelle && npm install
 node modelle/hecken.mjs      holt alle Hecken der Schweiz neu aus OpenStreetMap (eine Abfrage, 1 bis 2 Minuten)
 node --max-old-space-size=6000 modelle/strassen.mjs   dasselbe für Lampen, Streifen, Tempolimiten und Tafeln (elf Abfragen)
+node modelle/ampeln.mjs      dasselbe für die Ampeln (eine Abfrage)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
@@ -31,7 +32,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*AMPELN*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -45,6 +46,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen, Bahnübergänge |
 | `quelle/hecken.js` | Hecken: auspacken (auch Hilfen `osmTeil`, `hkZahl`), neben die Strasse rücken, Körper und Blattbüschel, Kollision |
 | `quelle/strassenzeug.js` | Fussgängerstreifen, Strassenlampen, Tempotafeln, erlaubtes Tempo je Strassenlinie (`l.vt`) |
+| `quelle/ampeln.js` | Ampeln: Schaltung (`ampelBild`), Haltelinie, Standort, Formen, was ein Auto vor sich hat (`ampelnVoraus`) |
 | `quelle/parkplatz.js` | Geparkte Autos: aufstellen, zeichnen, Kollision |
 | `quelle/verkehr.js` | Fahrende Autos: Weg suchen, vorausschauen, bewegen |
 | `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
@@ -60,7 +62,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/gras.mjs` | eigene Wiese: 256 Halmformen und eine kachelbare Aufsicht → `modelle/gras.json` |
 | `modelle/autos.mjs` | fremde Autos (heruntergeladen): Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
 | `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
-| `modelle/hecken.mjs`, `modelle/strassen.mjs` | packen OpenStreetMap-Daten nach `modelle/hecken.json` und `modelle/strassen.json` (beide im Repo, ODbL) |
+| `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs` | packen OpenStreetMap-Daten nach `hecken.json`, `strassen.json` und `ampeln.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
@@ -81,9 +83,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Strassenbreiten: `ch.swisstopo.swisstlm3d-strassen` (Kartenkachel, Breitenklasse steckt in der Zeichnung) und `ch.kantone.cadastralwebmap-farbe` (amtliche Vermessung), siehe «Strassenbreite».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Lampen, Streifen, Tempolimiten: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -103,6 +105,8 @@ Einstellungen, Fahrzeug, Automodell und Ort stehen in `localStorage` unter `swis
 ## Grafik in Kürze
 
 Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → Hauptbild → Glas und Rotoren zuletzt. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit und geht nur auf «Maximal», wenn die Grafikkarte hochgerechnet unter 8 ms bleibt. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
+
+**Lage und Inhalt gehören ins selbe Bild:** Die Strassenkarten und die Bodenkarte fürs Gras rücken mit dem Fahrzeug nach. `wegPlan` und `bodenPlan` legen die neue Lage fest, **bevor** `rahmenDaten` sie dem Shader gibt, gezeichnet wird danach. War die Reihenfolge verkehrt, lagen alle 28 m für ein Bild sämtliche Strassen am falschen Ort (kurzes Aufblitzen beim Fahren). `pruefung.karten` in `tests/fahrtests.js` prüft das über `gams.kartenLage()`.
 
 ## Bäume und Wiesen
 
@@ -173,6 +177,8 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 
 **Tempotafeln**: Standorte stehen kaum in den Daten. `strassen.mjs` rechnet sie aus: dort, wo zwei Strassen mit verschiedenem Limit zusammentreffen, je Fahrtrichtung eine. Zone 30, Begegnungszone, «50 generell» und dessen Ende haben eigene Bilder. Gezeichnet werden sie im Programm (`tafelBild`) nach den Vorlagen des ASTRA (astra.admin.ch/de/signale), nicht kopiert. Bekannt ist nicht, ob am Ort wirklich eine Tafel steht.
 
+**Ampeln** (`ampeln.js`): 9700 Halte an 3900 Anlagen. Bekannt ist der Standort, bei zwei Dritteln auch die Fahrtrichtung. `modelle/ampeln.mjs` leitet den Rest aus dem Strassennetz ab: Halte mit nahem Zielpunkt sind eine Anlage; zusammen Grün haben nur dieselbe Zufahrt und der Gegenverkehr. Ein Streifen mit Ampel weitab einer Kreuzung wird eine eigene Anlage. Die Schaltzeiten (`AMPEL`) sind erfunden: Grün, Gelb, alle Rot, Rot mit Gelb. Der Zustand folgt allein aus `ampelUhr` und dem Element, es gibt nichts zu speichern. `ampelUhr` läuft mit dem Verkehr (`verkehrLauf`), nicht nach der echten Uhr: Bei sehr wenig Bildern fährt der Verkehr langsamer, Gelb wäre sonst zu kurz. `ampelHalt` rückt die Haltelinie vor die Querstrasse und den Fussgängerstreifen. Breite Hauptstrassen bekommen einen Ausleger (Form 4), sonst steht ein Mast am Rand (Form 3). Ampeln nur für Tram, Bus und Feuerwehr sind weggelassen.
+
 **Erlaubtes Tempo**: `tempoSchritt` gibt jeder Linie die Limite je Punkt mit (`l.vt`, 0 = unbekannt). Daran hält sich der Verkehr, und Leitpfosten stehen an Hauptstrassen nur, wo mehr als 50 gilt.
 
 ## Verkehr
@@ -183,11 +189,12 @@ Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, kein
 - Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, fremde Autos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
 - Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
+- Ampeln: `ampelnVoraus` liefert die Halte auf dem Weg, auch die, die ein Abbiegebogen abgeschnitten hat (`von0`, `bis0`). Bei Gelb fährt nur durch, wer nicht mehr sanft halten kann. Ist die Kreuzung hinter dem Grün verstopft, wartet man davor. Bei Grün zählen im Vortritt nur jene, die auch Grün haben (`hatRot`); Linksabbieger lassen den Gegenverkehr durch. Wer bei Rot wartet, verliert die Geduld nicht (`a.wartet`). Sind «Ampeln, Strassenlampen, Tempotafeln» ausgeschaltet, gilt wieder der normale Vortritt.
 - Das eigene Fahrzeug zählt als Hindernis (ausser die fliegende Drohne). Wer angefahren wird, bleibt ein paar Sekunden stehen.
 - **Änderungen zuerst in `tests/einheiten.mjs` prüfen**, dort fahren 26 Autos mit drei Motorstärken zwei Minuten auf einem künstlichen Netz. Mehrere Startwerte (`z`) probieren: Ein einzelner Durchlauf übersieht seltene Zusammenstösse. Echte Strassennetze sind schwieriger als das künstliche, dort zählt der Test «Verkehr» in `npm test`.
 - Fahrtests rechnen im Zeitraffer, der Verkehr steht dabei still und im Weg. `tests/pruefe.mjs` schaltet ihn darum aus.
 
-Grenzen: keine Lastwagen, Busse und Ampeln, niemand überholt. In engen Ecken streifen sich selten zwei Autos im Schritttempo (gemessen: 6 Fälle in 12 Autostunden, vor allem an winzigen Verkehrsinseln). Vortritt ist eine Näherung (höhere Strassenklasse, Kreisel, links abbiegen), Signale stehen nicht in den Daten.
+Grenzen: keine Lastwagen und Busse, niemand überholt. In engen Ecken streifen sich selten zwei Autos im Schritttempo (gemessen: 6 Fälle in 12 Autostunden, vor allem an winzigen Verkehrsinseln). Vortritt ist eine Näherung (höhere Strassenklasse, Kreisel, links abbiegen), Vortrittssignale stehen nicht in den Daten. Ampeln für einzelne Spuren (Abbiegepfeile) und für Fussgänger fehlen, benachbarte Anlagen sind nicht aufeinander abgestimmt.
 
 ## Fahrphysik in Kürze
 

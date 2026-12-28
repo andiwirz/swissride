@@ -137,7 +137,7 @@ button{cursor:pointer;touch-action:manipulation}
     <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
     <p class="mess" id="gpuwarnung" hidden></p>
     <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
-    <label>Strassenlampen und Tempotafeln <input id="o_zeug" type="checkbox" checked></label>
+    <label>Ampeln, Strassenlampen, Tempotafeln <input id="o_zeug" type="checkbox" checked></label>
     <label>Verkehr <input id="o_verkehr" type="checkbox" checked></label>
     <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
     <label>Gras <input id="o_gras" type="checkbox" checked></label>
@@ -159,7 +159,7 @@ button{cursor:pointer;touch-action:manipulation}
     </dl></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
-    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Hecken, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Hecken, Ampeln, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>
@@ -171,7 +171,7 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="griffe" role="group" aria-label="Bedienung"><button type="button" data-tun="kamera" aria-label="Kamera wechseln">Kamera</button><button type="button" data-tun="hupe">Hupe</button><button type="button" data-taste="ShiftLeft" id="g_voll">Sprint</button><button type="button" data-taste="Space" id="g_brems">Bremse</button></div>
 <div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>
 <div id="meldung" role="status"></div>
-<div id="quelle"><span>© swisstopo</span><span>Hecken, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, CC0</span></div>
+<div id="quelle"><span>© swisstopo</span><span>Hecken, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, CC0</span></div>
 
 <div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
   <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>

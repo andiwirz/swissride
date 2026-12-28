@@ -323,19 +323,24 @@ fn rueckstrahl(p: vec3f) -> vec3f { // wirft das Licht der eigenen Scheinwerfer 
 }
 /* Lampen und Tempotafeln: Aufbau der Formen siehe strassenzeug.js. a: Ort ab Kamera, Blickrichtung; b: Höhe, Grösse der Tafel, Bild vorn, Bild hinten */
 struct ZV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec2f, @location(3) @interpolate(flat) k: vec3f }
+fn ampelAn(licht: u32, bild: f32) -> bool { return (licht == 4u && bild < 1.5) || (licht == 5u && (bild == 1. || bild == 3.)) || (licht == 6u && bild == 2.); } // Bild: 0 Rot, 1 Rot und Gelb, 2 Grün, 3 Gelb
 @vertex fn zeugV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) m: vec4u, @location(3) a: vec4f, @location(4) b: vec4f) -> ZV {
-  var q = p; if (m.w == 0u) { q.z = p.z*b.x; } else if (m.w == 1u) { q.z = b.x+p.z; } else { var g = vec2f(b.y)*.5; if (b.z > 12.5) { g.x *= 1.4; } else if (b.z > 10.5) { g.y *= 1.4; } q = vec3f(p.x, p.y*g.x, b.x-g.y-.02+p.z*g.y); }
+  var q = p; if (m.w == 0u) { q.z = p.z*b.x; } else if (m.w == 1u) { q.z = b.x+p.z; } else if (m.w == 3u) { q = vec3f(p.x, p.y*b.y, b.x+p.z); } else if (m.w == 4u) { q = vec3f(p.x, p.y-b.y, b.x+p.z); } else if (m.w == 2u) { var g = vec2f(b.y)*.5; if (b.z > 12.5) { g.x *= 1.4; } else if (b.z > 10.5) { g.y *= 1.4; } q = vec3f(p.x, p.y*g.x, b.x-g.y-.02+p.z*g.y); }
+  if (m.x > 3u && m.x < 7u && ampelAn(m.x, b.z)) { let r = select(.105, .15, m.w == 4u); let g = clamp(length(a.xyz)*F.par.w*1.15/r, 1., 3.)-1.; q += vec3f(g*.1, (vec2f(m.yz)/127.5-1.)*r*g); } // das leuchtende Licht bleibt auch von weitem gut zwei Bildpunkte gross
   let s = sin(a.w); let c = cos(a.w); var o: ZV; o.p = a.xyz+vec3f(q.x*s-q.y*c, q.x*c+q.y*s, q.z); o.o = S.vp*vec4f(o.p,1.); o.n = vec3f(n.x*s-n.y*c, n.x*c+n.y*s, n.z); o.uv = vec2f(m.yz)/255.; o.k = vec3f(f32(m.x), b.zw); return o;
 }
 @fragment fn zeugF(v: ZV) -> @location(0) vec4f {
   let V = normalize(v.p); let n0 = normalize(v.n); let hinten = dot(n0,V) > 0.; let n = select(n0, -n0, hinten); let li = licht(n, schatten(v.p,n))+lampe(v.p,n); let R = reflect(V,n); let sp = himmel(normalize(vec3f(R.xy,max(R.z,.02))));
   let dx = dpdx(v.uv); let dy = dpdy(v.uv);
+  if (v.k.x > 8.5) { return fertig(vec3f(.022,.023,.025)*li+sp*.035, v.p); } if (v.k.x > 7.5) { return fertig(vec3f(.70,.43,.02)*li+sp*.03, v.p); } if (v.k.x > 6.5) { return fertig(vec3f(.70)*li+sp*.02, v.p); }
+  if (v.k.x > 3.5) { let u = v.uv*2.-1.; let nr = u32(v.k.x+.5); let farbe = select(select(vec3f(.015,1.,.23), vec3f(1.,.42,.015), nr == 5u), vec3f(1.,.035,.02), nr == 4u); let glas = farbe*.045*li+sp*.05; if (!ampelAn(nr, v.k.y)) { return fertig(glas, v.p); }
+    let q = fract(u*6.)-.5; let punkte = mix(smoothstep(.52,.18,length(q))*1.9, 1., smoothstep(.02,.09,max(length(dx),length(dy)))); return fertig(glas+farbe*(1.15-.5*dot(u,u))*punkte*mix(2.6, 1.7, F.par.x), v.p); } // Leuchtdioden, von nahem einzeln zu sehen
   if (v.k.x > 2.5) { let bild = select(v.k.y, v.k.z, hinten && v.k.z < 14.5); var u = v.uv; let ecke = vec2f(md(bild,4.), floor(bild/4.)); let t = textureSampleGrad(blattT, glatt, (ecke+clamp(vec2f(select(u.x,1.-u.x,hinten),u.y),vec2f(.006),vec2f(.994)))*.25, TAFEL, dx*.25, dy*.25); if (t.a < .5) { discard; } if (hinten && v.k.z > 14.5) { return fertig(vec3f(.33,.34,.35)*li+sp*.08, v.p); } return fertig(t.rgb*.86*li+sp*.02+t.rgb*rueckstrahl(v.p)*.5, v.p); }
   if (v.k.x > 1.5) { return fertig(vec3f(.62,.63,.60)*li+vec3f(1.,.90,.72)*2.6*F.par.x, v.p); }
   if (v.k.x > .5) { return fertig(vec3f(.075,.080,.085)*li+sp*.06, v.p); } return fertig(vec3f(.27,.28,.285)*li+sp*.12, v.p);
 }
-@fragment fn zebraF(v: HV) -> @location(0) vec4f { // gelbe Balken, von den Rädern etwas abgefahren
-  let w = v.p.xy+F.kam.xy; let e = length(v.p)*F.par.w; let ab = smoothstep(.62,.86,rausch(w*3.1)*.6+rausch(w*17.)*.4)*.55+.10*rausch(w*41.)*(1.-smoothstep(.01,.05,e)); let n = vec3f(0.,0.,1.); return fertig(mix(vec3f(.76,.47,.035), asphalt(w, e), ab)*(licht(n, schatten(v.p,n))*unterFahrzeug(v.p)*.84+lampe(v.p,n)*.84), v.p);
+@fragment fn zebraF(v: HV) -> @location(0) vec4f { // gelbe Balken und weisse Haltelinien, von den Rädern etwas abgefahren
+  let w = v.p.xy+F.kam.xy; let e = length(v.p)*F.par.w; let ab = smoothstep(.62,.86,rausch(w*3.1)*.6+rausch(w*17.)*.4)*.55+.10*rausch(w*41.)*(1.-smoothstep(.01,.05,e)); let n = vec3f(0.,0.,1.); return fertig(mix(select(vec3f(.76,.47,.035), vec3f(.66), v.dach > .5), asphalt(w, e), ab)*(licht(n, schatten(v.p,n))*unterFahrzeug(v.p)*.84+lampe(v.p,n)*.84), v.p);
 }
 /* Bahngleise: h untere 24 Bit Weglänge in mm, darüber 1 Schiene, 2 Übergang, 4 Meterspur, 8 Nebengleis, 16 Tram. n.w: Abstand zur Gleismitte */
 struct GlV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) sq: vec2f, @location(3) @interpolate(flat) art: u32 }
