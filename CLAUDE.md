@@ -13,15 +13,15 @@ npm test                 baut und prüft alles: einheiten, bedienung, dann Fahre
 npm run einheiten        ohne Browser, 2 s: gemerkte Werte, Wiederholen, beschädigte Daten, Verkehr auf künstlichem Strassennetz, Schutzregeln, Lizenz
 npm run bedienung        20 s im Browser: Tastatur, Suche, Handy, Ausfälle der Dienste. KANAL=msedge für Edge, --nur=Handy für einen Teil
 npm test -- --kurz       nur Start, Klang, Velo
-npm test -- --baeume     prüft die lokale Variante mit Baum-, Gras- und Autopaket
+npm test -- --baeume     prüft die lokale Variante mit den fremden Autos
 npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, Kurven, Berg), mit -- --pruefen gegen Sollwerte
-node modelle/baeume.mjs <Ordner>   wandelt das entpackte Baumpaket um (nur nötig, wenn modelle/privat/ fehlt)
-node modelle/gras.mjs <Grass.fbx>  dasselbe für das Graspaket
-node modelle/autos.mjs <Ordner> [Kürzel ...]   dasselbe für die Automodelle, vorher einmal cd modelle && npm install
-node modelle/lampen.mjs <gebogen.blend> <gerade.blend>   dasselbe für die zwei Strassenlampen
+node modelle/eigenautos.mjs   baut die acht eigenen Autos neu (16 s). Mit Kürzel und --bild=<Ordner> nur Vorschaubilder einzelner Autos
+node modelle/baeume.mjs       lässt die Bäume neu wachsen (Blätter: blaetter.mjs)
+node modelle/gras.mjs         zeichnet die Wiese neu
+node modelle/autos.mjs <Ordner> [Kürzel ...]   wandelt die fremden Automodelle um (nur lokal), vorher einmal cd modelle && npm install
 node modelle/hecken.mjs      holt alle Hecken der Schweiz neu aus OpenStreetMap (eine Abfrage, 1 bis 2 Minuten)
 node --max-old-space-size=6000 modelle/strassen.mjs   dasselbe für Lampen, Streifen, Tempolimiten und Tafeln (elf Abfragen)
-node modelle/parkautos.mjs   baut die geparkten Autos neu (mit --eigene nur die sechs veröffentlichten Formen)
+node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
 
@@ -54,14 +54,15 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/rechnen.wgsl` | Compute: Bäume und Gras auswählen |
 | `quelle/wege.wgsl` | Strassen und Bäche als Abstandskarte von oben zeichnen |
 | `modelle/` | Fahrzeugmodelle, siehe unten |
-| `modelle/baeume.mjs` | wandelt das Laubbaum-Paket um nach `modelle/privat/` (nur lokal, siehe «Bäume und Wiesen») |
-| `modelle/gras.mjs` | dasselbe für das Graspaket: 256 Halmformen und eine kachelbare Aufsicht |
-| `modelle/autos.mjs` | gekaufte Autos: Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
-| `modelle/parkautos.mjs` | geparkte Autos: sechs eigene Formen nach `modelle/parkautos.json`, vereinfachte Paketautos nach `modelle/privat/parkautos.json` |
+| `modelle/eigenautos.mjs` | die acht eigenen Autos: Tabelle `AUTOS`, Karosserie, Räder, Sitze, Cockpit → `modelle/eigenautos.json` |
+| `modelle/karosserie.mjs` | Werkzeuge dafür: Hülle aus Kurven, Netz, Ausschneiden, Linien auf der Fläche, Drehteile, Vorschau |
+| `modelle/baeume.mjs`, `modelle/blaetter.mjs` | eigene Bäume wachsen lassen und Blätter zeichnen → `modelle/baeume.json` |
+| `modelle/gras.mjs` | eigene Wiese: 256 Halmformen und eine kachelbare Aufsicht → `modelle/gras.json` |
+| `modelle/autos.mjs` | fremde Autos (heruntergeladen): Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
+| `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs` | packen OpenStreetMap-Daten nach `modelle/hecken.json` und `modelle/strassen.json` (beide im Repo, ODbL) |
-| `modelle/lampen.mjs` | zwei fertige Strassenlampen nach `modelle/privat/lampen.json` (nur lokal) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
-| `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume und Gras |
+| `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
 `haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»). Ebenso ein vergessenes `const`: Es überschreibt still eine Variable des Hauptprogramms (ein `offen` im Verkehr setzte so laufend das Tempo auf null). Der Verkehrstest läuft darum im strengen Modus.
 
@@ -105,16 +106,16 @@ Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schat
 
 ## Bäume und Wiesen
 
-Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). Es gibt zwei Fassungen, `npm run bauen` erzeugt beide:
+Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). **Bäume, Wiese, Strassenlampen, Hecken und acht Autos sind selbst gebaut**, ohne etwas aus fremden Modellen zu übernehmen, und dürfen weitergegeben werden (Wunsch von Andi). `npm run bauen` erzeugt zwei Dateien:
 
-- `dist/swissride.html`: gezeichnete Bäume aus `natur.js`. Diese Datei darf veröffentlicht werden.
-- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Dazu Wiesen aus «Grass» (TurboSquid). Und zehn Autos (auch geparkt), siehe «Automodelle», und zwei Strassenlampen. Entsteht nur, wenn in `modelle/privat/` `baeume.json`, `gras.json`, `lampen.json` oder `auto_*.json` liegt.
+- `dist/swissride.html`: alles Eigene. Diese Datei darf veröffentlicht werden.
+- `dist/swissride-baeume.html`: dasselbe und dazu zehn fremde Markenautos, siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `auto_*.json` oder `parkautos.json` liegt.
 
-**Die Pakete, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich. Das gilt auch für die Autos, dort kommen Markenrechte dazu; bei Audi A7, Aston Martin und den Strassenlampen ist die Herkunft nicht einmal bekannt.
+**Fremde Modelle, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen**, auch nicht umgewandelt: Die TurboSquid-Lizenz verbietet das Weitergeben, das GitHub-Repo ist öffentlich, bei den Autos kommen Markenrechte dazu, und bei Audi A7 und Aston Martin ist die Herkunft nicht einmal bekannt. `tests/einheiten.mjs` prüft mit Stichproben, dass nichts davon in der öffentlichen Datei steckt. In `modelle/privat/` liegen noch umgewandelte Bäume, Gras und Lampen aus fremden Paketen; sie werden nicht mehr benützt.
 
-`NADEL` ist die Nummer der Nadelbaum-Art (2 ohne, 8 mit Paket); davor stehen alle Laubbäume. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
+`NADEL` ist die Nummer der ersten Nadelbaum-Art (8); davor stehen alle Laubbäume, danach Fichte, Föhre und Lärche. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
 
-Wiesen mit Graspaket: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im Bodenshader die Aufsicht als Zeichnung darüber, `halm` zeichnet die Halme in drei Ringen (ganz nah 12 Halme je Büschel, dann 5, dann 3). `WIESE` ist die Bildebene der Aufsicht, 0 heisst ohne Paket. Wo Gras wächst, entscheidet die Farbe des Luftbilds in `grasC`.
+Wiesen: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im Bodenshader die Aufsicht als Zeichnung darüber, `halm` zeichnet die Halme in drei Ringen (ganz nah 12 Halme je Büschel, dann 5, dann 3). `WIESE` ist die Bildebene der Aufsicht. Wo Gras wächst, entscheidet die Farbe des Luftbilds in `grasC`. Helle, schmale Striche (Parkfelder, Markierungen) sind ausgenommen: Dort ist auf beiden Seiten in 65 cm Abstand kein Grün.
 
 ## Strassenbreite
 
@@ -168,7 +169,7 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 
 **Fussgängerstreifen**: nur markierte, 60 000 Stück. Eigenes Netz knapp über dem Belag, quer über die gemessene Breite, Balken 50 cm.
 
-**Strassenlampen**: 78 000 Stück, in vielen Gemeinden nicht erfasst (Lugano, Teile von Zürich). Höhe selten bekannt, sonst nach Strassenart. Zwei Formen: gebogener Mast an Hauptstrassen, gerader sonst. Nachts beleuchten die zwölf nächsten die Umgebung wirklich (`laternen` im Shader und in `strassenzeug.js`).
+**Strassenlampen**: 78 000 Stück, in vielen Gemeinden nicht erfasst (Lugano, Teile von Zürich). Höhe selten bekannt, sonst nach Strassenart. Zwei eigene Formen (`zeugFormen`): gebogener Mast an Hauptstrassen, gerader sonst. Nachts beleuchten die zwölf nächsten die Umgebung wirklich (`laternen` im Shader und in `strassenzeug.js`).
 
 **Tempotafeln**: Standorte stehen kaum in den Daten. `strassen.mjs` rechnet sie aus: dort, wo zwei Strassen mit verschiedenem Limit zusammentreffen, je Fahrtrichtung eine. Zone 30, Begegnungszone, «50 generell» und dessen Ende haben eigene Bilder. Gezeichnet werden sie im Programm (`tafelBild`) nach den Vorlagen des ASTRA (astra.admin.ch/de/signale), nicht kopiert. Bekannt ist nicht, ob am Ort wirklich eine Tafel steht.
 
@@ -179,7 +180,7 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
 - `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`, aus `l.vt`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
-- Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, Paketautos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
+- Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, fremde Autos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
 - Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
 - Das eigene Fahrzeug zählt als Hindernis (ausser die fliegende Drohne). Wer angefahren wird, bleibt ein paar Sekunden stehen.
@@ -223,16 +224,24 @@ npm run bauen
 
 Schnelles E-Bike mit gelbem Schild: Der Motor (`motor` in `FW`, W je kg) hilft bis gegen 47 km/h, mit Sprint bis 56, und zieht vor allem am Berg. Kein eigenes Modell in `modelle/`: `ebikeBauen` übernimmt beim Laden Räder, Beine und Kleidung des Velos, ersetzt Lenker und Unterrohr, ergänzt Akku, Nabenmotor, Schutzbleche und Licht und richtet den Fahrer auf (`lage`). Wer das Velomodell ändert, prüft auch das E-Bike (Test in `tests/einheiten.mjs`). Es steht als letztes in `FAHRZEUGE` (Taste 6), damit die Nummern der anderen gleich bleiben. `tritt` heisst «wird getreten» (Velo und E-Bike), `motor` nur E-Bike.
 
-## Automodelle (nur lokale Variante)
+## Automodelle
 
-Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Sie sind Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `fahrzeug.js` tauscht Modell, Masse, Kamera und Fahrwerk aus, 0 ist das eingebaute. Im Spiel: Taste 3 nochmals drücken oder «Automodell» in den Einstellungen.
+Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `fahrzeug.js` tauscht Modell, Masse, Kamera und Fahrwerk aus, 0 ist das eingebaute. Im Spiel: Taste 3 nochmals drücken oder «Automodell» in den Einstellungen. Beim Wechsel zeigt eine Meldung 0–100 und Höchsttempo; `fahrwerte` in `physik.js` rechnet sie mit demselben Antrieb wie beim Fahren aus. Fahrer und Lenkrad zeichnet das Programm vom eingebauten Auto, verschoben um `info.sitz` (x, y, z, Massstab).
 
-- Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr` (p in W je kg, a, vmax, haft, cw). Neue Reihenfolge auch in `bau.mjs` eintragen.
+**Acht eigene** (`modelle/eigenautos.mjs`, in beiden Dateien): Kleinwagen, Kompakt, Kombi, Elektro, SUV, Coupé, Geländewagen, Bus. **Keine Marken, keine Formen echter Autos nachbauen**; Zeichen ist ein Berg, Kontrollschilder beginnen mit «SR».
+
+- Tabelle `AUTOS`: Masse, Linien und Umrisse (Leuchten, Grill, Fugen) und `fahr` (p in W je kg, a, vmax in m/s, haft, cw). Entwurfsraum: x von der vorderen Stossstange nach hinten, y zur Seite, z hoch.
+- `entwurf(c).glatt` ist die Hülle als Abstandsfunktion, `netz` macht Dreiecke daraus, `schneiden` trennt Scheiben, Leuchten und Öffnungen randscharf. Vertiefungen nie in die Hülle rechnen (gibt ausgefranste Kanten), sondern ausschneiden und mit eigenen Wänden versehen.
+- `zier` (Fugen, Griffe, Spiegel, Leuchtbänder, Schilder) wird getrennt von der Hülle ausgedünnt, sonst zerfallen die schmalen Teile. Räder werden nicht ausgedünnt. `fertig` bricht ab, wenn eine Zahl ungültig ist.
+- Innenteile müssen innerhalb der Hülle bleiben: mit `frei(x, y, h, abstand)` prüfen.
+- Danach `node modelle/parkautos.mjs`: Dieselben Formen fahren im Verkehr und stehen auf Parkplätzen (`menge` = Häufigkeit, `MOTOR` in `parkplatz.js`).
+
+**Zehn fremde** (`modelle/autos.mjs`, nur lokal): Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Sie stehen in der Liste nach den eigenen.
+
+- Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr`. Neue auch in `bau.mjs` eintragen.
 - Die sieben schlanken Modelle haben keinen Innenraum: Sitze kommen vom eingebauten Auto, Armaturenbrett und Dachhimmel sind selbst gebaut. Der RS6 leiht sich den Innenraum vom A7 (gleicher Radstand).
-- Fahrer und Lenkrad zeichnet das Programm vom eingebauten Auto, verschoben um `info.sitz` (x, y, z, Massstab).
-- Beim Wechsel zeigt eine Meldung 0–100 und Höchsttempo. `fahrwerte` in `physik.js` rechnet sie mit demselben Antrieb wie beim Fahren aus.
-- Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen gerundete Werksangaben 0–100.
-- Nicht übernommen: Renault Clio (Cinema 4D, besteht aus Bauanleitungen statt Flächen, bräuchte einen FBX-Export) und Tesla Model S (1500 Dreiecke mit Fototextur, CC BY; geeignet für späteren Verkehr).
+
+Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0–100): bei den eigenen passend zur Bauart gewählt, bei den fremden die gerundete Werksangabe.
 
 ## Offene Punkte
 

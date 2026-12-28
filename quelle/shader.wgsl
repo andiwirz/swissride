@@ -11,7 +11,7 @@ struct Ding { m: mat4x4f }
 @group(0) @binding(5) var<storage,read> haus: array<Haus>;
 @group(0) @binding(6) var<storage,read> orte: array<vec4f>;
 @group(0) @binding(7) var<storage,read> baeume: array<vec4f>;
-@group(0) @binding(8) var blattT: texture_2d_array<f32>; // Ebene 0: gezeichnete Blätter, 1–4 Laub, 5–8 Rinde, 9 Fernbilder (nur mit Baumpaket)
+@group(0) @binding(8) var blattT: texture_2d_array<f32>; // Blätter und Rinde, dann Fernbilder (FERN), Wiese (WIESE), Tafeln (TAFEL), Heckenlaub (HLAUB)
 @group(0) @binding(9) var<storage,read> dinge: array<Ding>;
 @group(0) @binding(10) var laub: sampler;
 @group(0) @binding(11) var wegT: texture_2d_array<f32>;
@@ -107,7 +107,7 @@ fn wiese(w: vec2f, dx: vec2f, dy: vec2f, e: f32) -> vec3f { // Zeichnung einer W
 }
 @fragment fn gelF(v: GV) -> @location(0) vec4f {
   let dx = dpdx(v.p.xy); let dy = dpdy(v.p.xy); let n = normalize(v.n); let d = length(v.p); let fu = min(length(dx),length(dy)); let g = wegKarte(v.p.xy, fu); var c = ohneBruecke(foto(v.p.xy, dx, dy), v.p.xy, fu, g.a > .5);
-  let k = korn(v.p.xy+F.kam.xy, d, abs(v.p.z)/d); let gruen = smoothstep(select(1.05,.95,WIESE > 0u),select(1.35,1.10,WIESE > 0u),c.g/max(max(c.r,c.b*1.15),.002)); if (WIESE > 0u) { c = mix(c*(1.+k*.55), wiesenton(c)*(1.+k*.35)*wiese(v.p.xy+F.kam.xy, dx, dy, d*F.par.w/max(abs(v.p.z)/d,.12)), gruen); } else { c *= 1.+k*mix(.55,1.,gruen); }
+  let k = korn(v.p.xy+F.kam.xy, d, abs(v.p.z)/d); let gruen = smoothstep(.95,1.10,c.g/max(max(c.r,c.b*1.15),.002)); c = mix(c*(1.+k*.55), wiesenton(c)*(1.+k*.35)*wiese(v.p.xy+F.kam.xy, dx, dy, d*F.par.w/max(abs(v.p.z)/d,.12)), gruen);
   let sh = schatten(v.p, n); let nn = normalize(mix(vec3f(0,0,1), n, .75)); let l = licht(nn, sh)*unterFahrzeug(v.p)+lampe(v.p, nn);
   let e = max(length(dx),length(dy)); let w = v.p.xy+F.kam.xy; if (g.r+g.a > .02) { let gr = belag(c, g, v.p.xy, w, e, n); var a = gr.c*l*.84; if (gr.w > 0.) { a = mix(a, wasser(gr, v.p, n, w, e, sh), gr.w); } return fertig(a, v.p); }
   return fertig(c*l*.84, v.p);
@@ -202,9 +202,9 @@ if (v.h == 2u) { let R = reflect(V, n); return fertig(vec3f(.20,.205,.21)*licht(
 
 /* ---------- Bäume ---------- */
 fn zuf(t: vec3f) -> vec3f { let q = floor(t.xy*8.); return vec3f(hz(q), hz(q*1.37+11.), hz(q*.73+47.)); }
-fn art(r: vec3f) -> u32 { if (r.x < F.wald.x) { return NADEL; } if (NADEL == 2u) { return select(1u, 0u, r.y < .55); } return min(u32(fract(r.y*5.37+r.z*3.71)*f32(NADEL)), NADEL-1u); }
-// NADEL (Nummer der Nadelbaum-Art, davor alle Laubbäume) setzt haupt.js: 2 ohne, 8 mit Baumpaket
-fn breite(a: u32, r: vec3f) -> f32 { if (a == NADEL) { return .8+.35*r.y; } return select(.9+.5*r.z, .86+.3*r.z, NADEL > 2u); }
+fn art(r: vec3f) -> u32 { let z = fract(r.y*5.37+r.z*3.71); if (r.x < F.wald.x) { return NADEL+select(select(2u,1u,z < .84),0u,z < .66); } return min(u32(z*f32(NADEL)), NADEL-1u); } // Nadelbäume: zwei Drittel Fichten, dazu Föhren und Lärchen
+// NADEL (Nummer des ersten Nadelbaums, davor alle Laubbäume) und ARTEN (Zahl aller Arten) setzt haupt.js
+fn breite(a: u32, r: vec3f) -> f32 { return select(.86+.3*r.z, .85+.4*r.y, a >= NADEL); }
 struct BV { @builtin(position) o: vec4f, @location(0) uv: vec2f, @location(1) c: vec3f, @location(2) d: vec4f, @location(3) @interpolate(flat) e: u32 }
 struct SV { @builtin(position) o: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) e: u32 }
 struct BO { p: vec3f, n: vec3f, uv: vec2f, c: vec3f, e: u32 }
@@ -213,9 +213,8 @@ fn baumLicht(b: BO) -> BV { // Licht, Schatten und Dunst pro Ecke: spart Arbeit 
   var o: BV; o.o = S.vp*vec4f(b.p,1.); o.uv = b.uv; o.e = b.e; o.c = b.c*l*1.08; o.d = dunst(b.p); return o;
 }
 fn ton(t: vec3f, r: vec3f, a: u32, rel: vec2f) -> vec3f {
-  var c = mix(vec3f(.8,.92,.7), vec3f(1.3,1.2,.78), r.z*r.z)*(.9+.3*r.y); if (a == NADEL) { c = mix(vec3f(.8,.9,.85),vec3f(1.1,1.12,1.),r.y); }
-  let paket = NADEL > 2u && a != NADEL; if (paket) { c = mix(vec3f(.84,.96,.80), vec3f(1.10,1.13,.84), r.z)*(.92+.22*r.y); } // fotografierte Blätter: heller Boden im Luftbild darf sie nicht braun färben
-  let f = foto(rel, vec2f(3.,0.), vec2f(0.,3.)); let g = max(f.g,.01); let l = clamp(g/.06, .55, 1.9); let ge = c*mix(vec3f(1.), vec3f(clamp(f.r/g*1.28,.6,select(1.5,1.06,paket)), 1., clamp(f.b/g*1.75,.6,select(1.4,1.1,paket)))*l, .5); return mix(vec3f(dot(ge,vec3f(.3,.59,.11))), ge, .84)*vec3f(.90,.80,.88);
+  let laubbaum = a < NADEL; var c = mix(vec3f(.8,.9,.85), vec3f(1.1,1.12,1.), r.y); if (laubbaum) { c = mix(vec3f(.84,.96,.80), vec3f(1.10,1.13,.84), r.z)*(.92+.22*r.y); } // heller Boden im Luftbild darf Laub nicht braun färben
+  let f = foto(rel, vec2f(3.,0.), vec2f(0.,3.)); let g = max(f.g,.01); let l = clamp(g/.06, .55, 1.9); let ge = c*mix(vec3f(1.), vec3f(clamp(f.r/g*1.28,.6,select(1.5,1.06,laubbaum)), 1., clamp(f.b/g*1.75,.6,select(1.4,1.1,laubbaum)))*l, .5); return mix(vec3f(dot(ge,vec3f(.3,.59,.11))), ge, .84)*vec3f(.90,.80,.88);
 }
 fn baumO(lp: vec3f, nn: vec4f, uv: vec2f, eb: u32, nr: u32, tonAn: bool) -> BO {
   let t = baeume[nr]; let r = zuf(t.xyz); let a = art(r); let w = r.z*6.283; let br = breite(a, r); let co = cos(w); let si = sin(w);
@@ -226,9 +225,9 @@ fn baumO(lp: vec3f, nn: vec4f, uv: vec2f, eb: u32, nr: u32, tonAn: bool) -> BO {
 @vertex fn baumSV(@location(0) lp: vec3f, @location(1) nn: vec4f, @location(2) uv: vec2f, @location(3) nr: u32, @location(4) e: vec4u) -> SV { let b = baumO(lp,nn,uv,e.x,nr,false); var o: SV; o.o = S.vp*vec4f(b.p,1.); o.uv = b.uv; o.e = b.e; return o; }
 fn karteO(i: u32, nr: u32, tonAn: bool) -> BO { // ferne Bäume und Schattenwurf: eine Fläche zur Kamera
   let t = baeume[nr]; let r = zuf(t.xyz); let a = art(r); let rel = t.xyz-F.kam.xyz; let k = array<vec2f,6>(vec2f(-1,0),vec2f(1,0),vec2f(1,1),vec2f(-1,0),vec2f(1,1),vec2f(-1,1))[i];
-  let paket = NADEL > 2u && a != NADEL; var b = select(.36,.58,paket)*breite(a, r); var u0 = .5; if (a == NADEL) { b = .27*breite(a, r); u0 = .75; } if (NADEL == 2u && a == 1u) { b *= .72; } let sp = select(1.,-1.,r.z > .5);
+  let b = select(.27,.58,a < NADEL)*breite(a, r); let sp = select(1.,-1.,r.z > .5);
   var bl = normalize(rel); if (S.blick.w > .5) { bl = S.blick.xyz; } let q = normalize(vec2f(bl.y,-bl.x)+1e-5); let hoch = normalize(vec3f(-bl.xy*bl.z*min(1.,abs(bl.z)*1.2), 1.)); let g = 1.+F.wald.z*smoothstep(.4,1.,length(rel)/F.wald.y);
-  var o: BO; o.p = rel+(vec3f(q*k.x*b*g,0.)+hoch*k.y*.99)*t.w; o.uv = vec2f(u0+.125+k.x*sp*.123, (1.-k.y*.99-.004)*.5); o.e = 0u; if (paket) { o.uv = vec2f((f32(a%4u)+.5+k.x*sp*.496)*.25, (f32(a/4u)+1.-k.y*.99-.004)*.5); o.e = 9u; } let e = vec3f(q*k.x,0.); o.n = normalize(e*.8-vec3f(bl.xy,0.)*.45+vec3f(0,0,.25+k.y*.75)); if (tonAn) { o.c = ton(t.xyz,r,a,rel.xy)*select(.62+.42*k.y, .92+.14*k.y, paket); } return o;
+  var o: BO; o.p = rel+(vec3f(q*k.x*b*g,0.)+hoch*k.y*.99)*t.w; o.uv = vec2f((f32(a%4u)+.5+k.x*sp*.496)*.25, (f32(a/4u)+1.-k.y*.99-.004)*.33203125); o.e = FERN; let e = vec3f(q*k.x,0.); o.n = normalize(e*.8-vec3f(bl.xy,0.)*.45+vec3f(0,0,.25+k.y*.75)); if (tonAn) { o.c = ton(t.xyz,r,a,rel.xy)*(.92+.14*k.y); } return o;
 }
 @vertex fn karteV(@builtin(vertex_index) i: u32, @location(3) nr: u32) -> BV { return baumLicht(karteO(i,nr,true)); }
 @vertex fn karteSV(@builtin(vertex_index) i: u32, @location(3) nr: u32) -> SV { let b = karteO(i,nr,false); var o: SV; o.o = S.vp*vec4f(b.p,1.); o.uv = b.uv; o.e = b.e; return o; }
@@ -245,35 +244,30 @@ fn heckenTon(a: u32, saat: f32, rel: vec2f) -> vec3f { // Art 0 Thuja und Eibe, 
 fn heckenLicht(p: vec3f, n: vec3f) -> vec3f { let sh = schatten(p, n*.3+F.sonne.xyz*2.); let durch = max(dot(normalize(p),F.sonne.xyz),0.); return mix(F.ambU.rgb,F.ambO.rgb,n.z*.5+.5)*1.25+F.sonnF.rgb*(max(dot(n,F.sonne.xyz)*.78+.22,0.)+pow(durch,3.)*.3)*sh+lampe(p,n)*1.2; }
 struct HK { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec4f, @location(2) @interpolate(flat) h: u32 }
 @vertex fn heckeV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> HK { var a: HK; a.p = p+orte[i].xyz; a.o = S.vp*vec4f(a.p,1.); a.n = n; a.h = h; return a; }
+fn heckenWand(q: vec2f, dx: vec2f, dy: vec2f, a: u32) -> f32 { let t = textureSampleGrad(blattT, glatt, q/2.4, HLAUB+1u, dx/2.4, dy/2.4).rgb; return array<f32,3>(t.r/.188, t.g/.253, t.b/.286)[min(a,2u)]; } // Helligkeit des Laubs, im Mittel 1
 @fragment fn heckeF(v: HK) -> @location(0) vec4f {
-  let w = v.p+F.kam.xyz; let d = length(v.p); let e = d*F.par.w; var n = normalize(v.n.xyz); let q = select(select(w.xz, w.yz, abs(n.x) > abs(n.y)), w.xy, n.z > .75); let fein = 1.-smoothstep(.03,.16,e); let grob = 1.-smoothstep(.15,.8,e);
-  let a = rausch(q*vec2f(11.,13.)); let b = rausch(q*27.+7.); let c = rausch(q*2.3+3.); n = normalize(n+vec3f(a-.5,b-.5,c-.5)*.9*fein);
-  var f = heckenTon(v.h&3u, f32((v.h>>8u)&255u)/255., v.p.xy)*mix(1., .45+.75*a+.45*b*a, fein)*mix(1., .8+.4*c, grob); let blatt = select(1.-smoothstep(F.ambO.w*.6, F.ambO.w*.95, d), 0., F.ambO.w <= 0.); f *= mix(.95, .42, blatt)*(.55+.45*smoothstep(0.,.45,v.n.w)); // unter den Büscheln liegt nur das dunkle Innere
+  let w = v.p+F.kam.xyz; let wx = dpdx(v.p); let wy = dpdy(v.p); let d = length(v.p); let e = d*F.par.w; var n = normalize(v.n.xyz); let a = v.h&3u;
+  let r = round(atan2(n.y,n.x)*1.2732395)*.7853982; let oben = n.z > .8; let U = select(vec3f(-sin(r),cos(r),0.), vec3f(1,0,0), oben); let V = select(normalize(vec3f(-n.xy*n.z,1.-n.z*n.z)+vec3f(0,0,1e-4)), vec3f(0,1,0), oben); // Zeichnung in einer von vier Richtungen auflegen: kaum verzerrt und ohne Schwimmen in Kurven
+  let q = vec2f(dot(w,U), select(-w.z, w.y, oben)); let dx = vec2f(dot(wx,U), select(-wx.z, wx.y, oben)); let dy = vec2f(dot(wy,U), select(-wy.z, wy.y, oben)); let fein = 1.-smoothstep(.01,.06,e); let l = heckenWand(q, dx, dy, a);
+  if (fein > 0.) { let s = .012; n = normalize(n-(U*(heckenWand(q+vec2f(s,0.),dx,dy,a)-l)-V*(heckenWand(q+vec2f(0.,s),dx,dy,a)-l))*.38*fein); }
+  let gross = rausch(q*1.7+3.); let ton = rausch(q*.45+f32((v.h>>8u)&255u)); let innen = mix(1., smoothstep(.12,.9,l), .55); // tief im Laub ist es dunkler
+  var f = heckenTon(a, f32((v.h>>8u)&255u)/255., v.p.xy)*mix(vec3f(.94,1.,.86), vec3f(1.10,1.02,1.), ton)*l*innen*(.84+.36*gross); let blatt = select(1.-smoothstep(F.ambO.w*.6, F.ambO.w*.95, d), 0., F.ambO.w <= 0.); f *= mix(1.08, .78, blatt)*(.42+.58*smoothstep(0.,.42,v.n.w));
   return fertig(f*heckenLicht(v.p, n), v.p);
 }
 @vertex fn laubV(@builtin(vertex_index) i: u32, @location(0) p: vec3f, @location(1) n: vec4f, @location(2) q: vec4u) -> BV { // q: Grösse (halbe Kante in 2 mm), Drehung, Art, Farbton
-  let e = array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1))[i]; let rel = p-F.kam.xyz; let d = length(rel); let z = f32(q.y)/255.; let z2 = fract(z*37.7); let z3 = fract(z*91.3);
-  let N = normalize(n.xyz+(vec3f(z,z2,z3)-.5)*.9); let U = normalize(cross(N, select(vec3f(0,0,1), vec3f(1,0,0), abs(N.z) > .8))); let W = cross(N, U); let w = z2*6.283; let ex = e.x*cos(w)-e.y*sin(w); let ey = e.x*sin(w)+e.y*cos(w); let g = f32(q.x)*.002*(1.-smoothstep(.75,1.,d/max(F.ambO.w,1.)));
-  var b: BO; let r = U*ex+W*ey; b.p = rel+r*g; b.p += vec3f(sin(F.kam.w*1.7+p.x*2.+z*6.),cos(F.kam.w*2.1+p.y*2.),0.)*.006*n.w; b.n = n.xyz+r*.45; b.e = 0u; let nadel = q.z == 0u; var u = vec2f(select(.25,0.,z3 < .5), 0.); if (nadel) { u = vec2f(0.,.25); } b.uv = u+.004+(e*.5+.5)*.242;
-  b.c = heckenTon(q.z, f32(q.w)/255., rel.xy)/select(vec3f(.074,.140,.026), vec3f(.020,.050,.018), nadel)*(.72+.6*z3)*(.55+.45*smoothstep(0.,.45,n.w)); return baumLicht(b);
+  let e = array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1))[i]; let rel = p-F.kam.xyz; let d = length(rel); let z = f32(q.y)/255.; let z2 = fract(z*37.7); let z3 = fract(z*91.3); let thuja = q.z == 0u;
+  let N = normalize(n.xyz+(vec3f(z,z2,z3)-.5)*select(1.05,.8,thuja)); let U = normalize(cross(N, select(vec3f(0,0,1), vec3f(1,0,0), abs(N.z) > .92))); let W = cross(N, U); let w = select(z2*6.283, (z2-.5)*1.1, thuja); let ex = e.x*cos(w)-e.y*sin(w); let ey = e.x*sin(w)+e.y*cos(w); let g = f32(q.x)*.002*(1.-smoothstep(.75,1.,d/max(F.ambO.w,1.)));
+  var b: BO; let r = U*ex+W*ey; b.p = rel+r*g; b.p += vec3f(sin(F.kam.w*1.7+p.x*2.+z*6.),cos(F.kam.w*2.1+p.y*2.),0.)*.006*n.w; b.n = n.xyz+r*.55+(vec3f(z3,z,z2)-.5)*.5; b.e = HLAUB; let feld = select(q.z, 3u, q.z == 1u && (q.w&1u) == 1u); b.uv = (vec2f(f32(feld&1u),f32(feld>>1u))+.5+e*.496)*.5; // Feld 3 ist Liguster, eine Spielart von 1
+  b.c = heckenTon(q.z, f32(q.w)/255., rel.xy)/array<vec3f,4>(vec3f(.171,.252,.050),vec3f(.244,.310,.074),vec3f(.291,.334,.096),vec3f(.227,.275,.069))[feld]*(.86+.5*z3)*(.45+.55*smoothstep(0.,.42,n.w)); return baumLicht(b);
 }
 
 /* ---------- Gras ---------- */
 struct RV { @builtin(position) o: vec4f, @location(0) c: vec3f }
-@vertex fn grasV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f) -> RV { // a: Ort, Wuchs; b: Farbe, Zufall
-  let vn = 9u; let hl = i/vn; let e = i%vn; let z = hz2(vec2f(b.w*977.+f32(hl)*31.7, b.w*131.+f32(hl)*7.3)); let z2 = hz2(z*417.+3.); let d = length(a.xyz);
-  let fo = array<vec2f,9>(vec2f(-1,0),vec2f(1,0),vec2f(-.72,.55),vec2f(-.72,.55),vec2f(1,0),vec2f(.72,.55),vec2f(-.72,.55),vec2f(.72,.55),vec2f(0,1))[e];
-  let wi = z.x*6.283; let q = vec2f(cos(wi),sin(wi)); let nei = (z2-.5)*1.3; let h = a.w*(.7+.6*z.y); let br = max(.0042, d*F.par.w*.75)*(1.+b.w*.4); let wind = sin(F.kam.w*1.9+(a.x+F.kam.x)*.35+(a.y+F.kam.y)*.22)*.16+.05*sin(F.kam.w*5.+b.w*40.);
-  var p = a.xyz+vec3f((z2.yx-.5)*F.gras.x*1.3, 0.); let k = fo.y; p += vec3f(q*fo.x*br, h*k*(1.-.18*k))+vec3f((nei+vec2f(wind,wind*.4))*k*k*h, 0.); p.z -= .012;
-  let fz = p.xy-F.fzg.xy; if (length(fz) < F.fzg2.x) { p.z -= h*k*.75*(1.-unterFahrzeug(vec3f(p.xy,F.fzg.z)))/max(F.fzg2.z,.01); }
-  let n = normalize(vec3f(nei*.8*k+q.yx*vec2f(1.,-1.)*.25,1.)); let sh = schatten(p, vec3f(0,0,1)); let g = pow(max(dot(normalize(p),F.sonne.xyz),0.),4.)*.5;
-  var o: RV; o.o = S.vp*vec4f(p,1.); o.c = b.rgb*mix(.62,1.42,k)*vec3f(1.03,1.,.86)*(.82+.36*z.y)*.84*(licht(n,sh)+F.sonnF.rgb*g*sh+lampe(p,vec3f(0.,0.,1.))); return o;
-}
-// Mit Graspaket: gebogene Halme nach echten Formen, nah fünf Dreiecke je Halm, weiter weg drei
+// Gebogene Halme nach den Formen aus modelle/gras.mjs, nah fünf Dreiecke je Halm, weiter weg drei. a: Ort, Wuchs; b: Farbe, Zufall
 fn halm(hl: u32, t: f32, seite: f32, a: vec4f, b0: vec4f) -> RV {
   let blume = b0.w > 1.5 && hl == 0u; let b = vec4f(b0.rgb, fract(b0.w));
   if (blume) { // ein Stängel mit Köpfchen, immer zur Kamera gedreht
-    let kopf = t > .6 || (WIESE > 0u && t > .45 && t < .55); let qb = normalize(vec2f(-a.y,a.x)+vec2f(1e-4,0.)); let ho = a.w*1.35; let hz0 = select(select(0.,.90,t > .2), select(.95,1.04,t > .99), kopf || t > .99); var pb = a.xyz+vec3f(qb*seite*max(select(.0014,.011,kopf), length(a.xyz)*F.par.w*.5), hz0*ho); pb.x += sin(F.kam.w*1.9+(a.x+F.kam.x)*.35)*.10*t*ho;
+    let kopf = t > .6 || (t > .45 && t < .55); let qb = normalize(vec2f(-a.y,a.x)+vec2f(1e-4,0.)); let ho = a.w*1.35; let hz0 = select(select(0.,.90,t > .2), select(.95,1.04,t > .99), kopf || t > .99); var pb = a.xyz+vec3f(qb*seite*max(select(.0014,.011,kopf), length(a.xyz)*F.par.w*.5), hz0*ho); pb.x += sin(F.kam.w*1.9+(a.x+F.kam.x)*.35)*.10*t*ho;
     if (length(pb.xy-F.fzg.xy) < F.fzg2.x) { pb.z -= ho*t*.75*(1.-unterFahrzeug(vec3f(pb.xy,F.fzg.z)))/max(F.fzg2.z,.01); }
     var r: RV; r.o = S.vp*vec4f(pb,1.); r.c = select(b.rgb*.9, select(vec3f(.72,.72,.66), vec3f(.78,.52,.03), b0.w > 3.5), t > .45)*.88*(licht(vec3f(0.,0.,1.), schatten(pb,vec3f(0,0,1)))+lampe(pb,vec3f(0.,0.,1.))); return r; }
   let z = hz2(vec2f(b.w*977.+f32(hl)*31.7, b.w*131.+f32(hl)*7.3)); let z2 = hz2(z*417.+3.); let nr = min(u32(fract(z.y*7.13+z2.x*3.1)*256.), 255u)*2u; let M = halmF[nr]; let T = halmF[nr+1u]; let d = length(a.xyz);

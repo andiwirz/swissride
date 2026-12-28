@@ -1,9 +1,9 @@
   /* ---------- Geparkte Autos ----------
      Die Flächen kommen aus den Kartenkacheln (landuse, class parking). Der Arbeiter sucht im Luftbild, wo Autos stehen (parkplatz in arbeiter.js), hier werden sie aufgestellt:
      Höhe und Neigung vom Gelände, nicht auf Fahrbahnen, unter Brücken oder in Häusern. Die Farbe stammt aus dem Bild, die Form ist gewürfelt.
-     parkdaten: sechs eigene Formen, parkdatenplus: vereinfachte Fassungen des Autopakets (nur lokal). */
+     parkdaten: die acht eigenen Autos vereinfacht, parkdatenplus: dasselbe von den fremden Autos (nur lokal). */
   const parkT = [], parkL = []; let parkNah = [], parkRunde = 0, parkNr = 0, parkB = null, parkF = null, parkU = null;
-  const MOTOR = { klein: 1.4, kompakt: 1.7, kombi: 1.9, suv: 1.9, limousine: 2.4, bus: 1.2 }; // Beschleunigung im Verkehr (m/s²); Paketautos nach ihrer Leistung
+  const MOTOR = { klein: 1.4, kompakt: 1.7, kombi: 1.9, suv: 1.9, limousine: 2.4, coupe: 2.7, pickup: 1.4, bus: 1.2 }; // Beschleunigung im Verkehr (m/s²); fremde Autos nach ihrer Leistung
   const parkModelle = async () => { const plus = !!$("parkdatenplus"); for (const id of ["parkdaten", "parkdatenplus"]) { if (!$(id)) continue; const D = JSON.parse($(id).textContent), g = await packeAus(D, D.daten); for (const [name, a] of Object.entries(D.arten)) parkT.push({ ...a, name, kraft: MOTOR[name] ?? .9+(autoD.find(x => x.id === name)?.fahr.p ?? 112)/125, gewicht: a.menge*(plus && id === "parkdaten" ? .5 : 1), gpu: g.gpu, ib: g.ib, st: [0, 1, 2].map(i => D.teile.find(t => t.teil === name+"/"+i)) }); } };
   parkModelle().catch(e => { parkT.length = 0; console.warn("Geparkte Autos", e.message); });
   const zufallP = (x, y, n) => { const w = Math.sin(Math.round(x*2)*12.9898+Math.round(y*2)*78.233+n*37.719)*43758.5453; return w-Math.floor(w); }; // gleicher Ort, gleiches Auto

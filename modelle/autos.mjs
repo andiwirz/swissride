@@ -1,4 +1,4 @@
-// Wandelt gekaufte Automodelle um nach modelle/privat/autos.json (nur lokal, die Lizenzen verbieten das Weitergeben)
+// Wandelt fremde Automodelle um nach modelle/privat/autos.json (nur lokal, die Lizenzen verbieten das Weitergeben)
 //   node modelle/autos.mjs <Ordner mit den entpackten Dateien> [Kürzel ...]        einmal vorher: cd modelle && npm install
 import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib"; import { fileURLToPath } from "node:url"; import { MeshoptSimplifier as S, MeshoptEncoder as E } from "meshoptimizer"; import { fbx, blend } from "./formate.mjs"; await S.ready; await E.ready; S.useExperimentalFeatures = true;
 const HIER = path.dirname(fileURLToPath(import.meta.url)), AUS = path.join(HIER, "privat"), [ordner, ...nur] = process.argv.slice(2), G = 9.81;
@@ -85,7 +85,7 @@ function wandle(c) { const t0 = Date.now(), { roh, R, f } = lese(c), T = { rumpf
   console.log(c.name.padEnd(13), "Dreiecke", vorher, "->", P.ni/3, "| Räder", R.VL.r.toFixed(3), R.HL.r.toFixed(3), "Radstand", L.toFixed(2), "Breite", aus.form.breite, "Höhe", top.toFixed(2), "| Sitz", info.sitz.join("/"), info.scheibe ? "Scheibe "+JSON.stringify(info.scheibe) : "", "|", (P.daten.length/1e6).toFixed(2), "MB,", Date.now()-t0, "ms", P.teile.map(t => t.teil+":"+(t.n+t.glas)/3).join(" ")); return aus; }
 
 const selbst = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url); // parkautos.mjs benützt nur die Werkzeuge
-export { MAT, neu, dreieck, glaette, gruppen, baum, umfeld, sichtbar, flach, zahl, packe, norm };
+export { VOR, kasten, MAT, mat, lin, neu, dreieck, glaette, gruppen, baum, umfeld, sichtbar, sparsam, flach, zahl, packe, norm, kreuz, innenraum };
 if (selbst) {
 if (!ordner) { console.log("Aufruf: node modelle/autos.mjs <Ordner> [Kürzel ...]"); process.exit(1); } fs.mkdirSync(AUS, { recursive: true });
 for (const c of AUTOS) { if (nur.length && !nur.includes(c.id)) continue; if (!finde(c)) { console.log(c.name, "fehlt im Ordner, übersprungen"); continue; } fs.writeFileSync(path.join(AUS, `auto_${c.id}.json`), JSON.stringify(wandle(c))); } // je Auto eine Datei, damit mehrere Läufe nebeneinander gehen
