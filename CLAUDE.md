@@ -1,6 +1,6 @@
 # Swissride
 
-Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Gelände, Häuser, Bäume, Strassen und Luftbild kommen live von swisstopo; Hecken, Ampeln, Lampen, Fussgängerstreifen und Tempolimiten stammen aus OpenStreetMap und stecken fertig in der Seite. Es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
+Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Gelände, Häuser, Bäume, Strassen und Luftbild kommen live von swisstopo; Hecken, Ampeln, Lampen, Fussgängerstreifen, Tempolimiten und Bahnübergänge stammen aus OpenStreetMap und stecken fertig in der Seite. Es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
 
 Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer Schreibweise, ss statt ß). Antworten an Andi auf Deutsch, per Du, kurz.
 
@@ -10,11 +10,11 @@ Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer 
 npm install              einmalig (nur playwright-core für die Tests)
 npm run bauen            setzt quelle/ + modelle/ zu dist/swissride.html zusammen
 npm test                 baut und prüft alles: einheiten, unfall, bedienung, dann Fahren und Bilder in echtem Chrome mit echten Daten (tests/bilder)
-npm run einheiten        ohne Browser, 2 s: gemerkte Werte, Wiederholen, beschädigte Daten, Verkehr auf künstlichem Strassennetz, Schutzregeln, Lizenz
+npm run einheiten        ohne Browser, 30 s: gemerkte Werte, Wiederholen, beschädigte Daten, Verkehr und Züge auf künstlichem Netz, Schutzregeln, Lizenz
 npm run bedienung        20 s im Browser: Tastatur, Suche, Handy, Ausfälle der Dienste. KANAL=msedge für Edge, --nur=Handy für einen Teil
 npm test -- --kurz       nur Start, Klang, Velo
 node tests/pruefe.mjs --nur=Verkehr,ZuFuss   einzelne Teile; --nur=Fahren und --nur=Welt sind zwei Hälften, die nebeneinander laufen können
-npm run unfall           3 s ohne Browser: Zusammenstösse, Verkehr nach Unfällen, drehende Räder, Pfosten, Schilder, Lampen, Bäume. Mit Namen dahinter nur ein Teil
+npm run unfall           3 s ohne Browser: Zusammenstösse, Züge, Verkehr nach Unfällen, drehende Räder, Pfosten, Schilder, Lampen, Bäume. Mit Namen dahinter nur ein Teil
 ZIEL=<Ordner> node bau.mjs   baut anderswohin. Andi öffnet dist/ auch mitten in der Arbeit: Zwischenstände so bauen. Die Tests lesen ZIEL auch
 FENSTER=-3000,-3000      öffnet die Testfenster ausserhalb des Bildschirms
 npm test -- --baeume     prüft die lokale Variante mit den fremden Autos
@@ -30,6 +30,8 @@ node modelle/hecken.mjs      holt alle Hecken der Schweiz neu aus OpenStreetMap 
 node --max-old-space-size=6000 modelle/strassen.mjs   dasselbe für Lampen, Streifen, Tempolimiten und Tafeln (elf Abfragen)
 node modelle/privat/haus.mjs   setzt die eigenen Häuser neu zusammen (nur lokal), nach jeder Änderung an hausfarben.json
 node modelle/ampeln.mjs      dasselbe für die Ampeln (eine Abfrage)
+node modelle/bahnuebergaenge.mjs   dasselbe für die Bahnübergänge (eine Abfrage)
+node modelle/zug.mjs         baut die zwei Züge neu
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
@@ -40,7 +42,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -59,9 +61,12 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren; gemeinsame Rechnung für alles, was wegfliegt (`stabTakt`, `stabStoss`), und Aufprallgeräusche (`aufprall`, `krachTon`) |
 | `quelle/schilder.js` | Tempotafeln, Strassenlampen und Ampeln umfahren: knicken, abreissen, kippen (`schildTakt`) |
 | `quelle/glocken.js` | Kirchenglocken: Türme suchen, Läuteplan (`gelaeut`), Schweizer Zeit |
-| `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen |
+| `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen, dazu an Bergstrassen am Hang |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
-| `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen, Bahnübergänge |
+| `quelle/stege.js` | Bäche unter Strassen und Wegen: Stege, Durchlässe, Öffnungen eingedolter Bäche; gedeckte Brücken öffnen |
+| `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen; `gleisLage` = Höhe der Schienen, auch für die Züge |
+| `quelle/zuege.js` | Züge: Weg auf den Gleisen, Tempo und Ankunftszeiten, Halte, Vortritt unter Zügen, Wagen aufstellen, Klang |
+| `quelle/bahnuebergang.js` | Bahnübergänge: Schranken, Blinklicht, Andreaskreuz, Haltelinie, Glocke; Schranken brechen ab |
 | `quelle/baumschnitt.js` | Bäume an Strassen: Abstand und freie Höhe je Baum (`schnittPlan`), verformt wird im Shader (`schnitt`); feste Stämme (`stammSchritt`) |
 | `quelle/hecken.js` | Hecken: auspacken (auch Hilfen `osmTeil`, `hkZahl`), neben die Strasse rücken, Körper und Blattbüschel, Kollision |
 | `quelle/strassenzeug.js` | Fussgängerstreifen, Strassenlampen, Tempotafeln, erlaubtes Tempo je Strassenlinie (`l.vt`) |
@@ -82,7 +87,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/autos.mjs` | fremde Autos (heruntergeladen): Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
 | `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
 | `modelle/figur.mjs`, `modelle/figurpack.mjs`, `modelle/charakter.mjs` | eigene Figur → `modelle/figur.json`; Packen für beide; fremder Charakter → `modelle/privat/figur.json` |
-| `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs` | packen OpenStreetMap-Daten nach `hecken.json`, `strassen.json` und `ampeln.json` in `modelle/` (im Repo, ODbL) |
+| `modelle/zug.mjs` | eigene Züge: Doppelstockzug und Schmalspurzug → `modelle/zug.json` |
+| `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
@@ -103,9 +109,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Strassenbreiten: `ch.swisstopo.swisstlm3d-strassen` (Kartenkachel, Breitenklasse steckt in der Zeichnung) und `ch.kantone.cadastralwebmap-farbe` (amtliche Vermessung), siehe «Strassenbreite».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Ampeln, Lampen, Streifen, Tempolimiten: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -159,6 +165,8 @@ Danach gleicht `angleichen` in `netz.js` die Breiten an: Zwei Linien derselben S
 
 An Autobahnen, Autostrassen und ihren Rampen (`mitPlanke`), auch auf Brücken, zwischen Gegenfahrbahnen eine gemeinsame. Die Daten kennen keine: `plankeBei` leitet sie vom gemessenen Fahrbahnrand ab (`PLANKE.rand`, wo es eng ist `eng`). Unterbrochen wird an Einmündungen und wo kein Platz ist, freie Enden laufen in den Boden. Sie halten das Fahrzeug auf (`sperre`, wie Geländer). Gemessen: 88 bis 96 % der Autobahnränder, in Städten mit vielen Rampen weniger (Bern 52 %).
 
+**An Bergstrassen** leitet `hangBei` sie aus dem Gelände ab (`HANG`): Fällt es neben einer Hauptstrasse auf 5 m über 2 m oder auf 10 m über 3 m ab, steht dort eine; ebenso dicht am See. Nicht in Dörfern (ausser ab Tempo 60), an schmalen Strassen und an Feldwegen. Geeicht an 57 km Leitplanken aus OpenStreetMap an 44 Orten: An Hauptstrassen stehen zwei Drittel der gebauten wirklich dort, vier Fünftel der echten am Hang werden gefunden. An breiten Nebenstrassen stimmt nur ein Drittel. Bekannt ist nichts davon, es bleibt eine Näherung. `hangLauf` schliesst kurze Lücken und lässt kurze Stücke weg.
+
 ## Leitpfosten
 
 **Nur an Hauptstrassen ausserorts und an Autobahnen** (Wunsch von Andi), nie an Nebenstrassen und Rampen. `hauptstrasse` im Arbeiter: 1 = `primary` und `secondary`, 2 = `motorway` und `trunk` (Pfosten nur am äusseren Rand). Masse nach dem Normal 241.402 des Kantons Thurgau: 1 m hoch, 50 cm neben der Fahrbahn, 50 m Abstand auf der Geraden. Der Abstand in Kurven (`PFOSTEN.abstand`) ist eine eigene Näherung, die Tabelle der VSS-Norm liegt nicht vor. In Fahrtrichtung rechts ein Rechteck, links zwei Punkte (SSV 6.30, 6.31). Selbst modelliert, darf veröffentlicht werden.
@@ -201,11 +209,40 @@ Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePl
 
 Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shader ersetzt das durch die Farben daneben; wo, steht im Alphakanal der Brückenebene der Strassenkarte.
 
+**Bäche unter Strassen und Wegen** (`stege.js`): Die Karte nennt bei Fusswegen fast nie eine Brücke (gemessen 53 von 410 Kreuzungen), bei Feldwegen nie, bei Strassen fast immer. Das Gelände entscheidet, was dort steht. `kreuzungen` sucht beim Laden alle Stellen je Kachel, `stegSuche` die Ufer:
+
+- Sinkt der Weg in den Graben, kommt ein Steg darüber (Holz ohne Belag, sonst Beton), mit Geländer, wo es daneben hinuntergeht.
+- Liegt er auf einem Damm, bekommt der Bach auf beiden Seiten eine Öffnung aus Beton (`portal`), dazwischen wird er nicht gezeichnet. Dasselbe, wo ein Bach im Boden verschwindet (`rohrEnden`; eingedolte Bäche fehlen in der Karte ganz).
+- Löcher in der Strassenkarte: `l.loch`, `lochStuecke`. Je Kreuzung sind `STEG.platz` Plätze reserviert, unbenutzte liegen bei `WEIT`. Nie auf null lassen, das zeichnet am Nullpunkt.
+
+**Gedeckte Brücken** sind bei swisstopo geschlossene Häuser. `dachSchritt` nimmt die Wände im Weg heraus, lässt das Dach stehen und baut Pfosten und Brüstung aus Holz. Es prüft alle paar Sekunden neu, weil die Häuser unabhängig von den Strassen kommen und gehen. Über eine Strassenbrücke muss ein Auto passen, sie ist darum nie schmaler als 2,9 m.
+
+**Bahnbrücken** sind bei swisstopo oft nur 3 m breit, das Schotterbett 4,4 m. `mittelStueck` legt eine breitere Platte darunter, und `gleisBau` nimmt neben der Platte die Höhe der Brücke, nie die des Bodens. Vorher hing dort eine Wand bis ins Tal.
+
 **Seilbahnen sind keine Brücken:** In derselben Ebene (`swisstlm3d.3d`) liefert swisstopo auch Sessellifte, Gondelbahnen, Materialseilbahnen und Skilifte, das Seil als 1 bis 2 m dicken Schlauch. `seilbahnen` im Arbeiter lässt sie weg; nur sie haben die Angabe `BufferRadius`. Gezeichnet werden sie nicht.
 
 ## Bahngleise
 
-Verlauf aus den Vektorkacheln (`rail`, `transit`), Schotter, Schwellen und Schienen sind erfunden. Bis 170 m als Körper (Stücke von 120 m), weiter weg nur ein Streifen in der Strassenkarte. An Bahnübergängen und beim Tram bündig mit der Strasse, Schmalspur mit 71 % Breite. Keine Fahrleitungen, keine Züge.
+Verlauf aus den Vektorkacheln (`rail`, `transit`), Schotter, Schwellen und Schienen sind erfunden. Bis 170 m als Körper (Stücke von 120 m), weiter weg nur ein Streifen in der Strassenkarte. An Bahnübergängen und beim Tram bündig mit der Strasse, Schmalspur mit 71 % Breite. Keine Fahrleitungen.
+
+## Züge
+
+Wunsch von Andi. Gleise und Bahnhöfe stimmen, Fahrplan, Zuglänge und Tempo sind erfunden. Zwei eigene Züge (`modelle/zug.mjs`): Doppelstockzug auf Normalspur, roter Triebzug auf Schmalspur und an Strecken über 5 % Steigung. **Kein Zeichen und keine Schrift einer echten Bahn**, angeschrieben ist «SR». Anzahl je Qualitätsstufe: `zuege` in `STUFE`, Schalter `o_zuege`.
+
+- Ein Zug `Z` hat einen Weg `P` mit einem Punkt alle 3 m, `Z.s` ist die Lage der Spitze darauf. `zugSchritt` (alle 160 ms) verlängert den Weg und legt in `zugPlan` für jeden Punkt voraus Tempo (`V`) und Zeit bis dorthin (`T`) fest. Nach `T` richten sich die Schranken. `zugTakt` fährt im festen Takt.
+- Auf Doppelspur links, am Bahnhof steht die Zugmitte beim Bahnhof, an der Endstation wird gewendet. Am Rand der geladenen Karte verschwindet der Zug.
+- Vortritt unter Zügen: `zugTreffen` vergleicht die Wege; wer später an der gemeinsamen Stelle ist, wartet davor (`Z.sperre`). Entgegenkommende haben je nur den halben freien Weg. Beides zusammen verhindert Zusammenstösse, darum nach jeder Änderung `npm run einheiten`.
+- Vor Hindernissen auf dem Gleis bremst der Zug und hornt. Reicht es nicht, schiebt er weg, was dort steht: Als Körper gibt er nie nach (`im: 0`).
+- Das Gelände hat bei Tunnelportalen und Dämmen Löcher. `zugHoehen` überbrückt sie; in steilem Gelände (Zermatt) bleiben vereinzelt Buckel.
+
+## Bahnübergänge
+
+Wo eine Strasse ein Gleis kreuzt, rechnet `bueSuche` aus den Vektorkacheln. Die Ausrüstung kommt aus OpenStreetMap (6858 Übergänge für Strassen und Wege, bei 3090 davon ist sie nicht erfasst). Fehlt sie, bekommen Strassen Halbschranken und Blinklicht, Feldwege und Nebengleise nur ein Andreaskreuz: **eine Annahme**, kein Wissen über den Ort.
+
+- Ablauf (`BUE`): 27 s vor dem Zug Blinklicht und Glocke, nach 4,5 s senken sich die Schranken, die auf der Ausfahrt später. Kommt gleich noch ein Zug, bleiben sie unten. Auf ein Fahrzeug senkt sich kein Baum (`schrankeVoll`).
+- Der Verkehr sieht den Übergang als Ampel (`l.ampeln` mit `e.bue`) und fährt nur darüber, wenn dahinter Platz ist. Wer `l.ampeln` auswertet, muss mit solchen Einträgen rechnen.
+- Gezeichnet werden die Teile mit den Lampen und Tafeln (Formen 5 bis 10 in `bueFormen`). Schranken brechen ab und fliegen wie ein Schild (`schrankeLos`), Kreuze und Antriebe lassen sich umfahren.
+- Am Rand zweier Kacheln und bei Wegen neben der Strasse steht derselbe Übergang doppelt in den Daten: `b.fuer` legt sie zusammen.
 
 ## Geparkte Autos
 
@@ -343,8 +380,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 
 - Werbetafeln, Schriften, Vordächer und Fensterteilung der gefärbten Häuser stimmen nicht mit dem Foto überein, nur die Farben.
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Trottoirs, Zäune, Züge und Fahrleitungen fehlen. Leute gibt es nur, wenn sie aus einem Auto steigen.
-- Leitplanken fehlen an Bergstrassen. Daten gibt es kaum: OpenStreetMap kennt in der ganzen Schweiz 1224 Stück (146 km), an den grossen Pässen fast keine; bei Bund und Kantonen fand sich nichts. Möglich wäre, sie aus dem Gelände abzuleiten (Hang fällt neben der Strasse steil ab).
+- Trottoirs, Zäune und Fahrleitungen fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nur, wenn sie aus einem Auto steigen.
 - An Ampeln stossen sehr selten zwei Autos zusammen (im künstlichen Test bei 1 von 24 Schaltlagen, schon vor den Körpern so).
 - Umgefahrenes und verschobene geparkte Autos stehen wieder am alten Ort, sobald ihr Feld neu geladen wird.
 - Unterführungen und Tunnel sind nicht ausgehoben.

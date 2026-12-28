@@ -74,7 +74,7 @@
   const TAKT = 1/120, LAGE = ["x", "y", "h", "kurs", "nick", "roll", "neig", "lenk", "rad", "tritt"], NL = LAGE.length+8, vorher = new Float64Array(NL), echt = new Float64Array(NL), gezeigt = new Float64Array(NL); let rest = 0, zeigt = false;
   const lageLesen = Z => { for (let i = 0; i < LAGE.length; i++) Z[i] = s[LAGE[i]]; for (let i = 0; i < 4; i++) { Z[LAGE.length+i] = s.hub[i]; Z[LAGE.length+4+i] = s.dreh4[i]; } };
   function zurueck() { if (!zeigt) return; zeigt = false; for (let i = 0; i < LAGE.length; i++) if (s[LAGE[i]] === gezeigt[i]) s[LAGE[i]] = echt[i]; for (let i = 0; i < 4; i++) { if (s.hub[i] === gezeigt[LAGE.length+i]) s.hub[i] = echt[LAGE.length+i]; if (s.dreh4[i] === gezeigt[LAGE.length+4+i]) s.dreh4[i] = echt[LAGE.length+4+i]; } }
-  function schritt(dt) { zurueck(); rest += dt; while (rest > TAKT-1e-9) { lageLesen(vorher); takt(TAKT); kkTakt(TAKT); pfostenTakt(TAKT); schildTakt(TAKT); fussTakt(TAKT); rest = Math.max(0, rest-TAKT); } }
+  function schritt(dt) { zurueck(); rest += dt; while (rest > TAKT-1e-9) { lageLesen(vorher); takt(TAKT); kkTakt(TAKT); pfostenTakt(TAKT); schildTakt(TAKT); bueTakt(); fussTakt(TAKT); rest = Math.max(0, rest-TAKT); } }
   function zwischenbild() { if (zeigt || !s.bereit) return; lageLesen(echt); if (Math.abs(echt[0]-vorher[0])+Math.abs(echt[1]-vorher[1]) > 4 || Math.abs(echt[2]-vorher[2]) > 2) return; const a = klemm(rest/TAKT, 0, 1); for (let i = 0; i < NL; i++) gezeigt[i] = vorher[i]+(echt[i]-vorher[i])*a; for (let i = 0; i < LAGE.length; i++) s[LAGE[i]] = gezeigt[i]; for (let i = 0; i < 4; i++) { s.hub[i] = gezeigt[LAGE.length+i]; s.dreh4[i] = gezeigt[LAGE.length+4+i]; } zeigt = true; }
 
   /* ---------- Fahrphysik: ein Takt ---------- */
