@@ -55,7 +55,7 @@ async function start() {
   function holeFoto(l, f) { const { x, y } = f, z = 20-l; f.st = 1; flug.foto++; auftrag({ art: "bild", url: `${WMTS}ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg` }).then(e => { flug.foto--; hochladen.push([l, f, x, y, e.m]); }, e => { flug.foto--; if (f.x !== x || f.y !== y) return; if (!nochmal(f, e, () => { if (f.x === x && f.y === y) f.st = 0; })) { f.st = 3; bildFehler++; } }); }
 
   /* ---------- Gelände: Viererbaum aus Quantized-Mesh-Kacheln ---------- */
-  const kacheln = new Map(), WURZEL = 9; let vorlage = null, aktiv = [], gelStand = 0, gelOffen = 9;
+  const kacheln = new Map(), WURZEL = 9; let vorlage = null, aktiv = [], gelStand = 0, gelOffen = 9, gelDran = 0;
   const enuVon = (la, lo) => { const sl = Math.sin(lo), cl = Math.cos(lo), sp = Math.sin(la), cp = Math.cos(la); return [-sl, cl, 0, -sp*cl, -sp*sl, cp, cp*cl, cp*sl, sp]; };
   function kachel(z, x, y, vater) { const k = z+"/"+x+"/"+y; let t = kacheln.get(k); if (t) return t; const d = 180/2**z, [bx, by] = [rad(d)*ort.kx, rad(d)*ort.ky], [x0, y0] = zuXY(-90+y*d, -180+x*d); t = { k, z, x, y, vater, x0, y0, bx, by, err: 77067.34/2**z, st: 0, mal: 0, kinder: null, h0: vater && vater.h0 !== undefined ? vater.h0 : 200, h1: vater && vater.h1 !== undefined ? vater.h1 : 3000, seh: 0 }; kacheln.set(k, t); return t; }
   function ladeGel(t) {
@@ -68,16 +68,16 @@ async function start() {
   function gelFertig(t, e) { if (t.vb) { t.vb.destroy(); t.ib.destroy(); } t.vb = puffer(e.vb, VB); t.ib = puffer(e.ib, IB); t.n = e.n; t.fmt = e.ib.BYTES_PER_ELEMENT === 2 ? "uint16" : "uint32"; Object.assign(t, { h0: e.hmin, h1: e.hmax, u: e.u, v: e.v, h: e.h, idx: e.idx, nor: e.nor, start: e.start, liste: e.liste, st: 2 }); gelStand++; }
   const imBild = (x0, y0, z0, x1, y1, z1) => { for (const e of ebenen) { const x = e[0] > 0 ? x1 : x0, y = e[1] > 0 ? y1 : y0, z = e[2] > 0 ? z1 : z0; if (e[0]*(x-kam[0])+e[1]*(y-kam[1])+e[2]*(z-kam[2]) < 0) return false; } return true; };
   function gelaendeSchritt(jetzt) {
-    if (!vorlage) return; aktiv = []; const wunsch = [], K = H/(2*Math.tan(FOV/2)), [la, lo] = zuGrad(kam[0], kam[1]), d = 180/2**WURZEL, X = Math.floor((lo+180)/d), Y = Math.floor((la+90)/d);
+    if (!vorlage) return; aktiv = []; gelDran = jetzt; const wunsch = [], K = H/(2*Math.tan(FOV/2)), [la, lo] = zuGrad(kam[0], kam[1]), d = 180/2**WURZEL, X = Math.floor((lo+180)/d), Y = Math.floor((la+90)/d);
     const vx = Math.sin(s.kurs)*s.v, vy = Math.cos(s.kurs)*s.v, spur = [0, 1.5, 3].map(q => [s.x+vx*q, s.y+vy*q]), beiMir = t => s.bereit && spur.some(([x, y]) => Math.hypot(Math.max(t.x0-x, 0, x-t.x0-t.bx), Math.max(t.y0-y, 0, y-t.y0-t.by)) < 45); // hier fährt man gleich durch: immer feinste Stufe
     const geh = t => { t.seh = jetzt; const dx = Math.max(t.x0-kam[0], 0, kam[0]-t.x0-t.bx), dy = Math.max(t.y0-kam[1], 0, kam[1]-t.y0-t.by), dz = Math.max(t.h0-kam[2], 0, kam[2]-t.h1), a = Math.max(1, Math.hypot(dx, dy, dz)), da = imBild(t.x0, t.y0, t.h0-t.err, t.x0+t.bx, t.y0+t.by, t.h1+t.err), g = t.err*K/a*(da || a < 60 ? 1 : .3);
       if (t.st !== 2) { if (t.st === 0) wunsch.push([g*(da ? 1 : .5)+1e4, t]); return; }
       const muss = beiMir(t); if ((g > Lq.globus || muss) && t.z < 18) { if (!t.kinder) t.kinder = [0, 1, 2, 3].map(i => kachel(t.z+1, t.x*2+(i & 1), t.y*2+(i >> 1), t)); let alle = true; for (const k of t.kinder) { k.seh = jetzt; if (k.st !== 2) { alle = false; if (k.st === 0) wunsch.push([muss && beiMir(k) ? 1e4+t.z : g*(da ? 1 : .3), k]); } } if (alle) { t.kinder.forEach(geh); return; } }
-      t.da = da; t.fern = a; aktiv.push(t); };
+      t.da = da; t.fern = a; t.dran = jetzt; aktiv.push(t); };
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) geh(kachel(WURZEL, X+i, Y+j, null));
     // rund ums Fahrzeug immer die feinste Stufe
     const s2 = 180/2**18, [vla, vlo] = zuGrad(s.x, s.y); let v = null; for (let z = WURZEL; z <= 18; z++) { const q = 180/2**z, k = kachel(z, Math.floor((vlo+180)/q), Math.floor((vla+90)/q), v); k.seh = jetzt; if (v && !v.kinder) v.kinder = [0, 1, 2, 3].map(i => kachel(v.z+1, v.x*2+(i & 1), v.y*2+(i >> 1), v)); if (k.st === 0) wunsch.push([2e4, k]); if (k.st !== 2) break; v = k; }
-    gelOffen = wunsch.length+flug.gel+[...sbListe].filter(t => t.st !== 2).length+sbZahl; wunsch.sort((a, b) => b[0]-a[0]); for (const [, t] of wunsch) { if (flug.gel >= 12) break; if (t.st === 0) ladeGel(t); }
+    gelOffen = wunsch.length+flug.gel; if (sbListe.size || sbZahl) for (const t of kacheln.values()) if (t.st !== 2 && (t.laeuft || sbListe.has(t)) && Math.hypot(t.x0+t.bx/2-s.x, t.y0+t.by/2-s.y) < 150) gelOffen++; /* nur auf die nahen Strassenbetten wartet der Start, die übrigen kommen beim Fahren */ wunsch.sort((a, b) => b[0]-a[0]); for (const [, t] of wunsch) { if (flug.gel >= 12) break; if (t.st === 0) ladeGel(t); }
   }
   function gelAufraeumen(jetzt) { const weg = t => { if (t.kinder) { t.kinder.forEach(weg); t.kinder = null; } if (t.vb) { t.vb.destroy(); t.ib.destroy(); } t.weg = true; kacheln.delete(t.k); }; for (const t of [...kacheln.values()]) if (!t.weg && t.kinder && t.kinder.every(k => jetzt-k.seh > 15000 && k.st !== 1)) { t.kinder.forEach(weg); t.kinder = null; } }
   let bodT = null; const tuOffenZ = new Map(); // Vorfelder der Tunnel, siehe tunnel.js
