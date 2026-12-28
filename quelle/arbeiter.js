@@ -91,15 +91,16 @@ const FELDER = ["EGID", "GELAENDEPUNKT", "DACH_MIN", "DACH_MAX", "GESAMTHOEHE", 
 async function b3dm(a) { // Häuser und Bauwerke
   const l = []; for (const [t, r] of zerlege(await (await hole(a.url)).arrayBuffer())) if (t === "b3dm") { const [e] = await b3dmTeil(a, r); if (!e.leer) l.push(e); } return [{ liste: l, leer: !l.length }, l.flatMap(e => [e.vb, e.cpu.buffer, e.zs.buffer, e.zl.buffer])]; // übergeben statt kopieren
 }
+const seilbahnen = R => { const S = new Set(); if (R) for (let i = 0; i < R.length; i++) if (R[i] > 0) S.add(i); return S.size ? S : null; }; // In der Ebene der Brücken stecken auch Sessellifte, Seilbahnen und Skilifte, das Seil als Schlauch von 1 bis 2 m Dicke. Nur sie haben einen BufferRadius
 async function b3dmTeil(a, r) { // einzelne Dreiecke mit Flächennormale und Gebäudenummer
   const k = kopf(r, 28), { teile, rtc } = await glbLesen(r, k.o), n = k.ft.BATCH_LENGTH || 0; let c = k.ft.RTC_CENTER || rtc; if (c && !Array.isArray(c)) c = [...new Float32Array(r.slice(k.fb+c.byteOffset, k.fb+c.byteOffset+12))];
   let nt = 0, mitte = c; for (const t of teile) nt += t.idx.length/3;
   if (!mitte) { const t = teile.find(t => t.pos.length); if (!t) return [{ leer: true }, []]; const M = t.M, [x, y, z] = t.pos; mitte = [M[0]*x+M[4]*y+M[8]*z+M[12], -(M[2]*x+M[6]*y+M[10]*z+M[14]), M[1]*x+M[5]*y+M[9]*z+M[13]]; }
-  const w = flach(mitte, a.ort), P = new Float64Array(nt*9), B = new Uint32Array(nt); let o = 0;
+  const w = flach(mitte, a.ort), P = new Float64Array(nt*9), B = new Uint32Array(nt), seil = a.kanten ? seilbahnen(spalte(r, k, "BufferRadius", n)) : null; let o = 0;
   for (const t of teile) { const M = t.M, v = new Float64Array(t.pos.length); for (let i = 0; i < v.length; i += 3) { const x = t.pos[i], y = t.pos[i+1], z = t.pos[i+2], X = M[0]*x+M[4]*y+M[8]*z+M[12], Y = M[1]*x+M[5]*y+M[9]*z+M[13], Z = M[2]*x+M[6]*y+M[10]*z+M[14]; w.um(X-(c ? 0 : mitte[0]), -Z-(c ? 0 : mitte[1]), Y-(c ? 0 : mitte[2]), v, i); }
-    for (let i = 0; i+2 < t.idx.length; i += 3) { for (let q = 0; q < 3; q++) { const s = t.idx[i+q]*3; P[o*9+q*3] = v[s]; P[o*9+q*3+1] = v[s+1]; P[o*9+q*3+2] = v[s+2]; } B[o++] = t.bid ? Math.round(t.bid[t.idx[i]]) : 0; } }
+    for (let i = 0; i+2 < t.idx.length; i += 3) { if (seil && t.bid && seil.has(Math.round(t.bid[t.idx[i]]))) continue; for (let q = 0; q < 3; q++) { const s = t.idx[i+q]*3; P[o*9+q*3] = v[s]; P[o*9+q*3+1] = v[s+1]; P[o*9+q*3+2] = v[s+2]; } B[o++] = t.bid ? Math.round(t.bid[t.idx[i]]) : 0; } }
   const tab = {}; if (a.tab) for (const f of FELDER) { const s = spalte(r, k, f, n); if (s) tab[f] = Array.from(s); }
-  return koerper(P, B, nt, w, a, n, tab);
+  return koerper(P, B, o, w, a, n, tab);
 }
 function koerper(P, B, nt, w, a, n, tab) { // Dreiecke für die Grafikkarte, Raster für Kollision und Fahrbahn
   const vb = new ArrayBuffer(nt*3*24), F = new Float32Array(vb), S = new Int16Array(vb), U = new Uint32Array(vb), cpu = new Float32Array(nt*9), box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let m = 0;
@@ -173,7 +174,7 @@ function mvt(b) {
   const L = {};
   lies(u.length, (n, r) => { if (n !== 3) return; p = r[0]; const l = { k: [], w: [], f: [], e: 4096, n: "" };
     lies(r[1], (n, r) => { if (n === 1) l.n = text(r); else if (n === 3) l.k.push(text(r)); else if (n === 5) l.e = r; else if (n === 2) l.f.push(r); else if (n === 4) { p = r[0]; let o; lies(r[1], (_, r) => o = Array.isArray(r) ? text(r) : r); l.w.push(o); } });
-    if (!/^(transportation|waterway|water|building|landuse)$/.test(l.n)) return;
+    if (!/^(transportation|waterway|water|building|landuse|poi)$/.test(l.n)) return;
     L[l.n] = l.f.map(r => { p = r[0]; const f = { a: {}, t: 0, g: [], e: l.e }; let tg, ge; lies(r[1], (n, r) => { if (n === 2) tg = r; else if (n === 3) f.t = r; else if (n === 4) ge = r; }); if (tg) { p = tg[0]; while (p < tg[1]) { const k = v(), w = v(); f.a[l.k[k]] = l.w[w]; } } if (!ge) return f; p = ge[0]; let x = 0, y = 0, c; while (p < ge[1]) { const h = v(), id = h & 7; for (let i = Math.floor(h/8); i > 0; i--) { if (id === 7) break; const a = v(), b = v(); x += (a >>> 1) ^ -(a & 1); y += (b >>> 1) ^ -(b & 1); if (id === 1) f.g.push(c = []); c.push(x, y); } } return f; }); });
   return L;
 }
@@ -193,8 +194,11 @@ async function karte({ url, z, x, y, ort }) {
   for (const f of L.water || []) if (f.t === 3) flaechen.push({ art: f.a.class, r: f.g.map(g => Float32Array.from(um(g, f.e))) });
   // Parkplätze: jede Aussenfläche für sich, Löcher (andere Drehrichtung) gehören dazu
   const parkplaetze = [], inhalt = g => { let a = 0; for (let i = 0, j = g.length-2; i < g.length; j = i, i += 2) a += g[j]*g[i+1]-g[i]*g[j+1]; return a/2; }; for (const f of L.landuse || []) if (f.t === 3 && f.a.class === "parking") { let da = null; for (const g of f.g) { const r = Float32Array.from(um(g, f.e)), a = inhalt(r); if (a < 0) { da = a < -60 ? [r] : null; if (da) parkplaetze.push(da); } else if (da) da.push(r); } }
+  // Kirchen: [x, y, was (0 Gebäude, 1 Kirchturm, 2 Gebetsort), Höhe, Fläche, Name]
+  const kirchen = []; for (const f of L.building || []) if (f.t === 3 && f.a.class === "place_of_worship" && f.g[0]) { const g = um(f.g[0], f.e); let sx = 0, sy = 0; for (let i = 0; i < g.length; i += 2) { sx += g[i]; sy += g[i+1]; } kirchen.push([sx*2/g.length, sy*2/g.length, 0, +f.a.render_height || 0, Math.abs(inhalt(g)), ""]); }
+  for (const f of L.poi || []) { const was = f.a.subclass === "church_tower" ? 1 : f.a.class === "place_of_worship" ? 2 : 0; if (was && f.g[0]) { const [px, py] = um(f.g[0], f.e); kirchen.push([px, py, was, 0, 0, String(f.a.name || "")]); } }
   const [kx0, ky0, kx1, ky1] = um([0, 1, 1, 0], 1);
-  return [{ linien, tram, baeche, flaechen, parkplaetze, kachel: [kx0, ky0, kx1, ky1] }, []];
+  return [{ linien, tram, baeche, flaechen, parkplaetze, kirchen, kachel: [kx0, ky0, kx1, ky1] }, []];
 }
 /* ---- Strassenbreite ----
    Die Vektorkacheln kennen nur die Mittellinie. Die Breite kommt aus drei Quellen:
@@ -294,5 +298,5 @@ async function parkplatz({ r, ort, kachel }) {
   if (!wirr && autos.length < soll*.7 && rand.voll < .30) for (const [l, px, py, ex, ey] of kanten) { let ix = -ey, iy = ex; if (lage(px+ex*l/2+ix*3, py+ey*l/2+iy*3) < 2) { ix = -ix; iy = -iy; } for (let d = 2; d < l-1.5; d += 2.5) { if (autos.length+neu.length >= soll) break; const x = px+ex*d+ix*2.7, y = py+ey*d+iy*2.7, k = Math.atan2(ix, iy)+(ein() < .7 ? Math.PI : 0), a = { x, y, kurs: k, f: null, g: 0, neu: 1 }; if (ein() > .5 || !rand.frei(x, y, k) || [...neu, ...autos].some(b => { const [l, q] = neben(b, a); return l < 5 && q < 2.3 || Math.hypot(b.x-x, b.y-y) < 4.6 && neben(b, a)[2] > .3; })) continue; neu.push(a); } }
   return [{ autos: [...autos, ...neu].filter(a => a.x >= kachel[0] && a.x < kachel[2] && a.y >= kachel[1] && a.y < kachel[3]) }, []];
 }
-const ARBEIT = { karte, breite, parkplatz, bild, gelaende, viertel: async a => viertel(a), b3dm, i3dm, platte: async a => platte(a) };
+const ARBEIT = { karte, breite, parkplatz, bild, gelaende, viertel: async a => viertel(a), b3dm, i3dm, platte: async a => platte(a), eigenhaus: async a => koerper(a.P, a.B, a.B.length, a.w, {}, 0, {}) };
 onmessage = async ({ data: a }) => { try { const [e, t] = await ARBEIT[a.art](a); postMessage({ nr: a.nr, e }, t); } catch (f) { postMessage({ nr: a.nr, fehler: String(f && f.message || f), status: f && f.status || 0 }); } };

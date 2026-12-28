@@ -9,18 +9,26 @@ Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer 
 ```
 npm install              einmalig (nur playwright-core für die Tests)
 npm run bauen            setzt quelle/ + modelle/ zu dist/swissride.html zusammen
-npm test                 baut und prüft alles: einheiten, bedienung, dann Fahren und Bilder in echtem Chrome mit echten Daten (tests/bilder)
+npm test                 baut und prüft alles: einheiten, unfall, bedienung, dann Fahren und Bilder in echtem Chrome mit echten Daten (tests/bilder)
 npm run einheiten        ohne Browser, 2 s: gemerkte Werte, Wiederholen, beschädigte Daten, Verkehr auf künstlichem Strassennetz, Schutzregeln, Lizenz
 npm run bedienung        20 s im Browser: Tastatur, Suche, Handy, Ausfälle der Dienste. KANAL=msedge für Edge, --nur=Handy für einen Teil
 npm test -- --kurz       nur Start, Klang, Velo
+node tests/pruefe.mjs --nur=Verkehr,ZuFuss   einzelne Teile; --nur=Fahren und --nur=Welt sind zwei Hälften, die nebeneinander laufen können
+npm run unfall           3 s ohne Browser: Zusammenstösse, Verkehr nach Unfällen, drehende Räder, Pfosten, Schilder, Lampen, Bäume. Mit Namen dahinter nur ein Teil
+ZIEL=<Ordner> node bau.mjs   baut anderswohin. Andi öffnet dist/ auch mitten in der Arbeit: Zwischenstände so bauen. Die Tests lesen ZIEL auch
+FENSTER=-3000,-3000      öffnet die Testfenster ausserhalb des Bildschirms
 npm test -- --baeume     prüft die lokale Variante mit den fremden Autos
-npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, Kurven, Berg), mit -- --pruefen gegen Sollwerte
+npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, Kurven, Berg), mit -- --pruefen gegen Sollwerte; Manöver (Drift, Sprünge, Beläge, Bildraten) in tests/manoever.mjs
 node modelle/eigenautos.mjs   baut die acht eigenen Autos neu (16 s). Mit Kürzel und --bild=<Ordner> nur Vorschaubilder einzelner Autos
 node modelle/baeume.mjs       lässt die Bäume neu wachsen (Blätter: blaetter.mjs)
 node modelle/gras.mjs         zeichnet die Wiese neu
 node modelle/autos.mjs <Ordner> [Kürzel ...]   wandelt die fremden Automodelle um (nur lokal), vorher einmal cd modelle && npm install
+node modelle/autos.mjs --tueren   schreibt nur die Türumrisse (Tabelle TUEREN) in die umgewandelten fremden Autos
+node modelle/figur.mjs       baut die eigene Figur aus der MakeHuman-Vorlage (CC0) und ihre Bewegungen
+node modelle/charakter.mjs   wandelt den heruntergeladenen Charakter um (nur lokal)
 node modelle/hecken.mjs      holt alle Hecken der Schweiz neu aus OpenStreetMap (eine Abfrage, 1 bis 2 Minuten)
 node --max-old-space-size=6000 modelle/strassen.mjs   dasselbe für Lampen, Streifen, Tempolimiten und Tafeln (elf Abfragen)
+node modelle/privat/haus.mjs   setzt die eigenen Häuser neu zusammen (nur lokal), nach jeder Änderung an hausfarben.json
 node modelle/ampeln.mjs      dasselbe für die Ampeln (eine Abfrage)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
@@ -32,18 +40,29 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*AMPELN*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
 | `quelle/natur.js` | Baummodelle, Hausstile (`hausstil`), Fahrzeugliste `FAHRZEUGE` (Masse, Kamera, Höchsttempo) |
-| `quelle/physik.js` | Untergrund, Fahrwerk `FW`, Getriebe, Haftung, Federung (`schritt`) |
+| `quelle/fahrdaten.js` | Zahlen zur Fahrphysik: Beläge `BODEN`, Fahrwerke `FW`, Fahrprofile `PROFILE`, Fahrhilfen |
+| `quelle/physik.js` | Fahrphysik im festen Takt: Untergrund, Reifen, Getriebe, Lenkung, Federung (`takt`), Zwischenbild |
+| `quelle/koerper.js` | Alle anderen Fahrzeuge als Körper: Stoss, Reibung, Schlafen, Räder drehen (`kkTakt`) |
+| `quelle/spuren.js` | Fahrspuren in Gras und Erde (`spurSchritt`), Brocken, Grasbüschel, Steine und Staub hinter den Rädern (`brockenSchritt`) |
+| `quelle/figur.js` | Figuren: Skelett, Bewegungen, Haltung aus Zielen für Hände und Füsse, Matrizen |
+| `quelle/zufuss.js` | Zu Fuss gehen, ein- und aussteigen, Autos übernehmen, andere Leute |
+| `quelle/tasten.js` | Tastenbelegung (`TATEN`) und ihre Liste in den Einstellungen |
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine, Arme am Lenkrad |
 | `quelle/ebike.js` | E-Bike: beim Laden aus dem Velo abgeleitet |
+| `quelle/eigenhaus.js` | Einzelne Häuser genau nachgebaut oder in ihren echten Farben, siehe «Eigene Häuser» |
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
-| `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren |
+| `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren; gemeinsame Rechnung für alles, was wegfliegt (`stabTakt`, `stabStoss`), und Aufprallgeräusche (`aufprall`, `krachTon`) |
+| `quelle/schilder.js` | Tempotafeln, Strassenlampen und Ampeln umfahren: knicken, abreissen, kippen (`schildTakt`) |
+| `quelle/glocken.js` | Kirchenglocken: Türme suchen, Läuteplan (`gelaeut`), Schweizer Zeit |
+| `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
 | `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen, Bahnübergänge |
+| `quelle/baumschnitt.js` | Bäume an Strassen: Abstand und freie Höhe je Baum (`schnittPlan`), verformt wird im Shader (`schnitt`); feste Stämme (`stammSchritt`) |
 | `quelle/hecken.js` | Hecken: auspacken (auch Hilfen `osmTeil`, `hkZahl`), neben die Strasse rücken, Körper und Blattbüschel, Kollision |
 | `quelle/strassenzeug.js` | Fussgängerstreifen, Strassenlampen, Tempotafeln, erlaubtes Tempo je Strassenlinie (`l.vt`) |
 | `quelle/ampeln.js` | Ampeln: Schaltung (`ampelBild`), Haltelinie, Standort, Formen, was ein Auto vor sich hat (`ampelnVoraus`) |
@@ -62,6 +81,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/gras.mjs` | eigene Wiese: 256 Halmformen und eine kachelbare Aufsicht → `modelle/gras.json` |
 | `modelle/autos.mjs` | fremde Autos (heruntergeladen): Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
 | `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
+| `modelle/figur.mjs`, `modelle/figurpack.mjs`, `modelle/charakter.mjs` | eigene Figur → `modelle/figur.json`; Packen für beide; fremder Charakter → `modelle/privat/figur.json` |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs` | packen OpenStreetMap-Daten nach `hecken.json`, `strassen.json` und `ampeln.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
@@ -70,7 +90,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 ## Koordinaten
 
-- Lokal in Metern: x Ost, y Nord, z Höhe (ellipsoidisch, nicht ü. M.), um den Ursprung `ort`. Umrechnen mit `zuXY(lat, lon)` und `zuGrad(x, y)`. Springt man über 14 km weit, setzt `neuerNullpunkt` alles neu auf.
+- Lokal in Metern: x Ost, y Nord, z Höhe (ellipsoidisch, nicht ü. M.), um den Ursprung `ort`. Umrechnen mit `zuXY(lat, lon)` und `zuGrad(x, y)`. Springt man über 14 km weit, setzt `neuerNullpunkt` alles neu auf: Gemerkte Meterangaben zeigen danach anderswohin (Tests merken sich ihren Ort darum in Grad).
 - Kurs in Radiant, 0 = Nord, im Uhrzeigersinn. `versetzt(vor, links)` rechnet vom Fahrzeug aus.
 - Fahrzeugraum: x vorn, y links, z oben. `nick` positiv = Nase hoch, `roll` positiv = linke Seite hoch. (Ein Vorzeichenfehler hier liess das Auto gegen den Hang kippen.)
 - Auf der Grafikkarte ist alles relativ zur Kamera, Tiefe umgekehrt (1 nah, 0 fern).
@@ -85,7 +105,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 - Hecken, Ampeln, Lampen, Streifen, Tempolimiten: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -100,7 +120,7 @@ Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Gelä
 
 ## Bedienung
 
-Einstellungen, Fahrzeug, Automodell und Ort stehen in `localStorage` unter `swissride.*` und werden beim Lesen geprüft (`pruefeOrt`, `stelle`). Neue Einstellung: Kennung in `MERKEN` eintragen. Mit Tab gehören Pfeile und Leertaste dem Element mit Rahmen, nach einem Mausklick wieder dem Fahrzeug (`perTab`, `bedient`). Auf Geräten mit Finger (`pointer: coarse`) kommen Steuerkreis und `#griffe` dazu, Tasten sind dort mindestens 44 px hoch.
+Einstellungen, Tasten, Fahrzeug, Automodell und Ort stehen in `localStorage` unter `swissride.*` und werden beim Lesen geprüft (`pruefeOrt`, `stelle`). Neue Einstellung: Kennung in `MERKEN` eintragen. Tasten sind umstellbar: Neue Taten in `TATEN` (`tasten.js`) eintragen und in `TUN` oder `eingabe()` auswerten, nie `e.code` fest abfragen. Ist eine Taste vergeben, tauschen die zwei. Ab Werk: F ein- und aussteigen, X Handbremse, V Vollbild. Mit Tab gehören Pfeile und Leertaste dem Element mit Rahmen, nach einem Mausklick wieder dem Fahrzeug (`perTab`, `bedient`). Gamepad: rechter Trigger Gas, linker Bremse, linker Stick lenkt; zu Fuss geht man mit dem linken Stick in alle Richtungen, der rechte schaut. X, L3 oder der rechte Trigger rennt, Y steigt ein und aus. Auf Geräten mit Finger (`pointer: coarse`) kommen Steuerkreis und `#griffe` dazu, Tasten sind dort mindestens 44 px hoch.
 
 ## Grafik in Kürze
 
@@ -113,11 +133,15 @@ Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schat
 Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). **Bäume, Wiese, Strassenlampen, Hecken und acht Autos sind selbst gebaut**, ohne etwas aus fremden Modellen zu übernehmen, und dürfen weitergegeben werden (Wunsch von Andi). `npm run bauen` erzeugt zwei Dateien:
 
 - `dist/swissride.html`: alles Eigene. Diese Datei darf veröffentlicht werden.
-- `dist/swissride-baeume.html`: dasselbe und dazu zehn fremde Markenautos, siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `auto_*.json` oder `parkautos.json` liegt.
+- `dist/swissride-baeume.html`: dasselbe und dazu zwölf fremde Autos und der fremde Charakter, siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `auto_*.json` oder `parkautos.json` liegt.
 
 **Fremde Modelle, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen**, auch nicht umgewandelt: Die TurboSquid-Lizenz verbietet das Weitergeben, das GitHub-Repo ist öffentlich, bei den Autos kommen Markenrechte dazu, und bei Audi A7 und Aston Martin ist die Herkunft nicht einmal bekannt. `tests/einheiten.mjs` prüft mit Stichproben, dass nichts davon in der öffentlichen Datei steckt. In `modelle/privat/` liegen noch umgewandelte Bäume, Gras und Lampen aus fremden Paketen; sie werden nicht mehr benützt.
 
 `NADEL` ist die Nummer der ersten Nadelbaum-Art (8); davor stehen alle Laubbäume, danach Fichte, Föhre und Lärche. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
+
+**Freie Strassen** (Wunsch von Andi): Über Fahrbahnen bleiben 4,5 m frei, über Wegen 2,5 m (`SCHNITT` in `baumschnitt.js`). swisstopo kennt nur Ort und Höhe des Baums, die erfundene Krone hing sonst bis auf die Autos. `schnittSchritt` rechnet je Baum den Abstand zur Fahrbahn, die nötige Höhe über dem Stammfuss (am Hang mehr oder weniger) und die Richtung zur Strasse aus und legt sie in den zweiten Teil von `baumB` (ab `BMAX`). `schnitt` im Shader hebt Äste und Laub auf dieser Seite an; zu kleine Bäume werden dort schmaler. Wie tief eine Art hängt, steht als `krone` in `baeume.json` (rechnet `baeume.mjs` aus). Gilt für die Modelle, nicht für die Fernbilder. Stamm und Wurzelanläufe bleiben stehen (`ast` und `fuss` in `schnitt`): Ohne `fuss` hielt der Shader die Anläufe für Äste und zog sie als Zacken in die Höhe.
+
+**Stämme sind fest** (Wunsch von Andi): `stammSchritt` legt die Bäume ab 1,8 m Höhe im Umkreis von 50 m in `baumNah`, `anSaeule` in `netz.js` hält Fahrzeuge daran auf und dreht sie um den Berührungspunkt. Steht ein Stamm laut Daten auf einer Fahrbahn, bleibt er durchlässig, sonst wären Strassen gesperrt. Bäume fallen nie um.
 
 Wiesen: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im Bodenshader die Aufsicht als Zeichnung darüber, `halm` zeichnet die Halme in drei Ringen (ganz nah 12 Halme je Büschel, dann 5, dann 3). `WIESE` ist die Bildebene der Aufsicht. Wo Gras wächst, entscheidet die Farbe des Luftbilds in `grasC`. Helle, schmale Striche (Parkfelder, Markierungen) sind ausgenommen: Dort ist auf beiden Seiten in 65 cm Abstand kein Grün.
 
@@ -131,15 +155,41 @@ Die Vektorkacheln liefern nur die Mittellinie. `breite` im Arbeiter kombiniert d
 
 Danach gleicht `angleichen` in `netz.js` die Breiten an: Zwei Linien derselben Strasse gehen über 18 m ineinander über, kurze Stücke und Brücken übernehmen die Breite der Nachbarn. `eckenPlan` rundet Einmündungen aus. `l.kl` ist die obere Grenze der Klasse (0 = unbekannt).
 
+## Leitplanken
+
+An Autobahnen, Autostrassen und ihren Rampen (`mitPlanke`), auch auf Brücken, zwischen Gegenfahrbahnen eine gemeinsame. Die Daten kennen keine: `plankeBei` leitet sie vom gemessenen Fahrbahnrand ab (`PLANKE.rand`, wo es eng ist `eng`). Unterbrochen wird an Einmündungen und wo kein Platz ist, freie Enden laufen in den Boden. Sie halten das Fahrzeug auf (`sperre`, wie Geländer). Gemessen: 88 bis 96 % der Autobahnränder, in Städten mit vielen Rampen weniger (Bern 52 %).
+
 ## Leitpfosten
 
 **Nur an Hauptstrassen ausserorts und an Autobahnen** (Wunsch von Andi), nie an Nebenstrassen und Rampen. `hauptstrasse` im Arbeiter: 1 = `primary` und `secondary`, 2 = `motorway` und `trunk` (Pfosten nur am äusseren Rand). Masse nach dem Normal 241.402 des Kantons Thurgau: 1 m hoch, 50 cm neben der Fahrbahn, 50 m Abstand auf der Geraden. Der Abstand in Kurven (`PFOSTEN.abstand`) ist eine eigene Näherung, die Tabelle der VSS-Norm liegt nicht vor. In Fahrtrichtung rechts ein Rechteck, links zwei Punkte (SSV 6.30, 6.31). Selbst modelliert, darf veröffentlicht werden.
 
 Liegt ein Veloweg oder Bach dicht daneben, versucht `pfostenFrei` es ein zweites Mal näher am Rand (`PFOSTEN.eng`). Ohne das fehlen ganze Reihen.
 
+## Umfahren: Pfosten, Tafeln, Lampen, Ampeln
+
+Leitpfosten, Tempotafeln, Strassenlampen und Ampeln geben nach (Wunsch von Andi). Alle rechnen als starrer Stab (`stabTakt` in `leitpfosten.js`): Schwerpunkt, Drehung, Aufprall am Boden, Abprall an Hauswänden. Die Zahlen stehen in `PFALL`, `SFALL`, `LFALL` und `GFALL`.
+
+- Langsam knickt das Rohr am Boden und bleibt schief, schnell reisst es ab und fliegt. Das Fahrzeug ist dabei ein Klotz mit niedriger Haube (`fzOben`), Tafeln rutschen über das Dach.
+- Lampen brauchen Wucht (`laterneHaelt`: 1,6 · 5500 J je Meter Mast). Reicht sie nicht, stehen sie wie eine Wand und werden schief. Sonst bricht der Mast, kippt um und das Licht geht aus.
+- Ampeln am Strassenrand halten so viel aus wie Lampen, solche mit Ausleger doppelt so viel (`GFALL`). Eine umgefahrene ist dunkel (`e.aus`), und `ampelnVoraus` übergeht sie: Dort gilt wieder der normale Vortritt.
+- Drehzahl und Tempo sind begrenzt. Ohne das flogen Tafeln bei Autobahntempo 40 m hoch.
+- Der Zustand steht am Element (`e.um`, `e.bew`, `e.q`) und gilt, bis sein Feld entladen wird. Danach steht alles wieder.
+- Leitplanken und Bäume geben nicht nach.
+
 ## Freistehende Dächer
 
 Tankstellen, Perrondächer und Unterstände sind bei swisstopo nur eine schwebende Platte. `vordaecher` im Arbeiter erkennt Dachflächen ohne Wand darunter (ab 1,8 m über dem Boden) und schlägt Stellen für Stützen vor, `stuetzenSchritt` in `netz.js` stellt sie auf den Boden, wo keine Fahrbahn und kein Gleis ist. Die Unterseite mit Trägern zeichnet `vordach` im Shader. Die Gebäudeart aus den Daten (`OBJEKTART`) entscheidet, was keine Fenster bekommt (Flugdach, Tank, Kamin, Mauer: Typ 8 in `natur.js`).
+
+## Eigene Häuser
+
+Fassaden sind sonst erfunden. `quelle/eigenhaus.js` kann einzelne Gebäude genau nachbauen (`nachbau`: Wände mit Öffnungen, Klötze, Beläge) oder nur umfärben (`farben`: Fassade, Erdgeschoss, Rahmen, Storen, Türen). Das Format steht oben in der Datei, die Werkstoffe (Art ab 20) zeichnet `stoff` im Shader.
+
+- **Die Beschreibungen bleiben lokal** (`modelle/privat/haus.json`, nur in `dist/swissride-baeume.html`): Sie zeigen, wo jemand wohnt. Nie eine Adresse in eine Datei des Repos schreiben, auch nicht in Tests oder Commit-Nachrichten (geprüft in `tests/einheiten.mjs`). Fotos und Baupläne sind nur Vorlage und werden nie eingebaut.
+- Neues Haus färben: in `modelle/privat/hausfarben.json` eine Zeile «Strasse Nummer» mit der Farbe vom Foto eintragen, `node modelle/privat/haus.mjs`, bauen. Das Skript findet das Gebäude ohne Netz (`hausquartier.json`, rund 900 m) und rechnet zurück, dass die Bildabstimmung Farben kräftiger macht. Steht dieselbe Nummer mehrmals in der Nähe, hilft `ort`; nennen die Daten nur das Dach der Garage, hilft `traufe` (sonst fehlen oben die Fenster).
+- Neue Gegend: `node modelle/privat/quartier.mjs <Breite> <Länge>` holt rund 700 m im Umkreis nach `hausquartier.json`, danach wie oben. Steht eine Nummer nicht in den Kacheln, genügt `ort`.
+- `boeden` kann als sechsten Wert eine Höhe über dem Gelände haben. `flecken` legt ein Stück Luftbild von nebenan über einen Bereich, wo das Bild noch die Baustelle zeigt: So wächst dort echtes Gras.
+- Der Nachbau ersetzt das Gebäude von swisstopo auch für Zusammenstösse. Beläge legen sich erst aufs Gelände, wenn dessen feinste Stufe da ist.
+- Bilder von einer festen Stelle: `gams.blick = [x, y, z, zielX, zielY, zielZ, Öffnungswinkel]`.
 
 ## Brücken
 
@@ -150,6 +200,8 @@ Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePl
 **Fehlen Brücken, Geländer und Pfosten erst nach ein bis zwei Minuten**, sind die Plätze für Objekte je Bild ausgegangen (`OMAX` in `haupt.js`, `gams.zustand().plaetze` und `.voll`). So geschehen bei 2048 auf Stufe «Maximal».
 
 Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shader ersetzt das durch die Farben daneben; wo, steht im Alphakanal der Brückenebene der Strassenkarte.
+
+**Seilbahnen sind keine Brücken:** In derselben Ebene (`swisstlm3d.3d`) liefert swisstopo auch Sessellifte, Gondelbahnen, Materialseilbahnen und Skilifte, das Seil als 1 bis 2 m dicken Schlauch. `seilbahnen` im Arbeiter lässt sie weg; nur sie haben die Angabe `BufferRadius`. Gezeichnet werden sie nicht.
 
 ## Bahngleise
 
@@ -183,6 +235,8 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 
 ## Verkehr
 
+Wer angefahren wird, verlässt seine Linie und rechnet als Körper weiter (`koerper.js`), bis er steht. Räder drehen mit dem gefahrenen Weg (`raederDrehen`).
+
 Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
 - `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`, aus `l.vt`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
@@ -198,19 +252,53 @@ Grenzen: keine Lastwagen und Busse, niemand überholt. In engen Ecken streifen s
 
 ## Fahrphysik in Kürze
 
+Gerechnet wird im festen Takt von 1/120 s (`TAKT`), unabhängig von der Bildrate; gezeichnet wird die Lage dazwischen (`zwischenbild`). In jedem Takt: eigenes Fahrzeug, andere Fahrzeuge (`kkTakt`), Pfosten, Tafeln und Lampen, Leute zu Fuss.
+
+Drei Fahrprofile (`PROFILE`): Arcade, Ausgewogen (ab Werk), Simulation. Sie bestimmen Haftung, Lenkhilfe bei Tempo und welche Fahrhilfen an sind. ABS, Traktionskontrolle, ESP und nasse Fahrbahn lassen sich einzeln schalten.
+
 `schritt(dt)`: Bodenhöhe unter jedem Rad (`strasse3`, dazu Unebenheit je Belag) → Antrieb und Bremse → Seitenkräfte (Auto/Traktor: Schräglauf; Zweiräder: Schräglage bestimmt die Kurve) → Kollision (`bewege`) → Federung. Belag: Strassenlinien, Bäche, sonst entscheidet die Farbe des Luftbilds zwischen Wiese und Platz. Abstimmung nur über `FW` und `BODEN`. Haftung teilt sich auf Bremsen und Kurve auf; das Auto hat Blockier- und Schleuderschutz (`abs`, `esp`), Traktor und Velo eine Grenze fürs Anfahren (`sanft`), der Traktor eine für die Kurve (`kurv`).
 
 **Bergab nicht hüpfen:** Das Gelände besteht aus ebenen Dreiecken, bei Tempo wäre jede Kante eine Schanze. Darum rundet `schritt` die Höhe unter den Rädern in Fahrtrichtung (`rund`), und `kleb` zieht das Fahrzeug nach, wenn der Boden sanft wegfällt. Erst über einer Stufe von mehr als 30 bis 90 cm fliegt es. Ein neuer Belag gilt erst, wenn er dreimal nacheinander gemessen wurde (`grundWart`), sonst flattern Klang und Haftung. Die Kamera geht mit dem Hang hinter dem Fahrzeug hoch (`kamHang`).
 
-**Lenkung bei hohem Tempo ist absichtlich nicht echt** (Wunsch von Andi): Mit echter Haftung dreht ein Auto bei 120 nur 15° je Sekunde, mit Tasten fühlt sich das an, als lenke es nicht. `griff` in `FW` lässt den Seitenhalt darum mit dem Tempo wachsen (im Code `kq`), rund 30° je Sekunde bei 120. Bremsweg, Wanken und Schräglage rechnen weiter ohne `kq`. Damit kurzes Antippen fein bleibt, läuft die Lenkung sanft an.
+**Lenkung bei hohem Tempo ist absichtlich nicht echt** (Wunsch von Andi): Mit echter Haftung dreht ein Auto bei 120 nur 15° je Sekunde, mit Tasten fühlt sich das an, als lenke es nicht. `griff` in `FW` lässt den Seitenhalt darum mit dem Tempo wachsen (im Code `kq`): bei 120 rund 31° je Sekunde in Arcade, 28° in Ausgewogen, 21° in Simulation. Bremsweg, Wanken und Schräglage rechnen weiter ohne `kq`. Damit kurzes Antippen fein bleibt, läuft die Lenkung sanft an.
 
 Nach jeder Änderung an der Physik zuerst `npm run fahrwerk -- --pruefen`: `tests/fahrwerk.mjs` rechnet `physik.js` in Node auf künstlichem Boden, die Sollwerte stehen in `urteile()`. Mit `PHYSIK=<datei>` misst es einen anderen Stand zum Vergleich.
 
 Ohne zu zeichnen testen: `gams.schritt(1/60)` in der Konsole, fertige Abläufe in `tests/fahrtests.js` (`pruefung.hang`, `pruefung.tempo`, `pruefung.bruecken`). `window.gams` ist die Test-Schnittstelle.
 
+## Fahrspuren und Dreck
+
+Wunsch von Andi: Wer durch Gras oder Erde fährt, soll es sehen (`spuren.js`). Jedes Rad legt alle 30 cm einen Streifen in einen Ringspeicher (`SPUR.platz`), daraus entstehen zwei Karten von oben (`spurT`, 20 und 120 m halbe Breite): rot niedergedrückt, grün aufgerissen, blau Dreck auf dem Belag. `gelF` färbt und vertieft damit den Boden, `halm` legt das Gras um. Gezeichnet wird nur, was dazukommt; rücken die Karten nach, entstehen sie neu (`spurPlan` vor `rahmenDaten`, wie bei den Strassenkarten).
+
+- `spurTiefe` entscheidet nach Belag, Fahrzeug, Last und Gleiten. Rollen drückt nur, Durchdrehen, Blockieren und Driften reissen auf, Traktorstollen immer etwas.
+- **Gummi auf Asphalt** (Wunsch von Andi): `spurGummi` legt schwarze Streifen, sobald der Schlupf über der Spitze der Haftung liegt, also genau dann, wenn es auch quietscht: Vollgasstart (W und Shift), blockierte Räder, Drift. Er steht im Alphakanal der Karte und liegt auch auf Brücken. Mit ABS bleiben beim Bremsen keine, bei Nässe kaum welche.
+- `spurWurf` wirft Teilchen in die Richtung, in die der Reifen gleitet. Anzahl je Qualitätsstufe: `dreck` in `STUFE`.
+- Spuren bleiben, bis der Ringspeicher voll ist (über 900 m Fahrt) oder man weit springt. Sie verändern nur das Bild, nicht das Gelände.
+- Braune Flächen im Luftbild gelten als Erde (`BODEN.erde` in `bildBelag`), graue Äcker bleiben «Platz».
+
+## Zusammenstösse
+
+Jedes andere Fahrzeug (geparkt, im Verkehr, stehen gelassen) ist ein Körper mit Masse und Trägheit (`koerper.js`). Wer steht, schläft und kostet nichts, ein Stoss weckt ihn. Das eigene Fahrzeug rechnet `physik.js`, stösst aber mit denselben Gleichungen. Wände, Stämme und Masten laufen über `stoesstWelt`; `wandArt` sagt danach, was es war (1 Haus, 2 Baum, 3 Mast, 4 Geländer oder Leitplanke, 8 Hecke), und bestimmt das Geräusch. Kein Überschlag und kein Schadensmodell.
+
+## Zu Fuss, ein- und aussteigen
+
+`F` steigt ein und aus, auch in geparkte Autos und in den Verkehr (der Fahrer steigt dann aus und geht weg). Ist die Fahrertür verstellt, geht man zur anderen Tür (`ausweg`). «Zu Fuss» ist ein eigener Eintrag in `FAHRZEUGE` (`fuss: true`). Stehen gelassene Fahrzeuge bleiben für die Sitzung stehen, höchstens 40. Türen gehen nur vorn an Autos auf (`TUEREN` in `modelle/autos.mjs`).
+
+**Figuren** (`figur.js`): Die öffentliche Datei hat eine eigene Figur (`modelle/figur.mjs`, MakeHuman CC0). Die lokale Datei spielt einen heruntergeladenen Charakter; ohne seine Waffen. Hände greifen Lenker und Lenkradkranz wirklich (`faust`, `KRANZ`): Wer Lenker oder Lenkrad ändert, lässt den Test «Hände fassen den Lenker» laufen.
+
+**Der Kopf bleibt unter dem Dach:** `dachMessen` misst beim Laden die Innenhöhe jedes Automodells, `schaedel` kennt die äussersten Punkte des Kopfs samt Haaren. `sitzOrt` setzt die Figur so tief, dass mindestens 1,5 cm frei bleiben, und duckt sie bei vollem Einschlag (`senk`). `gams.kopfLuft()` misst nach.
+
 ## Ton
 
-Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den AudioWorklet. `klangKnoten` versucht darum Blob, dann `data:`-Adresse, dann Rechnen auf der Hauptspur. Immer auch über `file://` testen, nicht nur über einen Server. Der Ton startet erst nach dem ersten Klick. Das Abrollen auf Kies und Wiese darf nicht lauter sein als auf Asphalt (Wunsch von Andi, geprüft in `tests/einheiten.mjs`); beim Belagwechsel wird überblendet.
+Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den AudioWorklet. `klangKnoten` versucht darum Blob, dann `data:`-Adresse, dann Rechnen auf der Hauptspur. Immer auch über `file://` testen, nicht nur über einen Server. Der Ton startet erst nach dem ersten Klick. Das Abrollen auf Kies und Wiese darf nicht lauter sein als auf Asphalt (Wunsch von Andi, geprüft in `tests/einheiten.mjs`); beim Belagwechsel wird überblendet. Ab 60 km/h werden Rollen und Wind kaum noch lauter und nicht heller: Vorher übertönte bei hohem Tempo ein Zischen den Motor.
+
+**Reifenquietschen** ist ein raues Band um 600 bis 850 Hz, kein Ton. Bei Nässe zischt es nur. **Aufprall:** Tabelle `KRACH` in `klang.js`, je Art Eigentöne, Rauschen und Nachklirren; ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
+
+## Kirchenglocken
+
+Standort, Turm und Höhe stehen in den Vektorkacheln (`building` und `poi`: `place_of_worship`, `church_tower`). Mit Turm = Kirche mit Geläut, kleines Gebetshaus ohne Turm = Kapelle mit einer Glocke, grosse ohne Turm (Säle, andere Religionen) bleiben still. Zahl und Tonhöhe der Glocken sind erfunden: höherer Turm, mehr und tiefere Glocken, je Ort immer gleich.
+
+Geläutet wird **nach der echten Schweizer Zeit**, nicht nach dem Regler «Tageszeit», denn der steht still. Viertel mit 1, 2, 3 Schlägen, volle Stunde 1 bis 12 Schläge, Geläut nach dem Stundenschlag um 6, 12 und 18 Uhr (3,5 Minuten), sonntags alle Glocken von 9.50 bis kurz vor 10 Uhr. Stellt man den Regler auf eine Viertel- oder volle Stunde, hört man diese Schläge einmal zur Probe. Hörbar bis 1500 m, Kapellen 750 m, höchstens drei Türme zugleich. Schalter `o_glocken`.
 
 ## Fahrzeugmodelle
 
@@ -243,24 +331,29 @@ Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `
 - Innenteile müssen innerhalb der Hülle bleiben: mit `frei(x, y, h, abstand)` prüfen.
 - Danach `node modelle/parkautos.mjs`: Dieselben Formen fahren im Verkehr und stehen auf Parkplätzen (`menge` = Häufigkeit, `MOTOR` in `parkplatz.js`).
 
-**Zehn fremde** (`modelle/autos.mjs`, nur lokal): Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Sie stehen in der Liste nach den eigenen.
+**Zwölf fremde** (`modelle/autos.mjs`, nur lokal): Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin, Astro und Valkyrie (aus BeamNG-Mods, gelesen aus Collada `.dae`). Sie stehen in der Liste nach den eigenen.
 
 - Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr`. Neue auch in `bau.mjs` eintragen.
+- Flache Autos, in denen man liegt (Valkyrie), bringen in `info.liege` Hüfte, Füsse und grösste Rücklage selbst mit. Flügeltüren: `tueren` nennt ihre Teile, `tuer` Angel, Achse und Griff; dann schneidet das Programm nichts aus.
 - Die sieben schlanken Modelle haben keinen Innenraum: Sitze kommen vom eingebauten Auto, Armaturenbrett und Dachhimmel sind selbst gebaut. Der RS6 leiht sich den Innenraum vom A7 (gleicher Radstand).
 
 Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0–100): bei den eigenen passend zur Bauart gewählt, bei den fremden die gerundete Werksangabe.
 
 ## Offene Punkte
 
+- Werbetafeln, Schriften, Vordächer und Fensterteilung der gefärbten Häuser stimmen nicht mit dem Foto überein, nur die Farben.
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Trottoirs, Zäune, Leute, Züge und Fahrleitungen fehlen.
+- Trottoirs, Zäune, Züge und Fahrleitungen fehlen. Leute gibt es nur, wenn sie aus einem Auto steigen.
+- Leitplanken fehlen an Bergstrassen. Daten gibt es kaum: OpenStreetMap kennt in der ganzen Schweiz 1224 Stück (146 km), an den grossen Pässen fast keine; bei Bund und Kantonen fand sich nichts. Möglich wäre, sie aus dem Gelände abzuleiten (Hang fällt neben der Strasse steil ab).
+- An Ampeln stossen sehr selten zwei Autos zusammen (im künstlichen Test bei 1 von 24 Schaltlagen, schon vor den Körpern so).
+- Umgefahrenes und verschobene geparkte Autos stehen wieder am alten Ort, sobald ihr Feld neu geladen wird.
 - Unterführungen und Tunnel sind nicht ausgehoben.
 - An 7 von 60 gemessenen Strassenbrücken bleibt am Ende eine Lücke oder Stufe über 0,7 m, vor allem, wo die Strasse vor der Brücke schon am Hang liegt.
 - Schmale Strassen (Klasse bis 4,2 m, auch echte Bergstrassen) haben keinen Verkehr.
 - Alle Automodelle klingen wie das eingebaute Auto.
 - Mitfotografierte Schatten im Luftbild (auffällig in engen Gassen, z. B. Bern).
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.
-- Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt.
+- Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Aufprall, Quietschen und Glocken.
 - Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
 - Der Draco-Entpacker kommt von jsdelivr. Fällt das aus, fehlen Häuser und Brücken. Einbetten kostet 0,3 MB.
 - Ideen: Jahreszeiten und Wetter, GPX-Touren, Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).

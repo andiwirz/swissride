@@ -23,7 +23,7 @@
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)"), waehleOrt = o => { gewaehltText = $("startfeld").value = o[0]; $("starttreffer").hidden = true; will = false; $("los").textContent = "Losfahren"; starteBei(o); $("los").focus(); };
   suchfeld($("startfeld"), $("starttreffer"), waehleOrt);
   for (const o of [[HEIMAT, ...ORTE[0].slice(1, 4), HEIMAT], ...AUSFLUG]) { const b = document.createElement("button"); b.type = "button"; b.textContent = o[0]; b.onclick = () => waehleOrt(o); $("startorte").append(b); }
-  FAHRZEUGE.forEach((f, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = f.name; b.onclick = () => { waehle(i); merke("fz", i); }; $("startwahl").append(b); });
+  FAHRZEUGE.forEach((f, i) => { if (f.fuss) return; const b = document.createElement("button"); b.type = "button"; b.textContent = f.name; b.onclick = () => { waehle(i); merke("fz", i); }; $("startwahl").append(b); });
   const geladen = () => !offen && s.bereit && !nachSprung && !luftGrob && !saetze[0].nah;
   function losfahren() { will = true; if ($("o_ton").checked) ton(); if (geladen()) schliesse(); }
   function schliesse() { menue = will = false; document.body.classList.remove("menue"); $("laden").classList.add("weg"); orbit = orbitHoch = 0; orbitZeit = 0; camH = null; document.activeElement.blur(); tasten.clear(); }

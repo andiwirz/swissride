@@ -22,3 +22,12 @@ fn md(a: f32, b: f32) -> f32 { return a-b*floor(a/b); }
 @vertex fn flV(@location(0) p: vec2f) -> @builtin(position) vec4f { return vec4f((p-M.c.xy)/M.c.z, 0., 1.); }
 @vertex fn vollV(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1., 0., 1.); }
 @fragment fn flF() -> @location(0) vec4f { return vec4f(0., 0., 0., 1.); }
+/* Fahrspuren (spuren.js) von oben. r: niedergedrückt, g: aufgerissen, b: Dreck auf dem Belag, a: Gummi. b: Breite, Weg, Abstand der Stollen */
+struct PV { @builtin(position) o: vec4f, @location(0) q: vec2f, @location(1) @interpolate(flat) b: vec4f, @location(2) @interpolate(flat) k: vec4f }
+@vertex fn spurV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec3f, @location(2) k: vec4f) -> PV {
+  let d = a.zw-a.xy; let l = max(length(d), .001); let t = d/l; let n = vec2f(-t.y, t.x); let e = max(b.x*.5, M.c.w*.5)+M.c.w; let f = array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(1,1),vec2f(0,-1),vec2f(1,1),vec2f(0,1))[i];
+  var o: PV; o.q = vec2f(mix(-M.c.w, l+M.c.w, f.x), f.y*e); o.o = vec4f((a.xy+t*o.q.x+n*o.q.y-M.c.xy)/M.c.z, 0., 1.); o.b = vec4f(b, l); o.k = k; return o; }
+@fragment fn spurF(v: PV) -> @location(0) vec4f { // schmaler als ein Bildpunkt: dafür schwächer
+  let te = M.c.w; let h = v.b.x*.5; let y = abs(v.q.y); let quer = (1.-smoothstep(max(h, te*.5)-te*.6, max(h, te*.5)+te*.6, y))*min(1., v.b.x/te); let s = v.b.y-v.b.w+v.q.x; var st = 1.;
+  if (v.b.z > 0. && te < v.b.z*.45) { let u = fract((s+y*.9)/v.b.z); st = mix(.25, 1., smoothstep(.0,.18,u)*(1.-smoothstep(.45,.63,u))); } let rand = smoothstep(.35, 1., y/max(h,.001)); // Stollen als Pfeilmuster, am Rand ein Wulst aus Erde
+  return vec4f(v.k.x*st*(1.-.25*rand), v.k.y*(.75+.25*st), v.k.z*st, v.k.w*mix(.72, 1., rand))*quer; } // Gummi: an den Kanten des Reifens am dunkelsten

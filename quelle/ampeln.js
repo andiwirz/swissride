@@ -1,13 +1,13 @@
   /* ---------- Ampeln ----------
      Standorte aus OpenStreetMap (modelle/ampeln.mjs), dort sind auch Kreuzung und Phase schon ausgerechnet. Die Schaltzeiten sind erfunden. Aufgestellt und gezeichnet werden die Ampeln mit den Lampen und Tafeln (strassenzeug.js).
      Element: ph (Phase), zahl (Phasen der Anlage), fuss (nur Fussgängerstreifen), saat (Beginn des Umlaufs, für die ganze Anlage gleich), w (Fahrtrichtung). Jede Linie kennt ihre Halte: l.ampeln = [{ e, s: Meter der Haltelinie, dir }].
-     Bild: 0 Rot, 1 Rot und Gelb, 2 Grün, 3 Gelb */
+     Bild: 0 Rot, 1 Rot und Gelb, 2 Grün, 3 Gelb. aus: umgefahren (schilder.js), dunkel und für den Verkehr nicht mehr da */
   const AMPEL = { gruen: [17, 11], viele: [13, 8], fuss: [32, 7], gelb: 4, rot: 2.6, bereit: 1 }; let ampelUhr = Date.now()%1e7; // Millisekunden, läuft mit dem Verkehr (verkehrLauf). Nach der echten Uhr wäre Gelb bei sehr wenig Bildern zu kurz
   const ampelGruen = (e, i) => (e.fuss ? AMPEL.fuss : e.zahl > 2 ? AMPEL.viele : AMPEL.gruen)[i ? 1 : 0]; // die wichtigste Strasse hat am längsten Grün
   function ampelBild(e, ms) { // nach jedem Grün kommt Gelb, dann haben alle Rot, bis die Kreuzung leer ist
     const pause = AMPEL.gelb+AMPEL.rot; let um = 0, ab = 0; for (let i = 0; i < e.zahl; i++) { if (i === e.ph) ab = um; um += ampelGruen(e, i)+pause; } const t = ((ms/1000+e.saat/256*um-ab)%um+um)%um, g = ampelGruen(e, e.ph); return t < g ? 2 : t < g+AMPEL.gelb ? 3 : t >= um-AMPEL.bereit ? 1 : 0; }
   function ampelnVoraus(a, weit) { // Ampeln auf dem Weg eines Autos: { e, d: Meter bis zur Haltelinie }. Was durch Abbiegen am Rand abgeschnitten wurde, gilt am Anfang des Bogens
-    const L = []; let d = 0; for (let i = 0; i < a.weg.length && d < weit; i++) { const w = a.weg[i], lang = (w.bis-w.von)*w.dir; if (!i) d = -(a.s-w.von)*w.dir; if (w.l.ampeln && !w.l.bogen) for (const h of w.l.ampeln) { if (h.dir !== w.dir) continue; let t = (h.s-w.von)*w.dir; if (t < 0) { if (w.von0 === undefined || (h.s-w.von0)*w.dir < -.5) continue; const b = a.weg[i-1]; t = b ? b.l.bogen ? -laenge(b.l) : 0 : -9; } else if (t > lang) { if (w.bis0 === undefined || (w.bis0-h.s)*w.dir < -.5) continue; t = lang; } L.push({ e: h.e, d: d+t }); } d += lang; } return L; }
+    const L = []; let d = 0; for (let i = 0; i < a.weg.length && d < weit; i++) { const w = a.weg[i], lang = (w.bis-w.von)*w.dir; if (!i) d = -(a.s-w.von)*w.dir; if (w.l.ampeln && !w.l.bogen) for (const h of w.l.ampeln) { if (h.dir !== w.dir || h.e.aus) continue; let t = (h.s-w.von)*w.dir; if (t < 0) { if (w.von0 === undefined || (h.s-w.von0)*w.dir < -.5) continue; const b = a.weg[i-1]; t = b ? b.l.bogen ? -laenge(b.l) : 0 : -9; } else if (t > lang) { if (w.bis0 === undefined || (w.bis0-h.s)*w.dir < -.5) continue; t = lang; } L.push({ e: h.e, d: d+t }); } d += lang; } return L; }
 
   /* Aufstellen: Haltelinie quer über die eigene Spur, Mast rechts daneben */
   function ampelWeg(e) { if (e.l && e.l.ampeln) e.l.ampeln = e.l.ampeln.filter(h => h.e.id !== e.id); }
