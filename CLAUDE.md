@@ -42,7 +42,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -51,6 +51,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/physik.js` | Fahrphysik im festen Takt: Untergrund, Reifen, Getriebe, Lenkung, Federung (`takt`), Zwischenbild |
 | `quelle/koerper.js` | Alle anderen Fahrzeuge als Körper: Stoss, Reibung, Schlafen, Räder drehen (`kkTakt`) |
 | `quelle/spuren.js` | Fahrspuren in Gras und Erde (`spurSchritt`), Brocken, Grasbüschel, Steine und Staub hinter den Rädern (`brockenSchritt`) |
+| `quelle/wetter.js` | Wetter und Jahreszeiten: Lagen (`WETTER`, `JAHR`), Nässe, Schneedecke, Nebelschicht, Blitz, kahle Zweige |
 | `quelle/figur.js` | Figuren: Skelett, Bewegungen, Haltung aus Zielen für Hände und Füsse, Matrizen |
 | `quelle/zufuss.js` | Zu Fuss gehen, ein- und aussteigen, Autos übernehmen, andere Leute |
 | `quelle/tasten.js` | Tastenbelegung (`TATEN`) und ihre Liste in den Einstellungen |
@@ -61,6 +62,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren; gemeinsame Rechnung für alles, was wegfliegt (`stabTakt`, `stabStoss`), und Aufprallgeräusche (`aufprall`, `krachTon`) |
 | `quelle/schilder.js` | Tempotafeln, Strassenlampen und Ampeln umfahren: knicken, abreissen, kippen (`schildTakt`) |
 | `quelle/glocken.js` | Kirchenglocken: Türme suchen, Läuteplan (`gelaeut`), Schweizer Zeit |
+| `quelle/tunnel.js` | Tunnel, Unterführungen und Galerien: Höhenlinie, Portale, Röhren, Verzweigungen, Loch im Gelände, Kollision, Licht |
 | `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen, dazu an Bergstrassen am Hang |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
 | `quelle/stege.js` | Bäche unter Strassen und Wegen: Stege, Durchlässe, Öffnungen eingedolter Bäche; gedeckte Brücken öffnen |
@@ -111,7 +113,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 - Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, das Wetter und die Schneegrenze, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -195,8 +197,8 @@ Fassaden sind sonst erfunden. `quelle/eigenhaus.js` kann einzelne Gebäude genau
 - **Die Beschreibungen bleiben lokal** (`modelle/privat/haus.json`, nur in `dist/swissride-baeume.html`): Sie zeigen, wo jemand wohnt. Nie eine Adresse in eine Datei des Repos schreiben, auch nicht in Tests oder Commit-Nachrichten (geprüft in `tests/einheiten.mjs`). Fotos und Baupläne sind nur Vorlage und werden nie eingebaut.
 - Neues Haus färben: in `modelle/privat/hausfarben.json` eine Zeile «Strasse Nummer» mit der Farbe vom Foto eintragen, `node modelle/privat/haus.mjs`, bauen. Das Skript findet das Gebäude ohne Netz (`hausquartier.json`, rund 900 m) und rechnet zurück, dass die Bildabstimmung Farben kräftiger macht. Steht dieselbe Nummer mehrmals in der Nähe, hilft `ort`; nennen die Daten nur das Dach der Garage, hilft `traufe` (sonst fehlen oben die Fenster).
 - Neue Gegend: `node modelle/privat/quartier.mjs <Breite> <Länge>` holt rund 700 m im Umkreis nach `hausquartier.json`, danach wie oben. Steht eine Nummer nicht in den Kacheln, genügt `ort`.
-- `boeden` kann als sechsten Wert eine Höhe über dem Gelände haben. `flecken` legt ein Stück Luftbild von nebenan über einen Bereich, wo das Bild noch die Baustelle zeigt: So wächst dort echtes Gras.
-- Der Nachbau ersetzt das Gebäude von swisstopo auch für Zusammenstösse. Beläge legen sich erst aufs Gelände, wenn dessen feinste Stufe da ist.
+- `boeden` kann als sechsten Wert eine Höhe über dem Gelände haben (sonst 2 cm). Das Gelände kommt in Stufen und wird dabei höher oder tiefer: `belagSchritt` legt die Beläge jedes Mal neu aus, die Kante reicht 20 cm in den Boden. Vorher lagen sie auf der ersten groben Stufe und schwebten. Feste Platten (`kloetze`) brauchen oben 9 cm, sonst stösst das Gelände hindurch. `flecken` legt ein Stück Luftbild von nebenan über einen Bereich, wo das Bild noch die Baustelle zeigt: So wächst dort echtes Gras.
+- Der Nachbau ersetzt das Gebäude von swisstopo auch für Zusammenstösse.
 - Bilder von einer festen Stelle: `gams.blick = [x, y, z, zielX, zielY, zielZ, Öffnungswinkel]`.
 
 ## Brücken
@@ -220,6 +222,22 @@ Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shad
 **Bahnbrücken** sind bei swisstopo oft nur 3 m breit, das Schotterbett 4,4 m. `mittelStueck` legt eine breitere Platte darunter, und `gleisBau` nimmt neben der Platte die Höhe der Brücke, nie die des Bodens. Vorher hing dort eine Wand bis ins Tal.
 
 **Seilbahnen sind keine Brücken:** In derselben Ebene (`swisstlm3d.3d`) liefert swisstopo auch Sessellifte, Gondelbahnen, Materialseilbahnen und Skilifte, das Seil als 1 bis 2 m dicken Schlauch. `seilbahnen` im Arbeiter lässt sie weg; nur sie haben die Angabe `BufferRadius`. Gezeichnet werden sie nicht.
+
+## Tunnel, Unterführungen, Galerien
+
+Wunsch von Andi (`tunnel.js`, alle Namen beginnen mit `tu`, die Zahlen stehen in `ROEHRE`). Die Vektorkacheln kennen nur den Verlauf (`brunnel: tunnel`). Höhe, Form, Beton, Lampen und Portale rechnet das Programm aus dem Gelände.
+
+- **Linien:** `tuNetz` hängt alle Tunnelstücke an ihren Enden zusammen (`tuN`), auch über Kacheln hinweg. Die Kacheln überlappen sich um 13 m, `anKachel` in `netz.js` schneidet Tunnellinien darum genau am Rand ab, sonst liegen Röhren doppelt. `l.T` hält alle 3 m Ort, Boden `z`, Decke `c`, Breite links und rechts und die Meter bis ans Tageslicht `d`.
+- **Höhe:** `tuPortal` liest sie draussen vor dem Portal ab, `tuLoesen` verbindet die Portale mit begrenzter Steigung, `tuSenken` drückt die Röhre unter das Gelände und unter Strassen und Gleise, die darüber liegen. Bei einer Unterführung entsteht so die Rampe.
+- **Nicht gebaut** wird, wo Karte und Gelände nicht zusammenpassen (`mies`), wo eine Nebenstrasse in ein Gebäude oder eine Garage führt (über dem Eingang kein Hang von 1,9 m) und wo die Karte nur ein Stück weit reicht. Dann bleibt das Gelände, wie es war: lieber kein Tunnel als ein Betonkasten auf einem Platz.
+- **Loch im Gelände:** `tunT` ist eine Karte von oben (zwei Ebenen, 64 und 450 m) mit Abstand zum Rand, Boden, Decke und Metern bis ans Licht. `tuSchnitt` im Shader verwirft damit das Gelände nur dort, wo es in die Röhre ragt. Vor dem Portal liegt ein eigenes Stück Boden (`tuFeldK`).
+- **Boden:** `boden` gibt weiter das Gelände, `strasse3` und `vkHoehe` fragen zuerst `tuHoehe`. Wer eine Höhe braucht, muss die eigene Höhe mitgeben, sonst steht das Fahrzeug auf dem Berg statt im Tunnel.
+- **Wände:** `tuBei(x, y, z)` sagt, ob ein Punkt in einer Röhre liegt. Die Grenzen zwischen den Stücken sind Gehrungen: Mit geraden Schnitten blieben in Kurven Keile, in denen das Auto auf den Berg gehoben wurde. Steckt ein breites Fahrzeug schon in der Wand, darf wenigstens seine Mitte nicht hindurch (`bewegeEin`).
+- **Verzweigungen:** Boden und Decke sind am Knoten gleich hoch. Ragt eine Wand in die andere Röhre, wird sie geteilt (`fl`, `fr`), Lücken füllt ein Keil (`tuKeil`).
+- **Galerien** (`tuGalerie`, `tuOffenlegen`): Liegt auf einer Seite der Hang über der Decke und auf der anderen das Gelände unter der Fahrbahn, wird die Talseite offen mit Brüstung und Stützen alle 6 m. Eine Näherung, in den Daten steht nur «Tunnel».
+- Licht (`tuD`, `tunnelLicht`), Scheinwerfer, Nachhall (`hall` in `klang.js`), Kamera, Drohne, Verkehr und Züge richten sich nach der Röhre. Fahrspuren gibt es darin nicht.
+
+Grenzen: Gelüftet wird nicht, Ausstellbuchten, Notausgänge und Signale fehlen. In grosser Entfernung ist das Gelände zu grob, dort erscheinen Portale erst beim Näherkommen. Von aussen steht vor manchen Galerien noch etwas Gelände im Weg.
 
 ## Bahngleise
 
@@ -303,6 +321,20 @@ Nach jeder Änderung an der Physik zuerst `npm run fahrwerk -- --pruefen`: `test
 
 Ohne zu zeichnen testen: `gams.schritt(1/60)` in der Konsole, fertige Abläufe in `tests/fahrtests.js` (`pruefung.hang`, `pruefung.tempo`, `pruefung.bruecken`). `window.gams` ist die Test-Schnittstelle.
 
+## Wetter und Jahreszeiten
+
+Wunsch von Andi (`wetter.js`, alle Namen beginnen mit `wt`). Zwei Auswahlen in den Einstellungen: `wetter` (wolkenlos, heiter, bedeckt, Regen, Gewitter, Schneefall, Nebel, Hochnebel) und `jahr`. Ab Werk «Heiter» und «Sommer»: Das muss genau so aussehen, klingen und fahren wie ohne Wetter (geprüft). Es ist eine Wahl, keine Messung.
+
+- **Ablauf:** Die Tabellen `WETTER` und `JAHR` sind das Ziel, `wtSchritt` führt den Zustand `wtW` in jedem Bild weich dorthin. `setzeZeit` rechnet den klaren Tag aus, `wtLicht` färbt ihn danach um. `wtDaten` schreibt `F.wet` (sechs vec4 ab Platz 64). Strassen werden in rund 20 s nass und trocknen in 90 s, Schnee bleibt zuerst neben und nach 80 s auch auf der Strasse liegen.
+- **Schnee:** `schneeMenge` (Boden, Dächer, Bäume, Hecken, abgestellte Autos) und `schneeStrasse` im Shader, dieselben Zahlen in `wtBoden` und `wtStrasse` für die Physik: immer beide ändern. Die Grenze hängt von der Jahreszeit ab (Winter 260 m, Frühling 1700, Herbst 2300). Unten sind die Strassen im Winter geräumt, weit oben nur halb. Räder drücken Spuren hinein (`spurTiefe`, Belag 5).
+- **Laub:** Das Luftbild ist im Sommer aufgenommen, `jahr` im Shader färbt es um (dunkles Grün gilt als Wald, helles als Wiese). `herbstlaub` würfelt je Baum gelb, orange, rot oder noch grün, Lärchen werden gelb. Im Winter liegen auf den Blattflächen selbst gezeichnete kahle Zweige (`kahlBilder`, zwei weitere Ebenen hinter `HLAUB`), in der Ferne ganze kahle Bäume.
+- **Nebel** ist eine Schicht zwischen zwei Höhen ü. M. mit weichen Rändern, aufsummiert ohne Schritte (`nbF`, `nebel`). Er steckt in `dunst`, im Himmel und im Sonnenlicht (`nebelSonne`). Darum steht man auf dem Berg in der Sonne über dem Nebelmeer. Im Tunnel ist keiner.
+- **Regen und Flocken** (`niedV`) entstehen ganz auf der Grafikkarte, Anzahl je Stufe: `tropfen` in `STUFE`. Jeder Strich zeigt in seine Richtung, von der fahrenden Kamera aus gesehen. Unter Dächern und Brücken fällt nichts: Die Bodenkarte des Grases (`kH`) dient als Höhe von oben und wird darum bei Regen auch ohne Gras gezeichnet.
+- **Fahren:** Beläge `schnee` (tief) und `glatt` (festgefahren), beide Nummer 5, also die sechste Spalte in `haft` und `roll`. `untergrund` fragt `schneeBelag`. `nass` gilt bei Regen oder wenn der Schalter «Nasse Fahrbahn» an ist, nicht im Tunnel. Der Verkehr fährt bei Nässe, Schnee und Nebel langsamer (`wtTempo`, `wtSicht`).
+- **Klang:** `wtKlang` schickt Regen, Sturm, Schnee und nasse Strasse; im Auto trommelt der Regen aufs Dach. Der Donner folgt dem Blitz mit 340 m/s. Der Blitz pulst höchstens zweimal: Schnelles Flackern vertragen nicht alle. Regen zischt absichtlich nicht (nichts über 3 kHz).
+
+Grenzen: keine Tropfen und Scheibenwischer auf der Frontscheibe, Seen frieren nicht zu, Schneehaufen am Strassenrand fehlen, Schnee hat keine Höhe. Auf dem Luftbild sind Schatten des Sommers zu sehen.
+
 ## Fahrspuren und Dreck
 
 Wunsch von Andi: Wer durch Gras oder Erde fährt, soll es sehen (`spuren.js`). Jedes Rad legt alle 30 cm einen Streifen in einen Ringspeicher (`SPUR.platz`), daraus entstehen zwei Karten von oben (`spurT`, 20 und 120 m halbe Breite): rot niedergedrückt, grün aufgerissen, blau Dreck auf dem Belag. `gelF` färbt und vertieft damit den Boden, `halm` legt das Gras um. Gezeichnet wird nur, was dazukommt; rücken die Karten nach, entstehen sie neu (`spurPlan` vor `rahmenDaten`, wie bei den Strassenkarten).
@@ -383,7 +415,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 - Trottoirs, Zäune und Fahrleitungen fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nur, wenn sie aus einem Auto steigen.
 - An Ampeln stossen sehr selten zwei Autos zusammen (im künstlichen Test bei 1 von 24 Schaltlagen, schon vor den Körpern so).
 - Umgefahrenes und verschobene geparkte Autos stehen wieder am alten Ort, sobald ihr Feld neu geladen wird.
-- Unterführungen und Tunnel sind nicht ausgehoben.
+- Einzelne Unterführungen fehlen, weil Karte und Gelände dort nicht zusammenpassen (gemessen 1 von 5 Nebenstrassen am Bahnhof Olten, je eine in Lugano und bei Zürich).
 - An 7 von 60 gemessenen Strassenbrücken bleibt am Ende eine Lücke oder Stufe über 0,7 m, vor allem, wo die Strasse vor der Brücke schon am Hang liegt.
 - Schmale Strassen (Klasse bis 4,2 m, auch echte Bergstrassen) haben keinen Verkehr.
 - Alle Automodelle klingen wie das eingebaute Auto.
@@ -392,4 +424,4 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 - Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Aufprall, Quietschen und Glocken.
 - Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
 - Der Draco-Entpacker kommt von jsdelivr. Fällt das aus, fehlen Häuser und Brücken. Einbetten kostet 0,3 MB.
-- Ideen: Jahreszeiten und Wetter, GPX-Touren, Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).
+- Ideen: echtes Wetter von MeteoSchweiz, GPX-Touren, Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).

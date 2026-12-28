@@ -132,6 +132,8 @@ button{cursor:pointer;touch-action:manipulation}
   <div class="panel" id="panel" role="region" aria-label="Einstellungen" hidden>
     <div class="reihe"><button id="p_start" type="button">Neuer Start</button><button id="p_zurueck" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
     <label>Tageszeit <span class="wert"><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11" autocomplete="off"><output id="zeitwert" for="zeit"></output></span></label>
+    <label>Wetter <select id="wetter" autocomplete="off"><option value="klar">Wolkenlos</option><option value="heiter" selected>Heiter</option><option value="bedeckt">Bedeckt</option><option value="regen">Regen</option><option value="gewitter">Gewitter</option><option value="schnee">Schneefall</option><option value="nebel">Nebel</option><option value="meer">Hochnebel, Nebelmeer</option></select></label>
+    <label>Jahreszeit <select id="jahr" autocomplete="off"><option value="fruehling">Frühling</option><option value="sommer" selected>Sommer</option><option value="herbst">Herbst</option><option value="winter">Winter</option></select></label>
     <label id="autozeile" hidden>Automodell <select id="automodell" autocomplete="off"></select></label>
     <label>Orte in {{HEIMAT}} <select id="sprung" autocomplete="off"></select></label>
     <label>Ton <input id="o_ton" type="checkbox" checked autocomplete="off"></label>
@@ -142,7 +144,7 @@ button{cursor:pointer;touch-action:manipulation}
     <label>Blockierschutz (ABS) <input id="o_abs" type="checkbox" checked autocomplete="off"></label>
     <label>Traktionskontrolle (ASR) <input id="o_tc" type="checkbox" checked autocomplete="off"></label>
     <label>Schleuderschutz (ESP) <input id="o_esp" type="checkbox" checked autocomplete="off"></label>
-    <label>Nasse Fahrbahn <input id="o_nass" type="checkbox" autocomplete="off"></label>
+    <label>Nasse Fahrbahn, auch ohne Regen <input id="o_nass" type="checkbox" autocomplete="off"></label>
     <h2>Bild</h2>
     <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
     <p class="mess" id="gpuwarnung" hidden></p>

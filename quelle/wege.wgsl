@@ -1,16 +1,17 @@
 /* Zeichnet Strassen und Bäche von oben als Abstandskarte. r: Abstand zum Strassenrand, g: Abstand zur Markierung, b: Belag oder Fliessrichtung, a: Abstand zum Ufer */
 struct Fenster { c: vec4f, d: vec4f } // Mitte, halbe Breite, Texelgrösse
 @group(0) @binding(0) var<uniform> M: Fenster;
-struct SV { @builtin(position) o: vec4f, @location(0) q: vec2f, @location(1) @interpolate(flat) b: vec4f, @location(2) @interpolate(flat) k: vec4f, @location(3) @interpolate(flat) l: vec3f }
+struct SV { @builtin(position) o: vec4f, @location(0) q: vec2f, @location(1) @interpolate(flat) b: vec4f, @location(2) @interpolate(flat) k: vec4f, @location(3) @interpolate(flat) l: vec3f, @location(4) @interpolate(flat) f: f32 }
 @vertex fn segV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) k: vec4f) -> SV {
   let d = a.zw-a.xy; let l = max(length(d), .001); let t = d/l; let n = vec2f(-t.y, t.x); let e = max(max(b.x,b.y),max(b.z,b.w))+1.55+M.c.w*2.+M.d.x*5.; let f = array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(1,1),vec2f(0,-1),vec2f(1,1),vec2f(0,1))[i];
   var o: SV; if ((k.x > 9.5) != (M.d.x > .5)) { return o; }
-  if (k.x > 6.5 && k.x < 9.5) { let s = a.w+.3; o.q = (f*vec2f(2.,1.)-vec2f(1.,0.))*s; o.o = vec4f((a.xy+o.q-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(k.x, a.z, 0., k.w); o.l = vec3f(1.,1.,0.); return o; } o.q = vec2f(mix(-e, l+e, f.x), f.y*e); let w = a.xy+t*o.q.x+n*o.q.y; o.o = vec4f((w-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(select(k.x, k.x-10., k.x > 9.5), k.yzw); o.l = vec3f(l, t); return o;
+  if (k.x > 6.5 && k.x < 9.5) { let s = a.w+.3; o.q = (f*vec2f(2.,1.)-vec2f(1.,0.))*s; o.o = vec4f((a.xy+o.q-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(k.x, a.z, 0., k.w); o.l = vec3f(1.,1.,0.); return o; } o.q = vec2f(mix(-e, l+e, f.x), f.y*e); let w = a.xy+t*o.q.x+n*o.q.y; o.o = vec4f((w-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(select(k.x, k.x-10., k.x > 9.5), k.yz, md(k.w, 2.)); o.f = floor(k.w*.5); o.l = vec3f(l, t); return o;
 }
 fn md(a: f32, b: f32) -> f32 { return a-b*floor(a/b); }
 @fragment fn segF(v: SV) -> @location(0) vec4f {
   if (v.k.x > 6.5) { // ausgerundete Ecke: ausserhalb des Kreises, zwischen den beiden Berührungspunkten
     let n = v.b.x*v.b.w-v.b.y*v.b.z; let e = vec2f(v.q.x*v.b.w-v.q.y*v.b.z, v.b.x*v.q.y-v.b.y*v.q.x)/n; let d = min(length(v.q)-v.k.y, v.k.y+1.6-max(dot(v.q, v.b.xy), dot(v.q, v.b.zw))/v.k.y); if (min(e.x, e.y) < 0. || d < -1.5) { return vec4f(0.); } return vec4f(clamp(d/3.+.5, 0., 1.), 0., select(0., v.k.w, d > -M.c.w*2.), 0.); }
+  if (v.f > .5) { let s = v.k.y+v.q.x; if ((md(v.f, 2.) > .5 && s < -.4) || (v.f > 1.5 && s > v.k.z+.4)) { return vec4f(0.); } } // Tunnelportal: gerade abgeschnitten, sonst läge Belag am Hang darüber
   // k: Art (0 Hauptstrasse, 1 Strasse, 2 Kiesweg, 3 Fussweg, 4 Bach, 5 Flussrichtung, 6 Bahngleis), Weglänge, Gesamtlänge, innerorts
   let l = v.l.x; let t = clamp(v.q.x/l, 0., 1.); let li = mix(v.b.x, v.b.z, t); let re = mix(v.b.y, v.b.w, t); let d = select(re, li, v.q.y > 0.)-length(vec2f(v.q.x-t*l, v.q.y)); let art = v.k.x; let r = clamp(d/3.+.5, 0., 1.);
   if (art > 5.5) { let s = v.k.y+v.q.x; return vec4f(r, clamp((.05-abs(abs(v.q.y)-.7525*v.k.w))/.8+.5, 0., 1.), select(0., .475, d > -M.c.w*2.), select(0., clamp(min(d+2.5, min(s-6., v.k.z-6.-s))/3.+.5, 0., 1.), M.d.x > .5)); }
