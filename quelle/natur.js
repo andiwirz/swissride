@@ -28,7 +28,7 @@ function hausstil(h) {
 // a: max. Beschleunigung, p: Leistung je kg, cw: Luftwiderstand, L: Radstand
 const FAHRZEUGE = [
   { name: "Velo", zweirad: true, tritt: 1, licht: 1, bug: .86, heck: -.78, hoch: 1.69, L: 1.01, vorn: .555, hinten: -.455, breite: .5, lenk: .62, cam: [4.6,1.75,1.1], auge: [.36,1.55], vmax: 25, rueck: 1.5 },
-  { name: "Töff", zweirad: true, licht: 1, bug: 1.04, heck: -1.01, hoch: 1.73, L: 1.425, vorn: .735, hinten: -.69, breite: .75, lenk: .55, cam: [5.6,2.0,1.05], auge: [.12,1.58], vmax: 56, rueck: 1.2 },
+  { name: "Töff", zweirad: true, licht: 1, bug: 1.04, heck: -1.01, hoch: 1.73, L: 1.425, vorn: .735, hinten: -.69, breite: .75, lenk: .55, cam: [5.6,2.0,1.05], auge: [.12,1.58], vmax: 70, rueck: 1.2 },
   { name: "Auto", licht: 1, bug: 2.50, heck: -2.05, hoch: 1.24, L: 2.93, vorn: 1.559, hinten: -1.376, breite: 1.98, spur: .90, lenk: .58, cam: [7.6,2.5,.85], auge: [.47,1.04], vmax: 69, rueck: 9 },
   { name: "Traktor", licht: 1, bug: 2.25, heck: -1.95, hoch: 2.87, L: 2.28, vorn: 1.42, hinten: -.86, breite: 2.2, spur: .87, lenk: .80, cam: [10,3.9,1.7], auge: [-.52,2.30], vmax: 14, rueck: 6 },
   { name: "Drohne", flug: true, vmax: 28, L: 1, vorn: .3, hinten: -.3, breite: .7, cam: [2.9,1.0,.15], auge: [.28,.07] },

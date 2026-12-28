@@ -9,4 +9,5 @@ modelle/*.dll
 __pycache__/
 *.png
 modelle/privat/
+dist/*-full.html
 dist/*-baeume.html

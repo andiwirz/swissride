@@ -42,7 +42,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -63,6 +63,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/schilder.js` | Tempotafeln, Strassenlampen und Ampeln umfahren: knicken, abreissen, kippen (`schildTakt`) |
 | `quelle/glocken.js` | Kirchenglocken: Türme suchen, Läuteplan (`gelaeut`), Schweizer Zeit |
 | `quelle/tunnel.js` | Tunnel, Unterführungen und Galerien: Höhenlinie, Portale, Röhren, Verzweigungen, Loch im Gelände, Kollision, Licht |
+| `quelle/strassenbett.js` | Ebenes Strassenbett mit Böschung: Höhen je Strasse (`sbRechne`, `sbGlatt`, `sbKnoten`), eingerechnet wird es im Arbeiter (`bett`) |
+| `quelle/dach.js` | Dächer als fester Boden: `dachHoehe`, `hausdach` |
 | `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen, dazu an Bergstrassen am Hang |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
 | `quelle/stege.js` | Bäche unter Strassen und Wegen: Stege, Durchlässe, Öffnungen eingedolter Bäche; gedeckte Brücken öffnen |
@@ -141,9 +143,9 @@ Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schat
 Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). **Bäume, Wiese, Strassenlampen, Hecken und acht Autos sind selbst gebaut**, ohne etwas aus fremden Modellen zu übernehmen, und dürfen weitergegeben werden (Wunsch von Andi). `npm run bauen` erzeugt zwei Dateien:
 
 - `dist/swissride.html`: alles Eigene. Diese Datei darf veröffentlicht werden.
-- `dist/swissride-baeume.html`: dasselbe und dazu zwölf fremde Autos und der fremde Charakter, siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `auto_*.json` oder `parkautos.json` liegt.
+- `dist/swissride-full.html`: dasselbe und dazu zwölf fremde Autos und der fremde Charakter, siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `auto_*.json` oder `parkautos.json` liegt.
 
-**Fremde Modelle, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen**, auch nicht umgewandelt: Die TurboSquid-Lizenz verbietet das Weitergeben, das GitHub-Repo ist öffentlich, bei den Autos kommen Markenrechte dazu, und bei Audi A7 und Aston Martin ist die Herkunft nicht einmal bekannt. `tests/einheiten.mjs` prüft mit Stichproben, dass nichts davon in der öffentlichen Datei steckt. In `modelle/privat/` liegen noch umgewandelte Bäume, Gras und Lampen aus fremden Paketen; sie werden nicht mehr benützt.
+**Fremde Modelle, `modelle/privat/` und `dist/*-full.html` nie committen oder veröffentlichen**, auch nicht umgewandelt: Die TurboSquid-Lizenz verbietet das Weitergeben, das GitHub-Repo ist öffentlich, bei den Autos kommen Markenrechte dazu, und bei Audi A7 und Aston Martin ist die Herkunft nicht einmal bekannt. `tests/einheiten.mjs` prüft mit Stichproben, dass nichts davon in der öffentlichen Datei steckt. In `modelle/privat/` liegen noch umgewandelte Bäume, Gras und Lampen aus fremden Paketen; sie werden nicht mehr benützt.
 
 `NADEL` ist die Nummer der ersten Nadelbaum-Art (8); davor stehen alle Laubbäume, danach Fichte, Föhre und Lärche. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
 
@@ -162,6 +164,16 @@ Die Vektorkacheln liefern nur die Mittellinie. `breite` im Arbeiter kombiniert d
 3. **Luftbild** (`randImLuftbild`), wo die Vermessung nichts hergibt.
 
 Danach gleicht `angleichen` in `netz.js` die Breiten an: Zwei Linien derselben Strasse gehen über 18 m ineinander über, kurze Stücke und Brücken übernehmen die Breite der Nachbarn. `eckenPlan` rundet Einmündungen aus. `l.kl` ist die obere Grenze der Klasse (0 = unbekannt).
+
+## Strassenbett
+
+Wunsch von Andi (`strassenbett.js`, Namen beginnen mit `sb`, Zahlen in `BETT` und `BANK`). Das Gelände besteht aus Dreiecken, die nichts von der Strasse wissen: Am Hang lief der Belag über ihre Kanten, an Bächen in die Mulde. Jede Strasse und jeder Feldweg bekommt darum ein Bett, quer eben, längs geglättet, mit Böschung bis 9 m daneben.
+
+- Es wird **ins Gelände selbst gerechnet**, in die Kacheln der Stufe 18. `boden()` liefert danach von selbst die neue Höhe. Das unveränderte Gelände gibt `sbRoh`, es bleibt in `t.roh`.
+- Eine Kachel erscheint erst mit ihrem Bett, spätestens nach 5 s ohne. Ändert sich das Bett später (Strasse neu gemessen), steigt `t.z` um 1/64: Daran merken Pfosten, Tafeln und Lampen, dass sie neu zu stellen sind. Darum immer `bodT.z >= 18` schreiben, nie `=== 18`.
+- Höhe: der mittlere von fünf Werten quer zur Strasse, dann `sbGlatt`. Abgetragen werden höchstens 60 cm, sonst lägen Dorfstrassen im Graben. Tiefe Mulden bleiben, dort baut `stege.js`. Einmal gerechnete Höhen ändern sich nicht mehr, sonst passen Nachbarkacheln nicht zusammen.
+- An Brücken und Tunnelportalen läuft das Bett aus, unter Gleisen bleibt der Boden. Bäume daneben rücken mit (`baumschnitt.js`).
+- Gemessen an elf Orten: Querneigung im Mittel 0,1 bis 0,3 % statt 2 bis 6,5 %. Fusswege haben kein Bett, ebenso das gröbere Gelände in der Ferne.
 
 ## Leitplanken
 
@@ -194,7 +206,7 @@ Tankstellen, Perrondächer und Unterstände sind bei swisstopo nur eine schweben
 
 Fassaden sind sonst erfunden. `quelle/eigenhaus.js` kann einzelne Gebäude genau nachbauen (`nachbau`: Wände mit Öffnungen, Klötze, Beläge) oder nur umfärben (`farben`: Fassade, Erdgeschoss, Rahmen, Storen, Türen). Das Format steht oben in der Datei, die Werkstoffe (Art ab 20) zeichnet `stoff` im Shader.
 
-- **Die Beschreibungen bleiben lokal** (`modelle/privat/haus.json`, nur in `dist/swissride-baeume.html`): Sie zeigen, wo jemand wohnt. Nie eine Adresse in eine Datei des Repos schreiben, auch nicht in Tests oder Commit-Nachrichten (geprüft in `tests/einheiten.mjs`). Fotos und Baupläne sind nur Vorlage und werden nie eingebaut.
+- **Die Beschreibungen bleiben lokal** (`modelle/privat/haus.json`, nur in `dist/swissride-full.html`): Sie zeigen, wo jemand wohnt. Nie eine Adresse in eine Datei des Repos schreiben, auch nicht in Tests oder Commit-Nachrichten (geprüft in `tests/einheiten.mjs`). Fotos und Baupläne sind nur Vorlage und werden nie eingebaut.
 - Neues Haus färben: in `modelle/privat/hausfarben.json` eine Zeile «Strasse Nummer» mit der Farbe vom Foto eintragen, `node modelle/privat/haus.mjs`, bauen. Das Skript findet das Gebäude ohne Netz (`hausquartier.json`, rund 900 m) und rechnet zurück, dass die Bildabstimmung Farben kräftiger macht. Steht dieselbe Nummer mehrmals in der Nähe, hilft `ort`; nennen die Daten nur das Dach der Garage, hilft `traufe` (sonst fehlen oben die Fenster).
 - Neue Gegend: `node modelle/privat/quartier.mjs <Breite> <Länge>` holt rund 700 m im Umkreis nach `hausquartier.json`, danach wie oben. Steht eine Nummer nicht in den Kacheln, genügt `ort`.
 - `boeden` kann als sechsten Wert eine Höhe über dem Gelände haben (sonst 2 cm). Das Gelände kommt in Stufen und wird dabei höher oder tiefer: `belagSchritt` legt die Beläge jedes Mal neu aus, die Kante reicht 20 cm in den Boden. Vorher lagen sie auf der ersten groben Stufe und schwebten. Feste Platten (`kloetze`) brauchen oben 9 cm, sonst stösst das Gelände hindurch. `flecken` legt ein Stück Luftbild von nebenan über einen Bereich, wo das Bild noch die Baustelle zeigt: So wächst dort echtes Gras.
@@ -315,7 +327,11 @@ Drei Fahrprofile (`PROFILE`): Arcade, Ausgewogen (ab Werk), Simulation. Sie best
 
 **Bergab nicht hüpfen:** Das Gelände besteht aus ebenen Dreiecken, bei Tempo wäre jede Kante eine Schanze. Darum rundet `schritt` die Höhe unter den Rädern in Fahrtrichtung (`rund`), und `kleb` zieht das Fahrzeug nach, wenn der Boden sanft wegfällt. Erst über einer Stufe von mehr als 30 bis 90 cm fliegt es. Ein neuer Belag gilt erst, wenn er dreimal nacheinander gemessen wurde (`grundWart`), sonst flattern Klang und Haftung. Die Kamera geht mit dem Hang hinter dem Fahrzeug hoch (`kamHang`).
 
+**Fliegen und landen:** In der Luft wirkt kein Hangabtrieb, die Nase folgt der Flugbahn und kurz vor dem Boden dem Hang. Beim Aufsetzen bleiben 30 % der Fallgeschwindigkeit gegenüber dem Hang, der Rest schluckt die Federung. Auf den Boden gesetzt (`gAlt === null`, über 5 m) wird nur, wenn neues Gelände geladen wurde: Vorher zog es das Fahrzeug an Felsstufen dutzende Male auf den Boden (Abfahrt vom Margelchopf). Geprüft von `steilhang` in `tests/manoever.mjs`.
+
 **Lenkung bei hohem Tempo ist absichtlich nicht echt** (Wunsch von Andi): Mit echter Haftung dreht ein Auto bei 120 nur 15° je Sekunde, mit Tasten fühlt sich das an, als lenke es nicht. `griff` in `FW` lässt den Seitenhalt darum mit dem Tempo wachsen (im Code `kq`): bei 120 rund 31° je Sekunde in Arcade, 28° in Ausgewogen, 21° in Simulation. Bremsweg, Wanken und Schräglage rechnen weiter ohne `kq`. Damit kurzes Antippen fein bleibt, läuft die Lenkung sanft an.
+
+**Der Töff ist absichtlich kräftig** (Wunsch von Andi): 130 kW und 135 Nm, wie ein grosses Naked Bike. Wichtig ist der Zug ohne Shift, denn dann gibt der Motor nur 68 % (`teil`). Dass das Vorderrad nicht steigt, besorgt der Schlupfregler (`tcZiel`); wer Kraft, Schwerpunkt oder Haftung ändert, prüft das mit allen drei Profilen am Berg und über Kuppen.
 
 Nach jeder Änderung an der Physik zuerst `npm run fahrwerk -- --pruefen`: `tests/fahrwerk.mjs` rechnet `physik.js` in Node auf künstlichem Boden, die Sollwerte stehen in `urteile()`. Mit `PHYSIK=<datei>` misst es einen anderen Stand zum Vergleich.
 
@@ -348,6 +364,15 @@ Wunsch von Andi: Wer durch Gras oder Erde fährt, soll es sehen (`spuren.js`). J
 ## Zusammenstösse
 
 Jedes andere Fahrzeug (geparkt, im Verkehr, stehen gelassen) ist ein Körper mit Masse und Trägheit (`koerper.js`). Wer steht, schläft und kostet nichts, ein Stoss weckt ihn. Das eigene Fahrzeug rechnet `physik.js`, stösst aber mit denselben Gleichungen. Wände, Stämme und Masten laufen über `stoesstWelt`; `wandArt` sagt danach, was es war (1 Haus, 2 Baum, 3 Mast, 4 Geländer oder Leitplanke, 8 Hecke), und bestimmt das Geräusch. Kein Überschlag und kein Schadensmodell.
+
+## Dächer sind fest
+
+Wunsch von Andi (`dach.js`): Auto, Töff, Drohne und Leute landen auf Hausdächern, statt hineinzufallen. `strasse3` fragt `hausdach` nach der Dachfläche unter jedem Rad.
+
+- Das gilt nur für den, der schon höher als 1,2 m über dem Gelände ist, und nur für Flächen höchstens 50 cm darüber. So hebt ein Vordach oder das Dach einer Tankstelle niemanden hinauf. Flächen über 60° sind Wände.
+- `s.aufDach`: Die Mitte des Fahrzeugs sitzt auf (`dachMitte`), sonst tauchte es am First ein. Räder über der Kante hängen 1,2 m tiefer (`HAUSDACH.kante`), so kippt es hinunter. Auf dem Dach zählt der Belag als Asphalt, Spuren gibt es keine.
+- In der Luft halten nur Wände auf (`nurWand` in `strahl`). Wer beim Hinunterrutschen in der Hauswand steckt, wird nach aussen gedrückt (`aussen` in `bewegeEin`).
+- Wer von drinnen nach draussen will (Ort in einem Haus geladen), darf weiterhin hinaus. Alles gilt nur mit dem Schalter `o_kollision`.
 
 ## Zu Fuss, ein- und aussteigen
 
