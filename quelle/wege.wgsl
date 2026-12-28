@@ -4,16 +4,20 @@ struct Fenster { c: vec4f, d: vec4f } // Mitte, halbe Breite, Texelgrösse
 struct SV { @builtin(position) o: vec4f, @location(0) q: vec2f, @location(1) @interpolate(flat) b: vec4f, @location(2) @interpolate(flat) k: vec4f, @location(3) @interpolate(flat) l: vec3f }
 @vertex fn segV(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) k: vec4f) -> SV {
   let d = a.zw-a.xy; let l = max(length(d), .001); let t = d/l; let n = vec2f(-t.y, t.x); let e = max(max(b.x,b.y),max(b.z,b.w))+1.55+M.c.w*2.+M.d.x*5.; let f = array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(1,1),vec2f(0,-1),vec2f(1,1),vec2f(0,1))[i];
-  var o: SV; if ((k.x > 9.5) != (M.d.x > .5)) { return o; } o.q = vec2f(mix(-e, l+e, f.x), f.y*e); let w = a.xy+t*o.q.x+n*o.q.y; o.o = vec4f((w-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(select(k.x, k.x-10., k.x > 9.5), k.yzw); o.l = vec3f(l, t); return o;
+  var o: SV; if ((k.x > 9.5) != (M.d.x > .5)) { return o; }
+  if (k.x > 6.5 && k.x < 9.5) { let s = a.w+.3; o.q = (f*vec2f(2.,1.)-vec2f(1.,0.))*s; o.o = vec4f((a.xy+o.q-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(k.x, a.z, 0., k.w); o.l = vec3f(1.,1.,0.); return o; } o.q = vec2f(mix(-e, l+e, f.x), f.y*e); let w = a.xy+t*o.q.x+n*o.q.y; o.o = vec4f((w-M.c.xy)/M.c.z, 0., 1.); o.b = b; o.k = vec4f(select(k.x, k.x-10., k.x > 9.5), k.yzw); o.l = vec3f(l, t); return o;
 }
 fn md(a: f32, b: f32) -> f32 { return a-b*floor(a/b); }
-@fragment fn segF(v: SV) -> @location(0) vec4f { // k: Art (0 Hauptstrasse, 1 Strasse, 2 Kiesweg, 3 Fussweg, 4 Bach, 5 Flussrichtung, 6 Bahngleis), Weglänge, Gesamtlänge, innerorts
+@fragment fn segF(v: SV) -> @location(0) vec4f {
+  if (v.k.x > 6.5) { // ausgerundete Ecke: ausserhalb des Kreises, zwischen den beiden Berührungspunkten
+    let n = v.b.x*v.b.w-v.b.y*v.b.z; let e = vec2f(v.q.x*v.b.w-v.q.y*v.b.z, v.b.x*v.q.y-v.b.y*v.q.x)/n; let d = min(length(v.q)-v.k.y, v.k.y+1.6-max(dot(v.q, v.b.xy), dot(v.q, v.b.zw))/v.k.y); if (min(e.x, e.y) < 0. || d < -1.5) { return vec4f(0.); } return vec4f(clamp(d/3.+.5, 0., 1.), 0., select(0., v.k.w, d > -M.c.w*2.), 0.); }
+  // k: Art (0 Hauptstrasse, 1 Strasse, 2 Kiesweg, 3 Fussweg, 4 Bach, 5 Flussrichtung, 6 Bahngleis), Weglänge, Gesamtlänge, innerorts
   let l = v.l.x; let t = clamp(v.q.x/l, 0., 1.); let li = mix(v.b.x, v.b.z, t); let re = mix(v.b.y, v.b.w, t); let d = select(re, li, v.q.y > 0.)-length(vec2f(v.q.x-t*l, v.q.y)); let art = v.k.x; let r = clamp(d/3.+.5, 0., 1.);
   if (art > 5.5) { let s = v.k.y+v.q.x; return vec4f(r, clamp((.05-abs(abs(v.q.y)-.7525*v.k.w))/.8+.5, 0., 1.), select(0., .475, d > -M.c.w*2.), select(0., clamp(min(d+2.5, min(s-6., v.k.z-6.-s))/3.+.5, 0., 1.), M.d.x > .5)); }
   if (art > 3.5) { let w = (atan2(v.l.z, v.l.y)/6.2832+.5)*.39+.01; if (art > 4.5) { return vec4f(0., 0., select(0., w, d > 0.), 0.); } return vec4f(0., 0., select(0., w, d > -M.c.w*2.), r); }
   let s = v.k.y+v.q.x; let c = v.q.y-(li-re)*.5; var m = -1.; if (art < .5) { m = min(.075-abs(c), 1.5-abs(md(s,9.)-1.5)); if (v.k.w < .5) { m = max(m, .07-abs(min(li-v.q.y, re+v.q.y)-.24)); } } else if (art > 1.5 && art < 2.5 && v.k.w < .5) { m = min(min(.24-abs(c), s-5.), v.k.z-5.-s); }
   m = min(m, min(v.q.x, l-v.q.x)+.02); let b = select(select(.55, .8, v.k.w > .5), select(.8, 1., v.k.w > .5), art < 1.5);
-  return vec4f(r, clamp(m/.8+.5, 0., 1.), select(0., b, d > -M.c.w*2.), select(0., clamp(min(d+select(select(2., 3.5, art < 1.5), 5.5, art < .5), min(s-6., v.k.z-6.-s))/3.+.5, 0., 1.), M.d.x > .5)); // a bei Brücken: Boden darunter
+  return vec4f(r, clamp(m/.8+.5, 0., 1.), select(0., b, d > -M.c.w*2.), select(0., clamp(min(d+select(select(1.2, 1.8, art < 1.5), 2.8, art < .5), min(s-6., v.k.z-6.-s))/3.+.5, 0., 1.), M.d.x > .5)); // a bei Brücken: Boden darunter
 }
 @vertex fn flV(@location(0) p: vec2f) -> @builtin(position) vec4f { return vec4f((p-M.c.xy)/M.c.z, 0., 1.); }
 @vertex fn vollV(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1., 0., 1.); }

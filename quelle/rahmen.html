@@ -82,6 +82,7 @@ button{cursor:pointer;touch-action:manipulation}
 #meldung{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 #meldung.an{opacity:1}
 #quelle{position:fixed;left:0;right:0;bottom:0;padding:3px 10px;font-size:12px;background:rgba(16,24,20,.6);z-index:2;display:flex;gap:10px;align-items:center;height:22px;overflow:hidden;white-space:nowrap}
+#quelle a,details a{color:inherit}
 #griffe{display:none;position:fixed;right:var(--r);bottom:236px;grid-template-columns:62px 62px;gap:8px;z-index:4}
 #griffe button{height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(16,24,20,.55);font-size:12.5px;padding:0;touch-action:none}#griffe button.an{background:#fff;color:var(--tinte)}
 #stick{display:none;position:fixed;left:calc(var(--l) + 8px);bottom:150px;width:130px;height:130px;border-radius:50%;background:rgba(16,24,20,.45);border:2px solid rgba(255,255,255,.5);z-index:4;touch-action:none}
@@ -135,7 +136,8 @@ button{cursor:pointer;touch-action:manipulation}
     <h2>Bild</h2>
     <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
     <p class="mess" id="gpuwarnung" hidden></p>
-    <label>Bäume <input id="o_baum" type="checkbox" checked></label>
+    <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
+    <label>Strassenlampen und Tempotafeln <input id="o_zeug" type="checkbox" checked></label>
     <label>Verkehr <input id="o_verkehr" type="checkbox" checked></label>
     <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
     <label>Gras <input id="o_gras" type="checkbox" checked></label>
@@ -157,7 +159,7 @@ button{cursor:pointer;touch-action:manipulation}
     </dl></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
-    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Hecken, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>
@@ -169,7 +171,7 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="griffe" role="group" aria-label="Bedienung"><button type="button" data-tun="kamera" aria-label="Kamera wechseln">Kamera</button><button type="button" data-tun="hupe">Hupe</button><button type="button" data-taste="ShiftLeft" id="g_voll">Sprint</button><button type="button" data-taste="Space" id="g_brems">Bremse</button></div>
 <div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>
 <div id="meldung" role="status"></div>
-<div id="quelle"><span>© swisstopo</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, CC0</span></div>
+<div id="quelle"><span>© swisstopo</span><span>Hecken, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, CC0</span></div>
 
 <div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
   <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>

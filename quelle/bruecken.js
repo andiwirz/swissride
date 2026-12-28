@@ -1,14 +1,18 @@
   /* ---------- Brücken ----------
      Die Bauwerke kommen von swisstopo. Rund jede zwölfte Brücke der Karte fehlt dort, meist Stege: Diese bekommen eine eigene Platte zwischen den beiden Ufern (Arbeiter: platte).
+     Zwei Dinge passen bei den vorhandenen oft nicht zur Strasse: Sie sind schmaler als die gezeichnete Fahrbahn (Nebenstrassen 3,3 statt 4,2 m), und sie hören auf, bevor das Ufer ihre Höhe hat.
+     Darum liegt dort knapp darunter eine eigene in Strassenbreite (mittelStueck) und an jedem Ende eine, die der Strasse nach aussen folgt, bis der Boden hoch genug ist (uferStueck).
      Alle langen, hohen Brücken bekommen Pfeiler, swisstopo liefert nur die Fahrbahnplatte. Linien von Brücken sind an beiden Enden um UEBER Meter verlängert (karte im Arbeiter). */
-  const UEBER = 7, PFEILER = { feld: 26, hoch: 3.2, dick: .95 }; let platteLaeuft = false;
+  const UEBER = 7, PFEILER = { feld: 26, hoch: 3.2, dick: .95 }, TIEFER = .055, UFERWEIT = 18; let platteLaeuft = 0, plattenNr = 0; // TIEFER: bauDazu hebt um 3 cm, die eigene Platte liegt also 2,5 cm unter der von swisstopo
   const aufLinie = (l, d) => { const L = l.len, p = l.p; let a = 0, b = L.length-1; while (b-a > 1) { const m = (a+b)>>1; if (L[m] <= d) a = m; else b = m; } const e = L[b]-L[a] || 1, t = klemm((d-L[a])/e, 0, 1), dx = p[b*2]-p[a*2], dy = p[b*2+1]-p[a*2+1]; return { x: p[a*2]+dx*t, y: p[a*2+1]+dy*t, tx: dx/e, ty: dy/e, l: l.b[a*2]+(l.b[b*2]-l.b[a*2])*t, r: l.b[a*2+1]+(l.b[b*2+1]-l.b[a*2+1])*t }; }; // Ort, Richtung und halbe Breiten nach d Metern
   const laenge = l => l.len[l.len.length-1];
   const lotAuf = (l, x, y) => { const p = l.p; let best = null; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], n = Math.hypot(dx, dy) || 1e-6, t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(n*n), 0, 1), d = Math.hypot(x-p[i]-dx*t, y-p[i+1]-dy*t); if (!best || d < best.d) best = { d, s: l.len[i/2]+n*t, tx: dx/n, ty: dy/n }; } return best; };
+  const gleicheBahn = (m, l) => m.art < 4 === l.art < 4; // mitten auf einer Brücke kann die Strassenklasse wechseln (Nydeggbrücke)
   function brueckenEnde(l, hinten, tiefe = 0) { // Höhe des Ufers und wie weit es noch ist: Am Rand einer Kartenkachel geht die Brücke in der nächsten weiter. null: Gelände noch nicht da
     const E = aufLinie(l, hinten ? laenge(l)-UEBER : UEBER), v = hinten ? 1 : -1, ax = E.tx*v, ay = E.ty*v;
-    if (tiefe < 8) for (const e of netzK.values()) if (e.st === 2 && e.br) for (const m of e.linien) { if (m === l || !m.bruecke || m.art !== l.art || boxAbst(m.box, E.x, E.y) > 3) continue; const q = lotAuf(m, E.x, E.y), c = q.tx*ax+q.ty*ay; if (q.d > 1.6 || Math.abs(c) < .85) continue; const rest = c > 0 ? laenge(m)-UEBER-q.s : q.s-UEBER; if (rest > 2) { const r = brueckenEnde(m, c > 0, tiefe+1); return r && { w: rest+r.w, h: r.h }; } }
-    const g = [0, 2.5].map(d => boden(E.x+ax*d, E.y+ay*d)); return g.includes(undefined) || !(bodT.z >= 15 || bodT.kunst) ? null : { w: 0, h: Math.max(...g) };
+    if (tiefe < 8) for (const e of netzK.values()) if (e.st === 2 && e.br) for (const m of e.linien) { if (m === l || !m.bruecke || !gleicheBahn(m, l) || boxAbst(m.box, E.x, E.y) > 3) continue; const q = lotAuf(m, E.x, E.y), c = q.tx*ax+q.ty*ay; if (q.d > 1.6 || Math.abs(c) < .85) continue; const rest = c > 0 ? laenge(m)-UEBER-q.s : q.s-UEBER; if (rest > 2) { const r = brueckenEnde(m, c > 0, tiefe+1); return r && { w: rest+r.w, h: r.h }; } }
+    const W = folge(l, hinten), g = [0, 2.5, ...(W ? [2,4,6,8,10,12,14,16] : [])].map((d, i) => i > 1 && W[d] ? boden(W[d].x, W[d].y) : boden(E.x+ax*d, E.y+ay*d)); if (W === null || g.includes(undefined) || !(bodT.z >= 15 || bodT.kunst)) return null; const h = Math.max(g[0], g[1]), q = i => i < 0 ? g[0] : g[i+2];
+    if (W) for (let i = -1; i < 5; i++) if (Math.abs(q(i+1)-q(i)) < .5) return { w: 0, h: i < 0 ? h : Math.max(h, q(i)-klemm((q(i+2)-q(i))/4, -.15, .15)*(i+1)*2) }; return { w: 0, h }; // beginnt die Brücke erst unten im Graben, zählt die Strasse dahinter
   }
   const RUNDUM = [[0,0],[1,0],[-1,0],[0,1],[0,-1]];
   function eigenePlatte(l) { // Punkte x, y, z, halbe Breite links und rechts. 0: nicht nötig, null: später nochmals fragen
@@ -16,7 +20,40 @@
     if (orte.filter(([, p]) => RUNDUM.some(([a, b]) => deckHoehe(p.x+a, p.y+b, 1e9) !== undefined)).length > orte.length*.7) return 0;
     const A = brueckenEnde(l, false), B = brueckenEnde(l, true); if (!A || !B) return null; const Z = d => A.h+(B.h-A.h)*(d-UEBER+A.w)/(A.w+T-2*UEBER+B.w || 1); let tief = 0, hoch = 0, haus = 0;
     for (const [d, p] of orte) { const g = boden(p.x, p.y), z = Z(d); if (g === undefined) return null; tief = Math.max(tief, z-g); hoch = Math.max(hoch, g-z); if (strahl(p.x, p.y, z-1, p.x+.01, p.y+.01, z+8) <= 1) haus++; } if (tief < .7 || hoch > 1.2 || haus > orte.length*.3) return 0; // ebenerdig, unter dem Boden oder überdacht (die gedeckten Brücken sind bei swisstopo Häuser)
-    const aus = [], n = Math.max(1, Math.ceil((T-2*UEBER+3)/4)); for (let i = 0; i <= n; i++) { const d = UEBER-1.5+(T-2*UEBER+3)*i/n, p = aufLinie(l, d); aus.push(p.x, p.y, Z(d)+.02, Math.max(p.l, .9)+.35, Math.max(p.r, .9)+.35); } return aus;
+    const aus = [], n = Math.max(1, Math.ceil((T-2*UEBER+3)/4)); for (let i = 0; i <= n; i++) { const d = UEBER-1.5+(T-2*UEBER+3)*i/n, p = aufLinie(l, d); aus.push(p.x, p.y, Z(d)+.02, Z(d)+.02, Math.max(p.l, .9)+.35, Math.max(p.r, .9)+.35); } l.hoch = [Z(UEBER), Z(T-UEBER)]; return aus;
+  }
+  function deckBei(x, y, z, rand = 0) { // oberste Platte genau über dem Punkt, höchstens 80 cm über oder unter z; deckHoehe zählt dagegen bis 60 cm über den Rand hinaus
+    const D = decks.get(Math.floor(x/DZ)+"/"+Math.floor(y/DZ)), f = rand/.6+1e-4; let best; if (D) for (const d of D) { const p = x-d.x, q = y-d.y, u = (p*d.cy-q*d.cx)/d.nz, w = (q*d.bx-p*d.by)/d.nz; if (u < -d.tb*f || w < -d.tc*f || 1-u-w < -d.ta*f) continue; const h = d.h+u*d.bz+w*d.cz; if (Math.abs(h-z) < .8 && (best === undefined || h > best)) best = h; } return best; }
+  function deckStapel(x, y) { const H = []; for (let bis = 1e9, h; H.length < 6 && (h = deckHoehe(x, y, bis)) !== undefined; bis = h-2.6) H.push(h); return H; } // Oberseiten aller Brücken über diesem Punkt, von oben nach unten
+  const deckOffen = (x, y, z) => { if (deckBei(x, y, z) !== undefined) return false; const g = boden(x, y); return g === undefined || g < z-.25; }; // hier wäre unter der Fahrbahn Luft
+  const deckQuer = (p, z) => { const q = Math.min(1.2, Math.max(.3, Math.min(p.l, p.r)*.5)), a = deckBei(p.x-p.ty*q, p.y+p.tx*q, z), b = deckBei(p.x+p.ty*q, p.y-p.tx*q, z); return a === undefined || b === undefined ? 0 : klemm((a-b)/(2*q), -.1, .1); }; // Quergefälle, positiv: links höher
+  function mittelStueck(l) { // Punkte x, y, Höhe links und rechts, halbe Breite links und rechts. 0: nicht nötig, null: später nochmals fragen
+    const T = laenge(l), von = UEBER-1, n = Math.max(2, Math.ceil((T-2*von)/3)), S = []; for (let i = 0; i <= n; i++) { const d = von+(T-2*von)*i/n, p = aufLinie(l, d); p.d = d; p.H = deckStapel(p.x, p.y); if (!p.H.length) for (const [a, b] of RUNDUM) { p.H = deckStapel(p.x+a, p.y+b); if (p.H.length) break; } S.push(p); }
+    if (S.filter(p => p.H.length).length < S.length*.6) return eigenePlatte(l); if (l.art > 3) return 0;
+    const A = brueckenEnde(l, false), B = brueckenEnde(l, true); if (!A && !B) return null; // Welche der Brücken über diesem Punkt ist es? Die Ufer sagen, wie hoch sie etwa liegen muss
+    const soll = p => A && B ? A.h+(B.h-A.h)*(p.d-UEBER+A.w)/(A.w+T-2*UEBER+B.w || 1) : (A || B).h, frei = p => A && B ? 2.5+(A.w+T+B.w)*.03 : 2.5+.1*(A ? A.w+p.d : B.w+T-p.d);
+    for (const p of S) if (p.H.length) { const z = p.H.reduce((a, h) => Math.abs(h-soll(p)) < Math.abs(a-soll(p)) ? h : a); if (Math.abs(z-soll(p)) < frei(p)) p.z = z; } const da = S.filter(p => p.z !== undefined); if (da.length < S.length*.6) return 0; l.hoch = [da[0].z, da[da.length-1].z];
+    S.forEach((p, i) => { if (p.z !== undefined) { p.m = deckQuer(p, p.z); return; } let a = i, b = i; while (a >= 0 && S[a].neu) a--; while (b < S.length && S[b].z === undefined) b++; const u = S[a], w = S[b]; p.neu = true; p.m = 0; p.z = u && w ? u.z+(w.z-u.z)*(i-a)/(b-a) : (u || w).z; });
+    let schmal = 0; const aus = []; for (const p of S) { const zl = p.z+p.m*p.l, zr = p.z-p.m*p.r; if (deckOffen(p.x-p.ty*(p.l-.05), p.y+p.tx*(p.l-.05), zl) || deckOffen(p.x+p.ty*(p.r-.05), p.y-p.tx*(p.r-.05), zr)) schmal++; const L = Math.max(p.l, .9)+.35, R = Math.max(p.r, .9)+.35; aus.push(p.x, p.y, p.z+p.m*L-TIEFER, p.z-p.m*R-TIEFER, L, R); }
+    return schmal > S.length*.2 ? aus : 0;
+  }
+  function folge(l, hinten) { // der Strasse vom Ende der Brücke nach aussen folgen, jeden Meter ein Punkt, Breiten in Gehrichtung. 0: geht als Brücke weiter, null: Breiten noch nicht gemessen
+    const v = hinten ? 1 : -1, E = aufLinie(l, hinten ? laenge(l)-UEBER : UEBER), P = [{ x: E.x, y: E.y, tx: E.tx*v, ty: E.ty*v, l: hinten ? E.l : E.r, r: hinten ? E.r : E.l }], nah = []; let leer = 0;
+    for (const e of netzK.values()) if (e.st === 2) for (const m of e.linien) if (m !== l && m.art < 4 && boxAbst(m.box, E.x, E.y) < UFERWEIT+2) nah.push(m);
+    while (P.length <= UFERWEIT && leer < 4) { const a = P[P.length-1], x = a.x+a.tx, y = a.y+a.ty; let b = null; for (const m of nah) { if (boxAbst(m.box, x, y) > 2) continue; const q = lotAuf(m, x, y), c = q.tx*a.tx+q.ty*a.ty; if (q.d > 1.8 || Math.abs(c) < .75) continue;
+        if (m.bruecke) { if (P.length < 3 && gleicheBahn(m, l) && q.s > UEBER-2 && q.s < laenge(m)-UEBER+2 && (c > 0 ? laenge(m)-UEBER-q.s : q.s-UEBER) > 2) return 0; continue; } const w = q.d+(m.art === l.art ? 0 : .8); if (!b || w < b.w) b = { m, s: q.s, c, w }; }
+      if (!b) { leer++; P.push({ ...a, x, y }); continue; } leer = 0; if (b.m.st < 2) return null; const p = aufLinie(b.m, b.s); P.push(b.c > 0 ? p : { x: p.x, y: p.y, tx: -p.tx, ty: -p.ty, l: p.r, r: p.l }); } return P;
+  }
+  function uferStueck(l, hinten) { // wie mittelStueck, vom Ende der Brücke nach aussen
+    const W = folge(l, hinten); if (!W) return W; const n = W.length, G = [], tief = []; for (const p of W) { const g = boden(p.x, p.y); if (g === undefined || !(bodT.z >= 16 || bodT.kunst)) return null; G.push(g); tief.push(Math.min(g, ...[p.l-.15, .15-p.r].map(q => boden(p.x-p.ty*q, p.y+p.tx*q) ?? g))); }
+    const I = W[0], innen = deckStapel(I.x-I.tx, I.y-I.ty); if (!innen.length) return 0; const soll = l.hoch ? l.hoch[hinten ? 1 : 0] : G[0]; let z = innen.reduce((a, h) => Math.abs(h-soll) < Math.abs(a-soll) ? h : a), k0 = 0, noetig = false; if (Math.abs(z-soll) > (l.hoch ? 1.5 : 4)) return 0; const Z = [z];
+    for (let k = 0; k < n; k++) { const p = W[k], h = deckBei(p.x, p.y, z, .1); if (h === undefined) break; Z[k] = z = h; k0 = k; if (deckOffen(p.x-p.ty*(p.l-.05), p.y+p.tx*(p.l-.05), h) || deckOffen(p.x+p.ty*(p.r-.05), p.y-p.tx*(p.r-.05), h)) noetig = true; }
+    if (k0 > n-6) return 0; for (let k = k0+1; k < n; k++) { const h = deckBei(W[k].x, W[k].y, G[k]+.7, .1); if (h > G[k]) G[k] = tief[k] = h; } // dahinter schon die nächste Brücke
+    let ziel = 0, kost = 1e9; for (let j = k0+1; j+3 < n; j++) { const st = (G[j]-z)/(j-k0), a = (G[j+3]-G[j])/3; let auf = 0; for (let k = k0+1; k < j; k++) auf = Math.max(auf, G[k]-z-st*(k-k0)); // so steil wie die Strasse danach, nicht im Boden, am Rand kein Loch
+      const c = Math.abs(st-a)+Math.max(0, Math.abs(st)-.12)*2+Math.max(0, auf-.15)*2+Math.max(0, G[j]-tief[j]-.4)*.6; if (c < .17) { ziel = j; kost = c; break; } if (c+j*.01 < kost) { ziel = j; kost = c+j*.01; } }
+    if (!ziel || kost > .9) return 0; for (let k = k0+1; k <= ziel; k++) { Z[k] = z+(G[ziel]-z)*(k-k0)/(ziel-k0); if (Z[k]-tief[k] > .3) noetig = true; } if (!noetig) return 0;
+    const aus = [], dazu = (p, h, m, t) => { const L = Math.max(p.l, .9)+.35, R = Math.max(p.r, .9)+.35; aus.push(p.x, p.y, h+m*L-t, h-m*R-t, L, R); }; dazu({ ...I, x: I.x-I.tx, y: I.y-I.ty }, Z[0], 0, TIEFER+.02); let alt = -1;
+    for (let k = 0; k <= ziel; k++) { if (k !== 0 && k !== k0 && k !== ziel && (k-alt < 2 || ziel-k < 2 || Math.abs(k0-k) < 2)) continue; dazu(W[k], Z[k], k <= k0 ? deckQuer(W[k], Z[k]) : 0, k <= k0 ? TIEFER+.02 : .01); alt = k; } dazu(W[ziel+1], G[ziel+1], 0, .12); return aus; // das letzte Stück taucht in den Boden
   }
   function pfeilerBei(e, l) { // Pfeiler unter hohen Platten, neben den Strassen und Gleisen darunter
     const T = laenge(l)-2*UEBER, n = Math.round(T/PFEILER.feld); let neu = false; for (let i = 1; i < n; i++) for (const v of [0, 3, -3, 6, -6, 9, -9]) { const p = aufLinie(l, UEBER+T*i/n+v), z = deckHoehe(p.x, p.y, 1e9), g = boden(p.x, p.y); if (z === undefined || g === undefined || z-g < PFEILER.hoch) break; const q = klemm((p.l+p.r)*.3, .5, 2.6);
@@ -26,13 +63,16 @@
     return neu;
   }
   function pfeiler(v, O, p, u, o, a, b) { const E = [[-a,-b],[a,-b],[a,b],[-a,b]].map(([w, q]) => [p.x+p.tx*w-p.ty*q-O[0], p.y+p.ty*w+p.tx*q-O[1]]); for (let i = 0; i < 4; i++) { const A = E[i], B = E[(i+1)%4], L = Math.hypot(B[0]-A[0], B[1]-A[1]), n = [(B[1]-A[1])/L, -(B[0]-A[0])/L, 0], U = u-O[2], H = o-O[2]; for (const [P, h] of [[A,U],[B,U],[B,H],[A,U],[B,H],[A,H]]) v.push(P[0], P[1], h, ...n, 1); } }
-  function brueckenSchritt() {
-    if (platteLaeuft || saetze[2].offen || [...netzK.values()].some(e => e.st === 1)) return; let frei = 5;
-    for (const e of netzK.values()) { if (e.st !== 2 || !e.br) continue; let neu = false;
-      for (const l of e.linien) { if (!l.bruecke || l.fertig || l.st < 2 || l.warte > jetztB() || boxAbst(l.box, s.x, s.y) > 450) continue; if (frei-- <= 0) break; const m = aufLinie(l, laenge(l)/2); if (boden(m.x, m.y) === undefined || !(bodT.z >= 15 || bodT.kunst)) { l.warte = jetztB()+700; continue; }
-        if (!l.geprueft) { const p = eigenePlatte(l); if (p === null) { l.warte = jetztB()+1500; continue; } l.geprueft = 1; if (p) { platteLaeuft = true; const ep = epoche; auftrag({ art: "platte", p, dick: klemm(laenge(l)*.018, .3, .9) }).then(d => { platteLaeuft = false; if (ep !== epoche || e.st !== 2) return; bauDazu(d); (e.platten = e.platten || []).push(d); }, f => { platteLaeuft = false; console.warn("Brücke", f.message); }); break; } }
-        l.fertig = 1; if (l.art !== 3 || laenge(l) > 50) neu = pfeilerBei(e, l) || neu; }
-      if (neu) { if (e.pfeiler) { stuetzK.delete(e.pfeiler); e.pfeiler.gpu.destroy(); } e.pfeiler = netzAus(e.pv, e.pnull); e.pfeiler.orte = e.po; stuetzK.add(e.pfeiler); } if (frei <= 0 || platteLaeuft) return; }
+  function brueckenSchritt() { // das Nächste zuerst; teile: Mitte, Anfang und Ende je einmal erledigt
+    if ([...netzK.values()].some(e => e.st === 1)) return; const L = [], jetzt = jetztB();
+    for (const e of netzK.values()) if (e.st === 2 && e.br) for (const l of e.linien) if (l.bruecke && !l.fertig && !l.baut && l.st >= 2 && !(l.warte > jetzt)) { const w = boxAbst(l.box, s.x, s.y); if (w < 450 && bauDa(w+laenge(l))) L.push([w, e, l]); } L.sort((a, b) => a[0]-b[0]);
+    for (const [w, e, l] of L.slice(0, 6)) { if (platteLaeuft > 3) return; const m = aufLinie(l, laenge(l)/2), t = l.teile ??= [0, 0, 0]; if (!breiteDa(l) || boden(m.x, m.y) === undefined || !(bodT.z >= 15 || bodT.kunst)) { l.warte = jetzt+700; continue; }
+      if (!t[0]) { const p = mittelStueck(l); if (p === null && (w > 200 || (l.versuch = (l.versuch || 0)+1) < 20)) { l.warte = jetzt+1500; continue; } t[0] = 1; if (p) { platteBauen(e, l, p); continue; } }
+      if (!l.pf) { l.pf = 1; if ((l.art !== 3 || laenge(l) > 50) && pfeilerBei(e, l)) { if (e.pfeiler) { stuetzK.delete(e.pfeiler); e.pfeiler.gpu.destroy(); } e.pfeiler = netzAus(e.pv, e.pnull); e.pfeiler.orte = e.po; stuetzK.add(e.pfeiler); } }
+      for (const k of [1, 2]) { if (t[k]) continue; const p = l.art > 3 ? 0 : uferStueck(l, k === 2); if (p === null) continue; t[k] = 1; if (p) { platteBauen(e, l, p, 1); break; } } if (l.baut) continue;
+      if (t[1] && t[2]) l.fertig = 1; else l.warte = jetzt+1500; }
   }
-  const jetztB = () => performance.now();
-  function brueckenWeg(e) { for (const d of e.platten || []) bauWeg(d); if (e.pfeiler) { stuetzK.delete(e.pfeiler); e.pfeiler.gpu.destroy(); } e.platten = e.pfeiler = null; }
+  function platteBauen(e, l, p, ufer = 0) { platteLaeuft++; l.baut = true; const ep = epoche; auftrag({ art: "platte", p, dick: ufer ? .35 : klemm(laenge(l)*.018, .3, .9), ufer }).then(d => { platteLaeuft--; l.baut = false; if (ep !== epoche || e.st !== 2) return; d.eigen = ++plattenNr; bauDazu(d); (e.platten = e.platten || []).push(d); }, f => { platteLaeuft--; l.baut = false; console.warn("Brücke", f.message); }); }
+  const brueckenOffen = () => { const aus = []; for (const e of netzK.values()) if (e.st === 2 && e.br) for (const l of e.linien) if (l.bruecke && !l.rand && boxAbst(l.box, s.x, s.y) < 500) aus.push(l.box); return aus; }; // hier kommt das Geländer der Strassenlinie noch
+  const jetztB = () => performance.now(), bauDa = w => saetze[2].luecke > w+40+Math.hypot(kam[0]-s.x, kam[1]-s.y); // sind alle Bauwerke von swisstopo bis in diese Entfernung geladen?
+  function brueckenWeg(e) { randWeg(e); for (const d of e.platten || []) bauWeg(d); if (e.pfeiler) { stuetzK.delete(e.pfeiler); e.pfeiler.gpu.destroy(); } e.platten = e.pfeiler = null; }

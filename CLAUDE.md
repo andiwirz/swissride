@@ -1,6 +1,6 @@
 # Swissride
 
-Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Alles kommt live von swisstopo, es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
+Die ganze Schweiz in 3D im Browser befahren: Velo, E-Bike, Töff, Auto, Traktor, Drohne. Gelände, Häuser, Bäume, Strassen und Luftbild kommen live von swisstopo; Hecken, Lampen, Fussgängerstreifen und Tempolimiten stammen aus OpenStreetMap und stecken fertig in der Seite. Es gibt keinen eigenen Server. Das Ergebnis ist **eine einzige HTML-Datei**, die Andi per Doppelklick in Chrome oder Edge öffnet.
 
 Sprache: Oberfläche, Kommentare und Bezeichner im Code sind Deutsch (Schweizer Schreibweise, ss statt ß). Antworten an Andi auf Deutsch, per Du, kurz.
 
@@ -18,6 +18,9 @@ npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, K
 node modelle/baeume.mjs <Ordner>   wandelt das entpackte Baumpaket um (nur nötig, wenn modelle/privat/ fehlt)
 node modelle/gras.mjs <Grass.fbx>  dasselbe für das Graspaket
 node modelle/autos.mjs <Ordner> [Kürzel ...]   dasselbe für die Automodelle, vorher einmal cd modelle && npm install
+node modelle/lampen.mjs <gebogen.blend> <gerade.blend>   dasselbe für die zwei Strassenlampen
+node modelle/hecken.mjs      holt alle Hecken der Schweiz neu aus OpenStreetMap (eine Abfrage, 1 bis 2 Minuten)
+node --max-old-space-size=6000 modelle/strassen.mjs   dasselbe für Lampen, Streifen, Tempolimiten und Tafeln (elf Abfragen)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (mit --eigene nur die sechs veröffentlichten Formen)
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
@@ -28,7 +31,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*GLEISE*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*PARK*/`, `/*VERKEHR*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -40,6 +43,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
 | `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen, Bahnübergänge |
+| `quelle/hecken.js` | Hecken: auspacken (auch Hilfen `osmTeil`, `hkZahl`), neben die Strasse rücken, Körper und Blattbüschel, Kollision |
+| `quelle/strassenzeug.js` | Fussgängerstreifen, Strassenlampen, Tempotafeln, erlaubtes Tempo je Strassenlinie (`l.vt`) |
 | `quelle/parkplatz.js` | Geparkte Autos: aufstellen, zeichnen, Kollision |
 | `quelle/verkehr.js` | Fahrende Autos: Weg suchen, vorausschauen, bewegen |
 | `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
@@ -53,7 +58,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/gras.mjs` | dasselbe für das Graspaket: 256 Halmformen und eine kachelbare Aufsicht |
 | `modelle/autos.mjs` | gekaufte Autos: Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
 | `modelle/parkautos.mjs` | geparkte Autos: sechs eigene Formen nach `modelle/parkautos.json`, vereinfachte Paketautos nach `modelle/privat/parkautos.json` |
-| `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 4) ohne fremde Programme |
+| `modelle/hecken.mjs`, `modelle/strassen.mjs` | packen OpenStreetMap-Daten nach `modelle/hecken.json` und `modelle/strassen.json` (beide im Repo, ODbL) |
+| `modelle/lampen.mjs` | zwei fertige Strassenlampen nach `modelle/privat/lampen.json` (nur lokal) |
+| `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume und Gras |
 
 `haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»). Ebenso ein vergessenes `const`: Es überschreibt still eine Variable des Hauptprogramms (ein `offen` im Verkehr setzte so laufend das Tempo auf null). Der Verkehrstest läuft darum im strengen Modus.
@@ -69,9 +76,11 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 - Gelände: `3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1` (quantized mesh, bis Stufe 18). Fehlende Kacheln antworten mit **403**, dann wird aus der Elternkachel verfeinert (`viertel`).
 - Häuser `ch.swisstopo.swissbuildings3d.3d`, Brücken `ch.swisstopo.swisstlm3d.3d` (b3dm, Draco), Bäume `ch.swisstopo.vegetation.3d` (`.i3dm`, tatsächlich cmpt-Behälter; Spalte `Height` = Bodenhöhe).
-- Luftbild und Landeskarte: `wmts.geo.admin.ch`. Vektorkacheln: `vectortiles.geo.admin.ch` (OpenMapTiles-Schema, höchstens Stufe 14, keine Strassenbreiten).
+- Luftbild und Landeskarte: `wmts.geo.admin.ch`. Vektorkacheln: `vectortiles.geo.admin.ch` (OpenMapTiles-Schema, höchstens Stufe 14, keine Strassenbreiten und keine Kennzeichnung von Velowegen).
+- Strassenbreiten: `ch.swisstopo.swisstlm3d-strassen` (Kartenkachel, Breitenklasse steckt in der Zeichnung) und `ch.kantone.cadastralwebmap-farbe` (amtliche Vermessung), siehe «Strassenbreite».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
+- Hecken, Lampen, Streifen, Tempolimiten: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
 Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Brückenpfeiler, Stützen unter Dächern, Schotter und Schwellen, Verkehr.
 
@@ -99,13 +108,23 @@ Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schat
 Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). Es gibt zwei Fassungen, `npm run bauen` erzeugt beide:
 
 - `dist/swissride.html`: gezeichnete Bäume aus `natur.js`. Diese Datei darf veröffentlicht werden.
-- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Dazu Wiesen aus «Grass» (TurboSquid). Und zehn Autos (auch geparkt), siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `baeume.json`, `gras.json` oder `auto_*.json` liegt.
+- `dist/swissride-baeume.html`: 8 Laubbäume aus «k4_treepack1» (TurboSquid), Nadelbäume weiter gezeichnet. Dazu Wiesen aus «Grass» (TurboSquid). Und zehn Autos (auch geparkt), siehe «Automodelle», und zwei Strassenlampen. Entsteht nur, wenn in `modelle/privat/` `baeume.json`, `gras.json`, `lampen.json` oder `auto_*.json` liegt.
 
-**Die Pakete, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich. Das gilt auch für die Autos, dort kommen Markenrechte dazu; bei Audi A7 und Aston Martin ist die Herkunft nicht einmal bekannt.
+**Die Pakete, `modelle/privat/` und `dist/*-baeume.html` nie committen oder veröffentlichen:** Die TurboSquid-Lizenz verbietet das Weitergeben, und das GitHub-Repo ist öffentlich. Das gilt auch für die Autos, dort kommen Markenrechte dazu; bei Audi A7, Aston Martin und den Strassenlampen ist die Herkunft nicht einmal bekannt.
 
 `NADEL` ist die Nummer der Nadelbaum-Art (2 ohne, 8 mit Paket); davor stehen alle Laubbäume. Je Art drei Stufen nach `baumFein` und `baumMitte`, danach Fernbilder. Die Reihenfolge der Listen muss in `rechnen.wgsl` und `haupt.js` (`LF`, `LS`, `LG`) gleich sein.
 
 Wiesen mit Graspaket: Die Grundfarbe kommt immer vom Luftbild. `wiese` legt im Bodenshader die Aufsicht als Zeichnung darüber, `halm` zeichnet die Halme in drei Ringen (ganz nah 12 Halme je Büschel, dann 5, dann 3). `WIESE` ist die Bildebene der Aufsicht, 0 heisst ohne Paket. Wo Gras wächst, entscheidet die Farbe des Luftbilds in `grasC`.
+
+## Strassenbreite
+
+Die Vektorkacheln liefern nur die Mittellinie. `breite` im Arbeiter kombiniert drei Quellen:
+
+1. **Breitenklasse** aus swissTLM3D (`klassen`, `breitenKlasse`): Fahrbahn ohne Trottoir, abgelesen aus Füllung und Randstärke der Kartenkachel Stufe 17. Klassen nach Objektkatalog: 2,81–4,20 / 4,21–6,20 / 6,21–8,20 / 8,21–10,20 / darüber.
+2. **Amtliche Vermessung** (`avRaender`): graue Strassenfläche mit schwarzen Linien. Welche Linie der Fahrbahnrand ist, entscheidet die Klasse. Immer die Kacheln im Schweizer Raster nehmen (`2056/27`, 25 cm je Punkt, `lv95`): In der Web-Projektion ist diese Ebene verzerrt und bis 1,2 m verschoben. In einzelnen Gemeinden (Locarno) ist sie leer.
+3. **Luftbild** (`randImLuftbild`), wo die Vermessung nichts hergibt.
+
+Danach gleicht `angleichen` in `netz.js` die Breiten an: Zwei Linien derselben Strasse gehen über 18 m ineinander über, kurze Stücke und Brücken übernehmen die Breite der Nachbarn. `eckenPlan` rundet Einmündungen aus. `l.kl` ist die obere Grenze der Klasse (0 = unbekannt).
 
 ## Leitpfosten
 
@@ -119,7 +138,11 @@ Tankstellen, Perrondächer und Unterstände sind bei swisstopo nur eine schweben
 
 ## Brücken
 
-Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePlatte` baut sie zwischen den Ufern nach (Auftrag `platte` im Arbeiter). Gedeckte Brücken sind dort Häuser und bekommen keine Platte. Pfeiler sind immer erfunden: alle 26 m, wo die Platte über 3,2 m hoch liegt und unten nichts im Weg ist.
+Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePlatte` baut sie zwischen den Ufern nach (Auftrag `platte` im Arbeiter). Gedeckte Brücken sind dort Häuser und bekommen keine Platte. Ist die vorhandene Platte schmaler als die Strasse, legt `mittelStueck` eine breitere knapp darunter; hört sie vor dem Ufer auf, verlängert `uferStueck` sie. Pfeiler sind immer erfunden: alle 26 m, wo die Platte über 3,2 m hoch liegt und unten nichts im Weg ist.
+
+**Geländer** folgen der Strassenlinie, nicht den Kanten der Platten (`randPunkte`, `randBauen` in `netz.js`): Quer zur Fahrt wird gesucht, wo alle Platten zusammen aufhören, dort steht je Seite genau eines. Es wartet, bis die Platten der Nachbarbrücken liegen, steht nie auf einer Fahrbahn und nie dicht neben einem anderen. Einzelne Kanten zählen nur bei Bauwerken, zu denen die Karte keine Linie hat (`versorgt`). Vorher bekam jede Platte ihr eigenes, das gab doppelte und dreifache Geländer.
+
+**Fehlen Brücken, Geländer und Pfosten erst nach ein bis zwei Minuten**, sind die Plätze für Objekte je Bild ausgegangen (`OMAX` in `haupt.js`, `gams.zustand().plaetze` und `.voll`). So geschehen bei 2048 auf Stufe «Maximal».
 
 Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shader ersetzt das durch die Farben daneben; wo, steht im Alphakanal der Brückenebene der Strassenkarte.
 
@@ -135,11 +158,27 @@ Die Flächen stehen in den Vektorkacheln (Ebene `landuse`, Klasse `parking`). `p
 
 Grenzen: Autos im tiefen Schatten und unter Bäumen werden oft übersehen. `parking` umfasst in Städten auch Plätze über Tiefgaragen; dort kann ein Marktstand als Auto gelten.
 
+## Daten aus OpenStreetMap
+
+**Das Spiel fragt OpenStreetMap nie.** Der öffentliche Server (Overpass) erlaubt höchstens 10 000 Abfragen am Tag für die ganze App. Die Skripte in `modelle/` holen darum die ganze Schweiz auf einmal und packen sie (Kacheln von 0.02 Grad, 20 cm genau). Zum Ausprobieren die Antworten speichern und den Ordner als Argument mitgeben, statt jedes Mal neu zu fragen. Lizenz ODbL: Die Nennung mit Link in der Fusszeile muss bleiben, die gepackten Daten bleiben unter derselben Lizenz.
+
+OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich darum nach der gemessenen Strasse von swisstopo und wartet, bis sie da ist.
+
+**Hecken** (`hecken.js`): 94 000 Stück. Bekannt ist der Verlauf, bei gut einem Prozent die Höhe; Art, Breite und die übrigen Höhen sind gewürfelt. `heckePlan` rückt sie neben die Fahrbahn und unterbricht sie an Einmündungen und in Häusern. Je Feld von 96 m ein Körper, nahe beim Fahrzeug dazu Blattbüschel (`hecke`, `heckeBlatt` in `STUFE`).
+
+**Fussgängerstreifen**: nur markierte, 60 000 Stück. Eigenes Netz knapp über dem Belag, quer über die gemessene Breite, Balken 50 cm.
+
+**Strassenlampen**: 78 000 Stück, in vielen Gemeinden nicht erfasst (Lugano, Teile von Zürich). Höhe selten bekannt, sonst nach Strassenart. Zwei Formen: gebogener Mast an Hauptstrassen, gerader sonst. Nachts beleuchten die zwölf nächsten die Umgebung wirklich (`laternen` im Shader und in `strassenzeug.js`).
+
+**Tempotafeln**: Standorte stehen kaum in den Daten. `strassen.mjs` rechnet sie aus: dort, wo zwei Strassen mit verschiedenem Limit zusammentreffen, je Fahrtrichtung eine. Zone 30, Begegnungszone, «50 generell» und dessen Ende haben eigene Bilder. Gezeichnet werden sie im Programm (`tafelBild`) nach den Vorlagen des ASTRA (astra.admin.ch/de/signale), nicht kopiert. Bekannt ist nicht, ob am Ort wirklich eine Tafel steht.
+
+**Erlaubtes Tempo**: `tempoSchritt` gibt jeder Linie die Limite je Punkt mit (`l.vt`, 0 = unbekannt). Daran hält sich der Verkehr, und Leitpfosten stehen an Hauptstrassen nur, wo mehr als 50 gilt.
+
 ## Verkehr
 
-Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
+Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
-- `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
+- `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`, aus `l.vt`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
 - Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, Paketautos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
 - Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
@@ -198,8 +237,10 @@ Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin. Si
 ## Offene Punkte
 
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Trottoirs, Zäune, Strassenlampen, Leute, Züge und Fahrleitungen fehlen.
+- Trottoirs, Zäune, Leute, Züge und Fahrleitungen fehlen.
 - Unterführungen und Tunnel sind nicht ausgehoben.
+- An 7 von 60 gemessenen Strassenbrücken bleibt am Ende eine Lücke oder Stufe über 0,7 m, vor allem, wo die Strasse vor der Brücke schon am Hang liegt.
+- Schmale Strassen (Klasse bis 4,2 m, auch echte Bergstrassen) haben keinen Verkehr.
 - Alle Automodelle klingen wie das eingebaute Auto.
 - Mitfotografierte Schatten im Luftbild (auffällig in engen Gassen, z. B. Bern).
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.

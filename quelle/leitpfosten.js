@@ -20,7 +20,7 @@
     return plan;
   }
   function pfostenFrei(x, y, tx, ty, eng) { // nicht auf einer Fahrbahn, einem Weg, in einem Bach oder unter einer Brücke. eng: auch im schmalen Streifen zwischen Strasse und Veloweg oder am Bachbord
-    if (deckHoehe(x, y, 1e9) !== undefined) return false;
+    if (deckHoehe(x, y, 1e9) !== undefined || inEcke(x, y, .5)) return false;
     for (const e of netzK.values()) if (e.st === 2) for (const L of eng ? [e.linien] : [e.linien, e.baeche]) for (const l of L) { if (l.box && boxAbst(l.box, x, y) > 9) continue; const p = l.p, b = l.b; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], laengs = Math.abs(dx*tx+dy*ty) > .94*Math.hypot(dx, dy), luft = eng && laengs ? .07 : l.art === 1 && !laengs ? .6 : .2, t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), qx = x-p[i]-dx*t, qy = y-p[i+1]-dy*t, links = dx*qy-dy*qx > 0 ? 0 : 1; if (Math.hypot(qx, qy) < b[i+links]+(b[i+2+links]-b[i+links])*t+luft) return false; } }
     return true;
   }
@@ -49,7 +49,8 @@
   function pfostenSchritt() {
     if (!netzK.size || [...netzK.values()].some(e => e.st === 1)) return; let frei = 30; pfNah = []; pfRunde++;
     for (const e of netzK.values()) { if (e.st !== 2) continue; e.pf ??= { plan: pfostenPlan(e), da: [], netz: null }; let neu = false;
-      for (const q of e.pf.plan) { if (frei <= 0) break; if (q.fertig || q.l.st !== 2 || Math.hypot(q.x-s.x, q.y-s.y) > PFOSTEN.weit || boden(q.x, q.y) === undefined || !(bodT.z >= 16 || bodT.kunst)) continue; frei--; q.fertig = true; for (const v of [1, -1]) { const p = pfostenSetzen(q, v); if (p) { e.pf.da.push(p); neu = true; } } }
+      for (const q of e.pf.plan) { if (frei <= 0) break; if (q.fertig || q.l.st !== 2 || Math.hypot(q.x-s.x, q.y-s.y) > PFOSTEN.weit || zgD && !q.l.vt || boden(q.x, q.y) === undefined || !(bodT.z >= 16 || bodT.kunst)) continue; frei--; q.fertig = true; if (q.l.hauptstrasse === 1 && q.l.vt && q.l.vt[q.i] > 0 && q.l.vt[q.i] <= 50) continue; // höchstens 50 erlaubt: innerorts
+        for (const v of [1, -1]) { const p = pfostenSetzen(q, v); if (p) { e.pf.da.push(p); neu = true; } } }
       for (const p of e.pf.da) { const d = Math.hypot(p.x-s.x, p.y-s.y); if (d < 40) pfNah.push([e, p]); if ((d < 60 || (p.nr+pfRunde)%6 === 0) && boden(p.x, p.y) !== undefined && bodT.z !== p.zoll && pfostenHoehe(p)) neu = true; } // dort gilt jetzt anderes Gelände: nachsetzen
       if (neu) pfostenNetz(e); }
   }

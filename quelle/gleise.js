@@ -19,5 +19,5 @@
   const gleiseWeg = e => { for (const g of e.gleise || []) gleisWeg(g); e.gleise = null; };
   function gleisSchritt() {
     let frei = 5; const weit = Math.min(Lq.park, 500); gleisRunde++; if ([...netzK.values()].some(e => e.st === 1)) return;
-    for (const e of netzK.values()) if (e.st === 2) for (const g of e.gleise ??= gleisPlan(e)) { const d = Math.hypot(g.x-s.x, g.y-s.y)-GLEIS.stueck/2; if (g.da) { if (d > weit+140) { gleisWeg(g); continue; } if ((g.nr+gleisRunde)%8) continue; } else if (d > weit) continue; if (frei <= 0) return; if (g.l.bruecke && saetze[2].offen || boden(g.x, g.y) === undefined || !(bodT.z >= 15 || bodT.kunst) || bodT.z === g.zoll && g.da) continue; const z = bodT.z; frei--; if (gleisBau(e, g)) g.zoll = z; }
+    for (const e of netzK.values()) if (e.st === 2) for (const g of e.gleise ??= gleisPlan(e)) { const d = Math.hypot(g.x-s.x, g.y-s.y)-GLEIS.stueck/2; if (g.da) { if (d > weit+140) { gleisWeg(g); continue; } if ((g.nr+gleisRunde)%8) continue; } else if (d > weit) continue; if (frei <= 0) return; if (g.l.bruecke && !bauDa(d+GLEIS.stueck) || boden(g.x, g.y) === undefined || !(bodT.z >= 15 || bodT.kunst) || bodT.z === g.zoll && g.da) continue; const z = bodT.z; frei--; if (gleisBau(e, g)) g.zoll = z; }
   }
