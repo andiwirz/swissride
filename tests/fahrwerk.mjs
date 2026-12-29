@@ -20,7 +20,8 @@ ${lies(path.join(W, "quelle/ueberschlag.js"))}
     const ampelUhr0 = 0; let ampelUhr = 0; const ampelnVoraus = () => [], ampelBild = () => 2, bodT = { z: 18 };
 const tiNah = welt.tiere ||= [], krachTon = (art, laut, x, y) => { if (welt.knall) welt.knall.push([art, laut, x, y]); };
 const psZebra = new Map(), psQuer = [], LEUTE = { halt: 2.7, geduld: 11 };
-${lies(path.join(W, "quelle/tiere.js")).match(/^ {2}function tiGestossen[\s\S]*?^ {4}.*\n/m)[0]}
+let tiSchreck = 0; ${lies(path.join(W, "quelle/tiere.js")).match(/^ {2}const TITOT = .*$/m)[0]}
+${lies(path.join(W, "quelle/tiere.js")).match(/^ {2}function tiGestossen[\s\S]*?^ {4}else if.*\n/m)[0]}
 ${lies(path.join(W, "quelle/koerper.js"))}
 ${lies(path.join(W, "quelle/verkehr.js"))}
     if (welt.netz) netzK.set("a", welt.netz);
@@ -67,6 +68,8 @@ export function urteile() {
     soll("Lenkrad: Räder folgen direkt, kein Dreher auch mit zu viel Einschlag", L.every(q => q.heil && q.schraeg < 32) && L[0].gier > soll8*.35 && L[1].gier > 6 && L[2].gier > 4 && Math.abs(L[2].lenk-.05*voll) < .01, L.map(q => `${q.gier.toFixed(0)}°/s bei ${q.schraeg.toFixed(0)}° Schwimmwinkel`).join(", ")); }
   { const A = wagen(2), z = A.fahrwerte?.(A.FAHRZEUGE[2]); soll("Anzeige der Fahrwerte stimmt", !!z && Math.abs(z.hundert-au.anfahren[100]) < .35 && Math.abs(z.hoechst-au.vmaxTurbo) < 7, z ? `${z.hundert.toFixed(1)} s und ${z.hoechst.toFixed(0)} km/h, gefahren ${au.anfahren[100]} s und ${au.vmaxTurbo} km/h` : "fehlt"); }
   soll("Bremsen", au.bremsen.asphalt100.weg < 42 && to.bremsen.asphalt100.weg < 42 && M.every((m, i) => { const k = ["25", "50", "50", "35"][i]; return m.bremsen["asphalt"+k].weg <= m.bremsen["wiese"+k].weg*1.03 && m.bremsen["asphalt"+k].rueckrollen > -.05; }) && ve.bremsen.asphalt25.nickGrad > -8, `aus 100: Auto ${au.bremsen.asphalt100.weg} m, Töff ${to.bremsen.asphalt100.weg} m, Velo nickt ${ve.bremsen.asphalt25.nickGrad}°`);
+  { const Z = []; let ok = true; for (const id of [null, "limousine", "coupe", "bus"]) for (const belag of ["kies", "wiese", "erde"]) { const A = stand({ belag }); if (id) A.auto(id); A.waehle(2); fahre(A, .5, {}); let quer = 0; const s = A.s; fahre(A, 14, { gas: 1, boost: 1 }, (_, z) => { if (Math.abs(z-3) < .009) s.gier += .15; quer = Math.max(quer, Math.abs(Math.atan2(s.vq, Math.max(s.v, 1)))*57.3); }); const kurs = Math.abs(s.kurs*57.3); ok &&= quer < 5 && kurs < 6 && s.v > 23; Z.push(`${id || "Auto"} ${belag} ${r(s.v*3.6, 0)}`); } // früher brach das Heck bei Vollgas geradeaus aus, und das Auto drehte sich im Kreis
+    soll("Loser Boden: Vollgas geradeaus bleibt geradeaus", ok, Z.join(", ")+" km/h nach 14 s"); }
   soll("Einlenken ohne Überschiessen", [au.kurve[50], au.kurve[80], au.kurve[120], tr.kurve[35]].every(k => k.ueberschwingen < 1.3 && k.schwimmGrad < 8), `Auto bei 120: ${au.kurve[120].ueberschwingen}-fach, ${au.kurve[120].schwimmGrad}°`);
   soll("Kurvenhaftung", au.kurve[80].querG > 1.3 && au.kurve[80].querG < 1.6 && au.kurve[20].querG < 1.02 && tr.kurve[25].querG < .7 && Math.abs(ve.kurve[20].neigung) < 35 && Math.abs(to.kurve[80].neigung) < 46, `Auto ${au.kurve[80].querG} g, Traktor ${tr.kurve[25].querG} g, Velo ${Math.abs(ve.kurve[20].neigung)}°, Töff ${Math.abs(to.kurve[80].neigung)}° Schräglage`);
   const drehung = (m, k) => m.kurve[k].querG*9.81/(k/3.6)*57.3; soll("Lenkt auch bei hohem Tempo", [au, to].every(m => drehung(m, 120) > 26 && m.kurve[120].bis90 < .7) && drehung(ve, 30) > 40 && drehung(tr, 35) > 32, `je Sekunde: Auto ${drehung(au, 120).toFixed(0)}° und Töff ${drehung(to, 120).toFixed(0)}° bei 120, Velo ${drehung(ve, 30).toFixed(0)}° bei 30, Traktor ${drehung(tr, 35).toFixed(0)}° bei 35`);

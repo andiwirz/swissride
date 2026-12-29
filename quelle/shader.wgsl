@@ -29,6 +29,8 @@ fn jahr(c: vec3f, w: vec2f) -> vec3f { if (F.wet[2].y+F.wet[2].z+F.wet[2].w <= 0
   var a = mix(c, l*mix(vec3f(1.75,.78,.26), vec3f(1.65,1.08,.28), fl), F.wet[2].y*wald*.72*smoothstep(.28,.60,fl)); a = mix(a, l*vec3f(1.20,1.02,.46), F.wet[2].y*(gr-wald)*.35); a = mix(a, l*vec3f(1.16,1.,.70), F.wet[2].z*gr*.75); return mix(a, l*vec3f(.84,1.26,.34), F.wet[2].w*(gr-wald)*.42); }
 @group(1) @binding(0) var schT: texture_depth_2d_array;
 @group(1) @binding(1) var schS: sampler_comparison;
+@group(1) @binding(3) var cockT: texture_2d<f32>; // Cockpit (cockpit.js)
+@group(1) @binding(4) var<uniform> cockE: array<vec4f,4>; // Ecken ab Kamera, w: Helligkeit
 @group(1) @binding(2) var hoeheT: texture_2d<f32>; // nur für Regen und Schnee: Höhe von Boden, Dächern und Brücken von oben
 /* Nebel als Schicht mit weichen Rändern: Dichte zwischen zwei Höhen aufsummiert. nbF: Dicke der Schicht unterhalb von z */
 fn nbW(z: f32) -> f32 { let x = z/14.; return 14.*(max(x,0.)+log(1.+exp(-abs(x)))); }
@@ -474,12 +476,12 @@ fn tierBein(a: u32, hint: bool, i: u32, ph: f32, A: f32, li: f32, re: f32, gr: f
   var a: TierV; let code = u32(round(h.w*255.)); let ra = code & 7u; let art = select(select(2u,1u,ra < 5u), 0u, ra < 3u); let teil = u32(p.w) & 7u; let stoff = u32(p.w) >> 3u; let T4 = TIG[art*8u+4u]; let T6 = TIG[art*8u+6u]; let T3 = TIG[art*8u+3u];
   if ((stoff == 2u && (code & 16u) == 0u) || ((stoff == 4u || stoff == 5u) && (code & 8u) == 0u)) { a.o = vec4f(2.,2.,2.,1.); return a; } // ohne Hörner, ohne Glocke
   let l = vec3f(p.xyz)/4000.; var q = l; var n = vec3f(nr.xy, 1.-abs(nr.x)-abs(nr.y)); if (n.z < 0.) { n = vec3f((1.-abs(n.yx))*select(vec2f(-1.), vec2f(1.), n.xy >= vec2f(0.)), n.z); } n = normalize(n); a.ln = n; let zeit = F.kam.w; let sa = k.y; let nl = vec2f(0.);
-  if (teil < 4u) { let hint = teil > 1u; let W = tierBein(art, hint, teil, b.z, b.w, h.y, h.z, h.x)*vec3f(g.y, g.z*g.y, g.w*g.y); let t0 = TIG[art*8u+select(0u,2u,hint)]; let t1 = TIG[art*8u+1u]; q = tdr(tdr(tdr(q, select(t1.xy,t1.zw,hint), W.z), t0.zw, W.y), t0.xy, W.x); n = tdr(n, nl, W.x+W.y+W.z); q.y += select(1.,-1.,(teil & 1u) == 1u)*select(T6.x,T6.y,hint)*g.y*h.y; }
-  else if (teil == 4u) { let rupf = sin(zeit*3.1+sa*50.)*sin(zeit*.9+sa*20.)*.05*h.x; let nk = sin(b.z*12.566)*.05*min(1., b.w*4.)*(1.-h.x); let w2 = T6.w*h.x*g.z+(rupf*1.6-nk*.5)*g.z; let w1 = (T6.z*h.x+rupf+nk-.30*h.y*(1.-h.x)+.25*h.z)*g.y; q = tdr(q, T3.zw, w2); let re = normalize(T3.zw-T3.xy)*T4.w*h.x*g.y; q = tdr(q+vec3f(re.x,0.,re.y), T3.xy, w1); q.z -= TIG[art*8u+7u].w*h.x*g.y; n = tdr(n, nl, w1+w2);
-    let w = (k.x*2.6-1.3)*g.y; let c = cos(w); let s = sin(w); q = vec3f(T3.x+(q.x-T3.x)*c+q.y*s, q.y*c-(q.x-T3.x)*s, q.z); n = vec3f(n.x*c+n.y*s, n.y*c-n.x*s, n.z); // Kopf zur Seite, rechts positiv
-    if (stoff == 5u) { q.x += sin(zeit*5.+sa*30.)*.012*(h.x+min(1.,b.w*5.)); } }
-  else if (teil == 5u) { let w = (sin(zeit*1.7+sa*40.)*.30*smoothstep(.1,.8,sin(zeit*.31+sa*77.))+sin(zeit*2.3+sa*9.)*.05)*g.y; let c = cos(w); let s = sin(w); let z = q.z-T4.y; q = vec3f(q.x, q.y*c+z*s, T4.y+z*c-q.y*s); n = vec3f(n.x, n.y*c+n.z*s, n.z*c-n.y*s); let r = -.75*h.z*g.y; q = tdr(q, T4.xy, r); n = tdr(n, nl, r); if (h.y > .01) { q = tdr(q, T4.xy, -.45*h.y*g.y); q.z = max(q.z, T4.z*h.y+.02); } }
-  if (teil > 3u) { q.z += abs(sin(b.z*6.2832))*b.w*.035; } q.z -= T4.z*h.y; if (h.y < .02 && teil > 3u) { q.y *= 1.+.006*sin(zeit*1.9+sa*60.); }
+  if (teil < 4u) { let hint = teil > 1u; let L5 = TIG[art*8u+5u]; let sl = sin(sa*vec3f(37.,53.,71.)+f32(teil)*vec3f(2.1,1.3,2.9)); let W = mix(tierBein(art, hint, teil, b.z, b.w, h.y, h.z, h.x), vec3f(select(L5.xy, L5.zw, hint)*(.20+.12*sl.xy)+vec2f(sl.z*.16,0.), sl.x*.25), k.w)*vec3f(g.y, g.z*g.y, g.w*g.y); let t0 = TIG[art*8u+select(0u,2u,hint)]; let t1 = TIG[art*8u+1u]; q = tdr(tdr(tdr(q, select(t1.xy,t1.zw,hint), W.z), t0.zw, W.y), t0.xy, W.x); n = tdr(n, nl, W.x+W.y+W.z); q.y += select(1.,-1.,(teil & 1u) == 1u)*select(T6.x,T6.y,hint)*g.y*h.y; }
+  else if (teil == 4u) { let rupf = sin(zeit*3.1+sa*50.)*sin(zeit*.9+sa*20.)*.05*h.x; let nk = sin(b.z*12.566)*.05*min(1., b.w*4.)*(1.-h.x); let w2 = T6.w*h.x*g.z+(rupf*1.6-nk*.5)*g.z; let w1 = (T6.z*h.x+rupf+nk-.30*h.y*(1.-h.x)+.25*h.z-(.30+.22*sin(sa*29.))*k.w)*g.y; q = tdr(q, T3.zw, w2); let re = normalize(T3.zw-T3.xy)*T4.w*h.x*g.y; q = tdr(q+vec3f(re.x,0.,re.y), T3.xy, w1); q.z -= TIG[art*8u+7u].w*h.x*g.y; n = tdr(n, nl, w1+w2);
+    let w = ((k.x*2.6-1.3)*(1.-k.w)+.30*k.w*sign(sin(b.y)))*g.y; let c = cos(w); let s = sin(w); q = vec3f(T3.x+(q.x-T3.x)*c+q.y*s, q.y*c-(q.x-T3.x)*s, q.z); n = vec3f(n.x*c+n.y*s, n.y*c-n.x*s, n.z); // Kopf zur Seite, rechts positiv
+    if (stoff == 5u) { q.x += (1.-k.w)*sin(zeit*5.+sa*30.)*.012*(h.x+min(1.,b.w*5.)); } }
+  else if (teil == 5u) { let w = (sin(zeit*1.7+sa*40.)*.30*smoothstep(.1,.8,sin(zeit*.31+sa*77.))+sin(zeit*2.3+sa*9.)*.05)*g.y*(1.-k.w); let c = cos(w); let s = sin(w); let z = q.z-T4.y; q = vec3f(q.x, q.y*c+z*s, T4.y+z*c-q.y*s); n = vec3f(n.x, n.y*c+n.z*s, n.z*c-n.y*s); let r = -.75*h.z*g.y; q = tdr(q, T4.xy, r); n = tdr(n, nl, r); if (h.y > .01) { q = tdr(q, T4.xy, -.45*h.y*g.y); q.z = max(q.z, T4.z*h.y+.02); } }
+  if (teil > 3u) { q.z += abs(sin(b.z*6.2832))*b.w*.035; } q.z -= T4.z*h.y; if (h.y < .02 && teil > 3u) { q.y *= 1.+.006*(1.-k.w)*sin(zeit*1.9+sa*60.); }
   let gr = .8+.4*k.z; let S1 = sin(o.w); let C1 = cos(o.w); let vo = vec3f(S1*cos(b.x), C1*cos(b.x), sin(b.x)); let le = normalize(vec3f(-C1*cos(b.y), S1*cos(b.y), sin(b.y))); let ob = normalize(cross(vo, le)); let l2 = cross(ob, vo); let M = mat3x3f(vo, l2, ob);
   a.p = o.xyz+M*(q*gr); a.o = S.vp*vec4f(a.p,1.); a.n = M*n; a.l = l; a.ao = g.x; a.w = vec4f(f32(stoff), f32(ra), sa, f32(art)); return a;
 }
@@ -730,3 +732,8 @@ fn hoeheVon(p: vec2f) -> f32 { if (F.wet[5].w < .5) { return 0.; } let q = (p-F.
   a.c = vec4f(select(hell*1.12, vec3f(1.02,1.04,1.08)*(F.ambO.rgb*.95+F.sonnF.rgb*.3), flocke)+lampe(p, normalize(-p))*select(.45,.8,flocke), al*rand*select(.46, .92, flocke)); a.art = select(0., 1., flocke); return a;
 }
 @fragment fn niedF(v: NV) -> @location(0) vec4f { var a = v.c.a; if (v.art > 1.5) { let r = vec2f(v.q.x, v.q.y*.5+.5); a *= smoothstep(1.,.3,length(r))*smoothstep(.25,.6,abs(r.x)+.35*r.y); } else if (v.art > .5) { a *= smoothstep(1.,.35,length(v.q)); } else { a *= (1.-v.q.x*v.q.x)*smoothstep(1.,.4,abs(v.q.y)); } if (a < .004) { discard; } return vec4f(kurve(v.c.rgb)*a, a); }
+
+/* ---------- Cockpit: Bildschirm hinter dem Lenkrad (cockpit.js) ---------- */
+struct CK { @builtin(position) o: vec4f, @location(0) uv: vec2f }
+@vertex fn cockV(@builtin(vertex_index) i: u32) -> CK { let k = array<u32,6>(0u,1u,2u,2u,1u,3u)[i]; var a: CK; a.uv = vec2f(f32(k&1u), f32(k>>1u)); a.o = S.vp*vec4f(cockE[k].xyz, 1.); return a; }
+@fragment fn cockF(v: CK) -> @location(0) vec4f { let a = dpdx(v.uv)*.25; let b = dpdy(v.uv)*.25; var c = vec4f(0.); for (var i = 0; i < 4; i++) { c += textureSampleLevel(cockT, glatt, clamp(v.uv+a*f32((i&1)*2-1)+b*f32((i>>1)*2-1), vec2f(.002), vec2f(.998)), 0.)*.25; } if (c.a < .02) { discard; } return vec4f(c.rgb*cockE[0].w, c.a); } // leuchtet selbst: kein Schatten, kein Dunst

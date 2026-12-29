@@ -30,6 +30,7 @@ button{cursor:pointer;touch-action:manipulation}
 #treffer p{margin:0;padding:9px 12px}#treffer .zeile{display:flex;border-bottom:1px solid var(--linie)}#treffer .zeile button{border-bottom:0;min-width:0}#treffer .route{flex:none;width:auto;background:#0b63d1;margin:5px 7px 5px 0;border-radius:5px;padding:3px 10px;align-self:center}#treffer .route:hover,#treffer .route:focus{background:#2b7de4}
 #navi{display:none;align-items:center;gap:14px;padding:4px 0 6px}.navi #navi{display:flex}#tour.navi #profilbild{display:none}#navipfeil{width:64px;height:64px;flex:none;border-radius:8px;background:#0b57a4}#navi>div{min-width:0;line-height:1.25}#naviweit{font-size:24px;font-variant-numeric:tabular-nums;margin-right:9px}#naviwas{font-size:17px;font-weight:600}#naviname{display:block;font-style:normal;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tacho{position:fixed;left:calc(var(--l) + 4px);bottom:30px;z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.75);pointer-events:none}
+.cockpit .tacho,.cockpit #karte{visibility:hidden}
 .tacho strong{font-size:68px;line-height:.9;font-weight:700;font-variant-numeric:tabular-nums}
 .tacho em{font-style:normal;font-size:18px;margin-left:6px}
 .tacho span{margin-left:12px;font-size:15px;white-space:pre}
@@ -176,6 +177,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Tiere auf den Weiden <input id="o_tiere" type="checkbox" checked></label>
     <label>Gras <input id="o_gras" type="checkbox" checked></label>
     <label>Schatten <input id="o_schatten" type="checkbox" checked></label>
+    <label>Cockpit aus Sicht des Fahrers <input id="o_cockpit" type="checkbox" checked autocomplete="off"></label>
     <label>Fenster an Fassaden <input id="o_fassade" type="checkbox" checked></label>
     <label>Strassen und Wasser zeichnen <input id="o_weg" type="checkbox" checked></label>
     <details id="tastenhilfe" class="nurtaste"><summary>Tasten</summary><p class="mess">Zum Ändern auf die Taste klicken.</p><div id="tastenliste"></div><dl>

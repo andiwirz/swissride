@@ -2,10 +2,10 @@
   // Beläge. nr: Spalte in «haft», ton: Rollgeräusch, mu: Haftung, gleit: Anteil, der bleibt, wenn das Rad ganz rutscht, spitz: Schlupf bei der höchsten Haftung (1 = Asphalt, auf losem Boden viel mehr: dort lässt es sich leicht quer fahren), nass: Anteil bei Nässe
   const BODEN = {
     asphalt: { nr: 0, ton: 0, mu: 1, gleit: .80, spitz: 1, roll: .011, rau: .0022, nass: .72 },
-    kies: { nr: 1, ton: 1, mu: .62, gleit: .92, spitz: 2.1, roll: .026, rau: .013, nass: .94 },
-    wiese: { nr: 2, ton: 2, mu: .56, gleit: .88, spitz: 1.8, roll: .058, rau: .020, nass: .72 },
+    kies: { nr: 1, ton: 1, mu: .70, gleit: .92, spitz: 1.6, roll: .022, rau: .013, nass: .94 },
+    wiese: { nr: 2, ton: 2, mu: .60, gleit: .88, spitz: 1.6, roll: .050, rau: .020, nass: .72 },
     wasser: { nr: 3, ton: 3, mu: .48, gleit: .95, spitz: 2.2, roll: .20, rau: .030, nass: 1 },
-    erde: { nr: 4, ton: 2, mu: .60, gleit: .93, spitz: 2.0, roll: .045, rau: .017, nass: .68 },
+    erde: { nr: 4, ton: 2, mu: .65, gleit: .93, spitz: 1.7, roll: .040, rau: .017, nass: .68 },
     schnee: { nr: 5, ton: 4, mu: .42, gleit: .93, spitz: 2.3, roll: .062, rau: .010, nass: .85 }, // tief, neben der Strasse
     glatt: { nr: 5, ton: 4, mu: .40, gleit: .86, spitz: 1.7, roll: .019, rau: .004, nass: .80 } // festgefahren auf der Strasse
   };
