@@ -48,6 +48,7 @@ node modelle/wetterstationen.mjs   holt Ort und Höhe der Messstationen von Mete
 node modelle/autos.mjs --klang   schreibt nur die Motorart in die umgewandelten fremden Autos
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
+node tests/messen.mjs 2  misst Start, Bildzeit, Ruckler, Speicher und Netz auf Stufe 2 (0 bis 3) in echtem Chrome. --orte=Zuerich,Rheintal, --drossel=4 (langsamer Prozessor), --dauer=30 (Minuten), ZIEL=<Ordner> für einen anderen Bau. Daneben nichts anderes laufen lassen
 ```
 
 Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach jeder Änderung bauen, nie `dist/` von Hand ändern.
@@ -179,7 +180,7 @@ Einstellungen, Tasten, Fahrzeug, Automodell und Ort stehen in `localStorage` unt
 
 ## Lenkrad, Pedale, Kraftrückmeldung
 
-Wunsch von Andi (`lenkrad.js`, Namen beginnen mit `lr`). **An keinem echten Lenkrad geprüft**, nur an einem simulierten (`npm run bedienung`, Teil «Lenkrad»).
+Wunsch von Andi (`lenkrad.js`, Namen beginnen mit `lr`). Läuft an Andis Logitech-Lenkrad (Modell nicht bekannt, von Andi bestätigt), sonst nur an einem simulierten geprüft (`npm run bedienung`, Teil «Lenkrad»).
 
 - **Anlernen:** Der Browser meldet Lenkräder ohne feste Belegung, darum zeigt man in den Einstellungen einmal jede Achse und Taste (`LRSCHRITT`). Gemerkt in `swissride.lenkrad`. Pedale dürfen ein eigenes Gerät sein. Bevor man ein Pedal bewegt, meldet der Browser 0 statt der Ruhelage: `lrPedal` wartet auf die erste Bewegung.
 - **Fahren:** `eingabe()` gibt `direkt` mit, den Einschlag bei vollem Anschlag. Dann folgen die Räder ohne Glättung, Begrenzung und Gegenlenkhilfe, die nur für Tasten gedacht sind. Das Gaspedal regelt die ganze Motorkraft, rückwärts geht es mit einer angelernten Taste.
@@ -192,7 +193,7 @@ Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schat
 
 **Lage und Inhalt gehören ins selbe Bild:** Die Strassenkarten und die Bodenkarte fürs Gras rücken mit dem Fahrzeug nach. `wegPlan` und `bodenPlan` legen die neue Lage fest, **bevor** `rahmenDaten` sie dem Shader gibt, gezeichnet wird danach. War die Reihenfolge verkehrt, lagen alle 28 m für ein Bild sämtliche Strassen am falschen Ort (kurzes Aufblitzen beim Fahren). `pruefung.karten` in `tests/fahrtests.js` prüft das über `gams.kartenLage()`.
 
-**Schritte verteilen** (Andi: «ruckelt nach längerem Spielen»): `schritteTun` in `haupt.js` ruft alles auf, was mehrmals in der Sekunde nachsieht. `BAUEN` (Umgebung aufstellen) läuft der Reihe nach mit einem Zeitbudget je Bild, `LAUFEN` (Verkehr, Züge, Leute, Tiere) alle 160 ms, jeder Schritt in einem anderen Bild. Vorher liefen alle im selben Bild, das ruckelte fünfmal in der Sekunde und umso stärker, je mehr rundum geladen war. Neue Schritte dort eintragen und selbst begrenzen (Rest beim nächsten Durchgang, wenn 3 ms vorbei sind). `gams.schrittZeit` zeigt je Schritt Zahl, Summe und längste Dauer. Gemessen bei 160 km/h durchs Rheintal: Bilder über 25 ms von 3,1 je Sekunde auf 0. Speicher und Grafikteile wachsen nicht: nach drei Sprüngen hin und her gleichbleibend.
+**Schritte verteilen** (Andi: «ruckelt nach längerem Spielen»): `schritteTun` in `haupt.js` ruft alles auf, was mehrmals in der Sekunde nachsieht. `BAUEN` (Umgebung aufstellen) läuft der Reihe nach mit einem Zeitbudget je Bild, `LAUFEN` (Verkehr, Züge, Leute, Tiere) alle 160 ms, jeder Schritt in einem anderen Bild. Vorher liefen alle im selben Bild, das ruckelte fünfmal in der Sekunde und umso stärker, je mehr rundum geladen war. Neue Schritte dort eintragen und selbst begrenzen: nach jedem Stück `bauVoll()` fragen und `true` zurückgeben, wenn noch etwas übrig ist. Dann kommt derselbe Schritt im nächsten Bild nochmals dran (höchstens `SCHRITT.wieder` Mal); Rundenzähler nur weiterstellen, wenn `!bauWieder`. `gams.schrittZeit` zeigt je Schritt Zahl, Summe und längste Dauer. **Bodenhöhe:** `boden` merkt sich je Feld der Stufe 18 die zuletzt gefundene Kachel (`bodFein`, `bodGrob`). Wer Kacheln austauscht oder wegnimmt, muss diese Merker leeren. **Start:** Shader, die erst später gebraucht werden, entstehen nebenher (`rohre`, `satzVon`), das spart rund eine Sekunde. Gemessen bei 160 km/h durchs Rheintal: Bilder über 25 ms von 3,1 je Sekunde auf 0. Speicher: Heap und Grafikteile wachsen nicht. Die Seite selbst belegte im Dauerlauf vor der Optimierung nach 30 Minuten 2,8 statt 1,6 GB. Nach 100 s Fahrt war das zum grossen Teil Abfall, den Chrome spät wegräumt (1535 MB, nach erzwungenem Aufräumen 999); nach längerer Zeit ist das nicht geprüft. Hochgeladene Puffer sofort freizugeben brachte messbar nichts.
 
 ## Bäume und Wiesen
 
@@ -241,6 +242,8 @@ Wunsch von Andi (`strassenbett.js`, Namen beginnen mit `sb`, Zahlen in `BETT` un
 - Gemessen an elf Orten: Querneigung im Mittel 0,1 bis 0,3 % statt 2 bis 6,5 %. Fusswege haben kein Bett, ebenso das gröbere Gelände in der Ferne.
 
 ## Leitplanken
+
+**Man gleitet daran entlang** (Wunsch von Andi): Sie bestehen aus Stücken von höchstens 4 m, die nicht ganz in einer Flucht liegen. `anWandEntlang` in `physik.js` rückt das Fahrzeug am Knick ein paar Zentimeter ab, statt die Bewegung ganz ausfallen zu lassen: Vorher stand es an einer echten Autobahn in 39 % der Bilder still, bei laufendem Tacho. Reibung dort `PRALL.holm`. Geprüft in `tests/manoever.mjs` (`planke`) und im Teil «Leitplanken».
 
 An Autobahnen, Autostrassen und ihren Rampen (`mitPlanke`), auch auf Brücken, zwischen Gegenfahrbahnen eine gemeinsame. Die Daten kennen keine: `plankeBei` leitet sie vom gemessenen Fahrbahnrand ab (`PLANKE.rand`, wo es eng ist `eng`). Unterbrochen wird an Einmündungen und wo kein Platz ist, freie Enden laufen in den Boden. Sie halten das Fahrzeug auf (`sperre`, wie Geländer). Gemessen: 88 bis 96 % der Autobahnränder, in Städten mit vielen Rampen weniger (Bern 52 %).
 
@@ -311,7 +314,7 @@ Wunsch von Andi (`tunnel.js`, alle Namen beginnen mit `tu`, die Zahlen stehen in
 - **Höhe:** `tuPortal` liest sie draussen vor dem Portal ab, `tuLoesen` verbindet die Portale mit begrenzter Steigung, `tuSenken` drückt die Röhre unter das Gelände und unter Strassen und Gleise, die darüber liegen. Bei einer Unterführung entsteht so die Rampe.
 - **Nicht gebaut** wird, wo Karte und Gelände nicht zusammenpassen (`mies`), wo eine Nebenstrasse in ein Gebäude oder eine Garage führt (über dem Eingang kein Hang von 1,9 m) und wo die Karte nur ein Stück weit reicht. Dann bleibt das Gelände, wie es war: lieber kein Tunnel als ein Betonkasten auf einem Platz.
 - **Abgänge** (`ABGANG`): An Bahnhöfen liegt der Vorplatz so hoch wie die Gleise, hinunter geht es über Treppe oder Rampe, die das Gelände nicht kennt. Das erste Stück des Tunnels wird darum offen gebaut, mit Mauern und Brüstung, wenn das Netz von Gängen wirklich unter Gleisen durchführt (`tuUnterGleis`) und Platz ist: als Rampe, wo sie höchstens 42 % steil wird, sonst als Treppe bis 33° (`tuTreppe`). Gerechnet wird auch die Treppe als schräge Fläche mitten durch die Stufen, sonst stolpert jedes Rad.
-  - Entschieden wird erst, wenn die Häuser rundum geladen sind (`tuHaeuser`, höchstens 25 s): Vorher führte manche Rampe durch eine Wand, die noch fehlte.
+  - Entschieden wird erst, wenn die Häuser rundum geladen sind (`tuHausDa`, höchstens 25 s): Vorher führte manche Rampe durch eine Wand, die noch fehlte. Portale, die noch warten, stehen in `tuWarten`. Neu gerechnet (`tuLoesen`, rund 50 ms) wird nur, wenn dort Häuser angekommen sind: Vorher lief das alle 1,4 s und war in Zürich fast der einzige Grund für Ruckler.
   - Platz heisst: keine Strasse, kein Gleis, keine Hauswand, kein anderer Abgang (`tuBesetzt`) und darunter kein anderer Gang und kein Bauwerk von swisstopo (`tuEng`). Kacheln überlappen sich, derselbe Weg aus der Nachbarkachel zählt nicht als fremde Strasse.
   - Mündet ein Gang mitten in einen anderen, teilt `tuEinmuenden` diesen dort. Vorher hing der Seitengang in der Luft.
   - Trottoirs hören an der Grube auf, Leute gehen darum herum oder kehren um (`tuGrube`).
@@ -440,6 +443,7 @@ Wer angefahren wird, verlässt seine Linie und rechnet als Körper weiter (`koer
 Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden; schmalere nur, wo laut OpenStreetMap eine Autostrasse liegt: `l.auto` aus `schmal.json` und den Tempolimiten), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
 - `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`, aus `l.vt`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
+- **Niemand taucht im Blickfeld auf** (Wunsch von Andi): Neue Autos entstehen dort erst ab `VERKEHR.sicht` der Reichweite (auf «Hoch» 420 m), sonst ausserhalb des Bilds. Nur in den ersten 9 s nach einem Sprung dürfen sie nahe stehen. In Fahrt verschwinden Autos hinter dem Fahrzeug früher, damit vorn genug sind. Vorher entstanden sie ab 35 m, sobald wenige unterwegs waren.
 - Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, fremde Autos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
 - Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
@@ -525,7 +529,7 @@ Wunsch von Andi (Namen beginnen mit `na`). Im Suchfeld hat jeder Treffer den Kno
 
 Wunsch von Andi (`wegweiser.js`, Namen beginnen mit `ww`). Schalter wie die Tempotafeln (`o_zeug`), sie lassen sich ebenso umfahren.
 
-- **Bekannt** sind die Standorte von Stop und Kein Vortritt, 2600 Ortstafeln und die Ziele an vielen Autobahnausfahrten. **Gerechnet** ist der Rest (`modelle/schilder.mjs`): eine Ortstafel bei jedem «50 generell» (der Name stimmt an drei Vierteln der bekannten Orte, sonst meist der Nachbarort oder eine andere Schreibweise), Wegweiser aus dem schnellsten Weg zu jedem Ort. Welche Ziele wirklich auf den Tafeln stehen, weiss niemand.
+- **Bekannt** sind die Standorte von Stop und Kein Vortritt, 2600 Ortstafeln und die Ziele an vielen Autobahnausfahrten. **Gerechnet** ist der Rest (`modelle/schilder.mjs`): eine Ortstafel bei jedem «50 generell» (der Name stimmt an drei Vierteln der bekannten Orte, sonst meist der Nachbarort oder eine andere Schreibweise), Wegweiser aus dem schnellsten Weg zu jedem Ort. OpenStreetMap teilt eine Kreuzung oft in mehrere Knoten: An derselben Kreuzung (75 m) steht jedes Ziel darum nur einmal, vorher war es bis fünfmal angeschrieben (`innen` erkennt Arme, die nur zum Nachbarknoten führen). Welche Ziele wirklich auf den Tafeln stehen, weiss niemand.
 - Aussehen nach Anhang 2 und Art. 49 bis 52 der Signalisationsverordnung, selbst gezeichnet: Hauptstrassen blau, Nebenstrassen weiss, Autobahn grün. Schrift des Geräts, nicht die amtliche.
 - Jede Tafel mit Text braucht einen von 40 Bildplätzen in `blattT` (`wwPlaetze`, die nächsten bis 300 m), weiter weg sieht man nur die Farbe. `e.bild` trägt Platz, Seitenverhältnis und Aufteilung: immer mit `wwOrt` im Shader zusammen ändern.
 - Grenzen: keine Kantonsbuchstaben, keine Tafeln über der Autobahn, keine Velowegweiser und keine Wanderwegweiser, Ziele im Ausland fehlen.

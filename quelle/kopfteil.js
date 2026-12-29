@@ -1,5 +1,4 @@
 const $ = id => document.getElementById(id);
-const nimm = id => { const e = $(id), t = e.textContent; e.textContent = ""; return t; }; // gepackte Daten einmal lesen und aus der Seite nehmen: Sonst bleiben rund 20 MB Text liegen. Das Element selbst bleibt, daran erkennt man, dass es sie gibt
 const TILES = "https://3d.geo.admin.ch/", WMTS = "https://wmts.geo.admin.ch/1.0.0/", API = "https://api3.geo.admin.ch/rest/services/";
 const ORTE = [
   // Name, lat, lon, Blickrichtung (Grad)
