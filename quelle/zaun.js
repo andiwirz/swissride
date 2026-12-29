@@ -12,7 +12,7 @@
       { hoch: 1.0, abst: 5, mat: 12, r: .010, bruch: 70, m: 1, ton: 0 }, // Steckpfähle aus Kunststoff mit Litze
       { hoch: 1.1, abst: 3.6, mat: 8, r: .048, bruch: 2600, m: 12, ton: 2 }], // Knotengitter für Schafe und Ziegen
     zaK = new Set(), zaDK = new Set(), zaZellen = new Map(), zaWeiden = new Map(), zaRegt = new Set(); let zaD = null, zaRunde = 0, zaNah = [];
-  async function zaunLaden() { const D = JSON.parse($("zaundaten").textContent); zaD = { grad: D.grad, plat: D.plat, plon: D.plon, ...await osmTeil(D.daten) }; }
+  async function zaunLaden() { const D = JSON.parse(nimm("zaundaten")); zaD = { grad: D.grad, plat: D.plat, plon: D.plon, ...await osmTeil(D.daten) }; }
   const zaFeld = h => { const f = { h, box: [1e9,1e9,-1e9,-1e9], nr: Math.floor(Math.random()*1e6), stand: "", zeit: 0, netz: null, draht: null, L: null }, b = f.box; for (let i = 0; i < h.p.length; i += 2) { b[0] = Math.min(b[0], h.p[i]-1); b[1] = Math.min(b[1], h.p[i+1]-1); b[2] = Math.max(b[2], h.p[i]+1); b[3] = Math.max(b[3], h.p[i+1]+1); } return f; };
   function zaTeilen(q, zu, mehr, F) { const { p, N } = heckeTeilen(q, zu), m = p.length/2; for (let i = 0; i < m-1; i += 96) { const j = Math.min(m, i+97); F.push(zaFeld({ breit: .12, flaeche: false, zu: zu && m <= 97, ...mehr, p: p.slice(i*2, j*2), N: N.slice(i*2, j*2) })); } }
   function zaunLesen(k) { // eine Kachel auspacken

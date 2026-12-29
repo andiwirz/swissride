@@ -4,7 +4,7 @@
   const HECKE = { feld: 96, luft: .25, rueck: 2.2, dicht: 13 }, PROFIL = [[-.90,-1,-1,0], [-1,.30,-1,.05], [-.96,.84,-.88,.48], [-.66,1,-.42,.91], [0,1.03,0,1], [.66,1,.42,.91], [.96,.84,.88,.48], [1,.30,1,.05], [.90,-1,1,0]], heckK = new Set(), hkZellen = new Map(); let hkD = null, hkRunde = 0;
   const hkZahl = (R, o) => { let n = 0, f = 1, b; do { b = R[o.p++]; n += (b & 127)*f; f *= 128; } while (b > 127); return n; };
   async function osmTeil(daten) { const R = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(daten), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()), K = new Map(), o = { p: 0 }; for (let k = 0; o.p < R.length;) { k += hkZahl(R, o); const n = hkZahl(R, o); K.set(k, [o.p, o.p+n]); o.p += n; } return { R, K }; } // K: Kachelnummer zu Anfang und Ende in R
-  async function heckenLaden() { const D = JSON.parse($("heckendaten").textContent); hkD = { grad: D.grad, plat: D.plat, plon: D.plon, ...await osmTeil(D.daten) }; }
+  async function heckenLaden() { const D = JSON.parse(nimm("heckendaten")); hkD = { grad: D.grad, plat: D.plat, plon: D.plon, ...await osmTeil(D.daten) }; }
   function heckeTeilen(q, zu) { // alle 1 m ein Punkt, dazu die Richtung nach links (an Ecken etwas länger, damit die Breite stimmt)
     const p = []; for (let i = 0; i+3 < q.length; i += 2) { const n = Math.max(1, Math.round(Math.hypot(q[i+2]-q[i], q[i+3]-q[i+1]))); for (let j = 0; j < n; j++) p.push(q[i]+(q[i+2]-q[i])*j/n, q[i+1]+(q[i+3]-q[i+1])*j/n); } p.push(q.at(-2), q.at(-1));
     const m = p.length/2, N = new Float64Array(m*2), r = (a, b) => { const x = p[b*2]-p[a*2], y = p[b*2+1]-p[a*2+1], l = Math.hypot(x, y) || 1; return [-y/l, x/l]; };

@@ -22,10 +22,10 @@
   }
   function pfostenFrei(x, y, tx, ty, eng) { // nicht auf einer Fahrbahn, einem Weg, in einem Bach oder unter einer Brücke. eng: auch im schmalen Streifen zwischen Strasse und Veloweg oder am Bachbord
     if (deckHoehe(x, y, 1e9) !== undefined || inEcke(x, y, .5)) return false;
-    for (const e of netzK.values()) if (e.st === 2) for (const L of eng ? [e.linien] : [e.linien, e.baeche]) for (const l of L) { if (l.box && boxAbst(l.box, x, y) > 9) continue; const p = l.p, b = l.b; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], laengs = Math.abs(dx*tx+dy*ty) > .94*Math.hypot(dx, dy), luft = eng && laengs ? .07 : l.art === 1 && !laengs ? .6 : .2, t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), qx = x-p[i]-dx*t, qy = y-p[i+1]-dy*t, links = dx*qy-dy*qx > 0 ? 0 : 1; if (Math.hypot(qx, qy) < b[i+links]+(b[i+2+links]-b[i+links])*t+luft) return false; } }
+    for (const e of netzK.values()) if (e.st === 2) for (const L of eng ? [e.linien] : [e.linien, e.baeche]) for (const l of L) { if (l.box && boxAbst(l.box, x, y) > 9) continue; const p = l.p, b = l.b; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], laengs = Math.abs(dx*tx+dy*ty) > .94*Math.sqrt(dx*dx+dy*dy), luft = eng && laengs ? .07 : l.art === 1 && !laengs ? .6 : .2, t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), qx = x-p[i]-dx*t, qy = y-p[i+1]-dy*t, links = dx*qy-dy*qx > 0 ? 0 : 1; if (Math.sqrt(qx*qx+qy*qy) < b[i+links]+(b[i+2+links]-b[i+links])*t+luft) return false; } }
     return true;
   }
-  const linieAbst = (l, x, y) => { let m = 1e9; if (boxAbst(l.box, x, y) > 30) return m; const p = l.p; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1); m = Math.min(m, Math.hypot(x-p[i]-dx*t, y-p[i+1]-dy*t)); } return m; };
+  const linieAbst = (l, x, y) => { let m = 1e18; if (boxAbst(l.box, x, y) > 30) return 1e9; const p = l.p; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), a = x-p[i]-dx*t, b = y-p[i+1]-dy*t; m = Math.min(m, a*a+b*b); } return Math.sqrt(m); };
   function pfostenHoehe(p) { const g = boden(p.x, p.y), z = bodT ? bodT.z : 0, r = boden(p.rx, p.ry); if (g === undefined || r === undefined) return false; p.zoll = z; const h = klemm(r, g-.15, g+.15), neu = p.z === undefined || Math.abs(h-p.z) > .03; if (neu) { p.z = h; p.geo = null; } return neu; }
   function pfostenSetzen(q, v) { // v: 1 links, -1 rechts der Linie
     const { l, i, t } = q, p = l.p, dx = p[i*2+2]-p[i*2], dy = p[i*2+3]-p[i*2+1], L = Math.hypot(dx, dy) || 1, tx = dx/L, ty = dy/L, o = v > 0 ? 0 : 1, b = l.b[i*2+o]+(l.b[i*2+2+o]-l.b[i*2+o])*t, aus = r => [q.x-ty*v*(b+r), q.y+tx*v*(b+r)];
@@ -53,13 +53,13 @@
   }
   function pfostenWeg(e) { if (e.pf && e.pf.netz) { pfK.delete(e.pf.netz); e.pf.netz.gpu.destroy(); e.pf.netz = null; } }
   function pfostenSchritt() {
-    if (!netzK.size || [...netzK.values()].some(e => e.st === 1)) return; let frei = 30; pfNah = []; pfRunde++;
+    if (!netzK.size || [...netzK.values()].some(e => e.st === 1)) return; let frei = 30, mehr = false; pfNah = []; if (!bauWieder) pfRunde++;
     for (const e of netzK.values()) { if (e.st !== 2) continue; e.pf ??= { plan: pfostenPlan(e), da: [], netz: null }; let neu = false;
       for (const q of e.pf.plan) { if (frei <= 0) break; if (q.fertig || q.l.st !== 2 || Math.hypot(q.x-s.x, q.y-s.y) > PFOSTEN.weit || zgD && !q.l.vt || boden(q.x, q.y) === undefined || !(bodT.z >= 16 || bodT.kunst)) continue; frei--; q.fertig = true; if (q.l.hauptstrasse === 1 && q.l.vt && q.l.vt[q.i] > 0 && q.l.vt[q.i] <= 50) continue; // höchstens 50 erlaubt: innerorts
-        for (const v of [1, -1]) { const p = pfostenSetzen(q, v); if (p) { e.pf.da.push(p); neu = true; } } }
+        for (const v of [1, -1]) { const p = pfostenSetzen(q, v); if (p) { e.pf.da.push(p); neu = true; } } if (bauVoll()) { frei = 0; mehr = true; } } // Zeit um: der Rest im nächsten Bild
       for (const p of e.pf.da) { const d = Math.hypot(p.x-s.x, p.y-s.y); if (d < 40) pfNah.push([e, p]); if (!p.bew && (d < 60 || (p.nr+pfRunde)%6 === 0) && boden(p.x, p.y) !== undefined && bodT.z !== p.zoll && pfostenHoehe(p)) neu = true; } // dort gilt jetzt anderes Gelände: nachsetzen
       if (neu) pfostenNetz(e); }
-  }
+    return mehr; }
   /* Anfahren. Langsam: Der Pfosten bleibt im Boden stecken, wird unter das Fahrzeug gedrückt und federt danach ein Stück zurück, bleibt aber geknickt. Schnell: Er bricht am Boden ab und fliegt als Stab weg,
      mit Schwerkraft, Luftwiderstand und Stössen seiner beiden Enden am Boden, bis er liegt. Das gilt für das eigene Fahrzeug und für alle, die ein Stoss weggeschoben hat. Läuft im festen Takt nach kkTakt */
   const pfWagen = []; function pfostenWagen() { pfWagen.length = 0; const f = FAHRZEUGE[fz]; if (!f.flug && !f.fuss && s.bereit) { const S = Math.sin(s.kurs), C = Math.cos(s.kurs); pfWagen.push({ ich: true, x: s.x, y: s.y, z: s.h, S, C, vx: S*s.v-C*s.vq, vy: C*s.v+S*s.vq, vorn: f.bug ?? f.vorn, hinten: f.heck ?? f.hinten, halb: f.breite/2, hoch: f.hoch || 1.4, zwei: f.zweirad, m: FW[f.name].m }); }

@@ -10,5 +10,4 @@ __pycache__/
 *.png
 !modelle/vorlagen/quaternius/*.png
 modelle/privat/
-dist/*-full.html
 dist/*-baeume.html
