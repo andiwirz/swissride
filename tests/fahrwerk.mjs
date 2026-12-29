@@ -14,6 +14,8 @@ export function stand({ haus = null, hoehe = () => 0, belag = "asphalt", wand = 
 ${lies(Q).replace("function untergrund(x, y) {", "function untergrund(x, y) { return BODEN[typeof welt.belag === 'function' ? welt.belag(x, y) : welt.belag];")}
     ${LINIE}
     const ampelUhr0 = 0; let ampelUhr = 0; const ampelnVoraus = () => [], ampelBild = () => 2, bodT = { z: 18 };
+const tiNah = welt.tiere ||= [], krachTon = (art, laut, x, y) => { if (welt.knall) welt.knall.push([art, laut, x, y]); };
+${lies(path.join(W, "quelle/tiere.js")).match(/^ {2}function tiGestossen[\s\S]*?^ {4}.*\n/m)[0]}
 ${lies(path.join(W, "quelle/koerper.js"))}
 ${lies(path.join(W, "quelle/verkehr.js"))}
     if (welt.netz) netzK.set("a", welt.netz);

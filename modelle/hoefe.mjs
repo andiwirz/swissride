@@ -1,0 +1,16 @@
+// Alle Bauernhöfe der Schweiz (Ställe, Ökonomiegebäude, Hofplätze) aus OpenStreetMap holen und klein verpacken: node modelle/hoefe.mjs [gespeicherte Antwort.json]
+// Ergebnis: modelle/hoefe.json. Daten: © OpenStreetMap-Mitwirkende, Open Database License (ODbL) 1.0. Gebraucht von quelle/tiere.js: Auf einer Mähwiese weiden nur Kühe, wenn ein Hof in der Nähe ist.
+// Eine einzige Abfrage für alles, das Spiel selbst fragt OpenStreetMap nie. Nur Standorte, keine Namen und Adressen. «barn» fehlt absichtlich: Das sind meist einzelne Heustadel und Rustici.
+import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib"; import { fileURLToPath } from "node:url";
+const HIER = path.dirname(fileURLToPath(import.meta.url)), GRAD = .02, PLAT = 11120, PLON = 7600; // Kacheln von 0.02 Grad, Punkte auf rund 10 m genau: genügt hier, und die Datei bleibt klein
+async function hole() {
+  const q = '[out:json][timeout:170][maxsize:1073741824];area["ISO3166-1"="CH"][admin_level=2]->.a;(nwr["building"~"^(farm_auxiliary|cowshed|stable|sty|farm)$"](area.a);nwr["landuse"="farmyard"](area.a););out ids center qt;', a = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: "data="+encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "swissride-hoefe/1.0" }, signal: AbortSignal.timeout(180000) });
+  if (!a.ok) throw new Error("OpenStreetMap antwortet mit "+a.status+", später nochmals versuchen"); return a.json();
+}
+const D = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], "utf8")) : await hole(); if (!D.elements?.length || D.remark) throw new Error("Unvollständige Antwort: "+(D.remark || "keine Höfe")); if (process.env.SICHERN) fs.writeFileSync(process.env.SICHERN, JSON.stringify(D));
+const aus = [], roh = n => { while (n > 127) { aus.push(n & 127 | 128); n = Math.floor(n/128); } aus.push(n); }, Z = new Map(), da = new Set(); let zahl = 0;
+for (const e of D.elements) { const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon; if (!(lat > 0)) continue; const z = [Math.floor(lat/GRAD), Math.floor(lon/GRAD)], u = Math.floor((lat-z[0]*GRAD)*PLAT), v = Math.floor((lon-z[1]*GRAD)*PLON), k = z[0]*10000+z[1]; if ([-3,-2,-1,0,1,2,3].some(a => [-3,-2,-1,0,1,2,3].some(b => da.has(k+"/"+(u+a)+"/"+(v+b))))) continue; da.add(k+"/"+u+"/"+v); if (!Z.has(k)) Z.set(k, []); Z.get(k).push([u, v]); zahl++; } // Gebäude desselben Hofs (näher als 30 m) zählen einmal
+// Aufbau: je Kachel Nummer (Unterschied zur vorigen), Länge in Bytes, dann je Hof zwei Zahlen
+let vor = 0; const ganz = []; for (const k of [...Z.keys()].sort((a, b) => a-b)) { aus.length = 0; for (const [u, v] of Z.get(k).sort((a, b) => a[0]-b[0] || a[1]-b[1])) { roh(u); roh(v); } const inhalt = aus.slice(); aus.length = 0; roh(k-vor); roh(inhalt.length); vor = k; ganz.push(...aus, ...inhalt); }
+const ziel = path.join(HIER, "hoefe.json"); fs.writeFileSync(ziel, JSON.stringify({ quelle: "© OpenStreetMap-Mitwirkende, ODbL 1.0, openstreetmap.org/copyright", stand: String(D.osm3s?.timestamp_osm_base || "").slice(0, 10), grad: GRAD, plat: PLAT, plon: PLON, zahl, daten: zlib.deflateRawSync(Buffer.from(ganz), { level: 9 }).toString("base64") })+"\n");
+console.log(`${D.elements.length} Einträge, ${zahl} Höfe, ${Z.size} Kacheln, ${(fs.statSync(ziel).size/1e6).toFixed(2)} MB`);

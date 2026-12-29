@@ -32,6 +32,8 @@ node modelle/privat/haus.mjs   setzt die eigenen Häuser neu zusammen (nur lokal
 node modelle/ampeln.mjs      dasselbe für die Ampeln (eine Abfrage)
 node modelle/bahnuebergaenge.mjs   dasselbe für die Bahnübergänge (eine Abfrage)
 node modelle/zug.mjs         baut die zwei Züge neu
+node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<Ordner> kuh nur Vorschaubilder eines Tiers
+node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
@@ -42,7 +44,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -54,6 +56,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/wetter.js` | Wetter und Jahreszeiten: Lagen (`WETTER`, `JAHR`), Nässe, Schneedecke, Nebelschicht, Blitz, kahle Zweige |
 | `quelle/figur.js` | Figuren: Skelett, Bewegungen, Haltung aus Zielen für Hände und Füsse, Matrizen |
 | `quelle/zufuss.js` | Zu Fuss gehen, ein- und aussteigen, Autos übernehmen, andere Leute |
+| `quelle/tiere.js` | Kühe, Schafe, Ziegen: wo welche Herde weidet (`tiWahl`), Verhalten (`tiDenk`, `tiereTakt`), Kuhglocken |
 | `quelle/tasten.js` | Tastenbelegung (`TATEN`) und ihre Liste in den Einstellungen |
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine, Arme am Lenkrad |
 | `quelle/ebike.js` | E-Bike: beim Laden aus dem Velo abgeleitet |
@@ -92,6 +95,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
 | `modelle/figur.mjs`, `modelle/figurpack.mjs`, `modelle/charakter.mjs` | eigene Figur → `modelle/figur.json`; Packen für beide; fremder Charakter → `modelle/privat/figur.json` |
 | `modelle/zug.mjs` | eigene Züge: Doppelstockzug und Schmalspurzug → `modelle/zug.json` |
+| `modelle/tiere.mjs` | eigene Tiere: Tabelle `TIERE`, Körper, Gelenke, Haltungen → `modelle/tiere.json` |
+| `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
@@ -111,11 +116,12 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Häuser `ch.swisstopo.swissbuildings3d.3d`, Brücken `ch.swisstopo.swisstlm3d.3d` (b3dm, Draco), Bäume `ch.swisstopo.vegetation.3d` (`.i3dm`, tatsächlich cmpt-Behälter; Spalte `Height` = Bodenhöhe).
 - Luftbild und Landeskarte: `wmts.geo.admin.ch`. Vektorkacheln: `vectortiles.geo.admin.ch` (OpenMapTiles-Schema, höchstens Stufe 14, keine Strassenbreiten und keine Kennzeichnung von Velowegen).
 - Strassenbreiten: `ch.swisstopo.swisstlm3d-strassen` (Kartenkachel, Breitenklasse steckt in der Zeichnung) und `ch.kantone.cadastralwebmap-farbe` (amtliche Vermessung), siehe «Strassenbreite».
+- Wiesen, Weiden und Alpen: `ch.blw.landwirtschaftliche-nutzungsflaechen` als Bildkachel (`wmts.geo.admin.ch`, nur die Farbe sagt die Nutzung), siehe «Tiere auf den Weiden».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 - Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, das Wetter und die Schneegrenze, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -299,6 +305,19 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 **Ampeln** (`ampeln.js`): 9700 Halte an 3900 Anlagen. Bekannt ist der Standort, bei zwei Dritteln auch die Fahrtrichtung. `modelle/ampeln.mjs` leitet den Rest aus dem Strassennetz ab: Halte mit nahem Zielpunkt sind eine Anlage; zusammen Grün haben nur dieselbe Zufahrt und der Gegenverkehr. Ein Streifen mit Ampel weitab einer Kreuzung wird eine eigene Anlage. Die Schaltzeiten (`AMPEL`) sind erfunden: Grün, Gelb, alle Rot, Rot mit Gelb. Der Zustand folgt allein aus `ampelUhr` und dem Element, es gibt nichts zu speichern. `ampelUhr` läuft mit dem Verkehr (`verkehrLauf`), nicht nach der echten Uhr: Bei sehr wenig Bildern fährt der Verkehr langsamer, Gelb wäre sonst zu kurz. `ampelHalt` rückt die Haltelinie vor die Querstrasse und den Fussgängerstreifen. Breite Hauptstrassen bekommen einen Ausleger (Form 4), sonst steht ein Mast am Rand (Form 3). Ampeln nur für Tram, Bus und Feuerwehr sind weggelassen.
 
 **Erlaubtes Tempo**: `tempoSchritt` gibt jeder Linie die Limite je Punkt mit (`l.vt`, 0 = unbekannt). Daran hält sich der Verkehr, und Leitpfosten stehen an Hauptstrassen nur, wo mehr als 50 gilt.
+
+## Tiere auf den Weiden
+
+Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`). **Probe: nur in der Gemeinde Gams** (`TIGEBIET`, `null` = ganze Schweiz). Schalter `o_tiere`, Anzahl je Stufe: `tiere` (Reichweite) und `tierFein` in `STUFE`.
+
+- **Wo:** Die Karte der landwirtschaftlichen Nutzungsflächen kommt live. `weide` im Arbeiter liest aus den Farben (`NUTZFARBEN`) Mähwiese, Weide und Alp und trennt die Flächen. Bekannt ist nur die Nutzung, nicht, ob dort Tiere sind. `tiWahl` rät: Kühe auf Weiden bis 24° und auf Mähwiesen bis 18° näher als 300 m bei einem Hof, steiler Schafe und Ziegen. Frühling und Herbst rund jede sechste Mähwiese, im Sommer weniger, dafür die Alp; im Winter und bei Schnee niemand. Gleicher Ort, gleiche Herde.
+- **Nicht ins Repo:** Die Vektordaten des Kantons St. Gallen dürfen nicht weitergegeben werden, sie liegen in `modelle/privat/weide/` und werden nicht gebraucht. Nennung «BLW, Kantone» in der Fusszeile muss bleiben.
+- **Modelle:** selbst gebaut (`modelle/tiere.mjs`), geformt nach Bildern von Andi, die Bilder selbst sind nicht drin. Der Kopf hat einen eigenen Raum (`kopfRaum`: u vom Genick zum Maul, v zum Nasenrücken). `tierV` im Shader bewegt Beine, Hals und Schwanz mit derselben Rechnung wie `haltung` im Skript: **immer beide ändern**. Beim Grasen streckt sich der Hals nach vorn und der Halsansatz sinkt (`reck`), sonst klappt er wie ein Scharnier unter die Brust. Fell und Wolle zeichnet `fell`, acht Rassen (`TIRASSE`, gleiche Nummern im Shader).
+- **Verhalten:** `tiDenk` entscheidet zweimal je Sekunde (grasen, schauen, gehen, liegen, flucht), `tiereTakt` bewegt in jedem Bild. Niemand geht durch den Zaun, vor Fahrzeugen, Hupe, Rennenden und der Drohne weichen sie aus. Neue Eigenschaften in `tierNeu` immer mit einem Anfangswert: Ein fehlender machte das Tempo ungültig. Lädt feineres Gelände, rückt jedes Tier innert 160 ms mit (`a.hg`): Vorher steckten sie bis 6 s lang bis 1,3 m im Boden.
+- **Zusammenstösse:** Körper wie die Fahrzeuge (`k.tier` in `koerper.js`), aber in `tiNah` statt `kkNah`. Sanft gestossen laufen sie weg, bei Wucht fallen sie um, stehen wieder auf und rennen davon.
+- **Glocken:** ein Teil der Tiere trägt eine, die acht nächsten bis 170 m klingen beim Gehen und Rupfen (`tiGlocken`, `SCHELLE` in `klang.js`). Schalter `o_glocken`.
+
+Grenzen: keine Zäune, Tränken und Kälber, keine Laute. Die Höfe stammen aus OpenStreetMap und sind nicht vollständig.
 
 ## Verkehr
 
