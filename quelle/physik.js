@@ -19,7 +19,7 @@
     if (tuZellen.size) { const R = tuDrin(x, y, s.h); if (R) return R.l.bahn || R.l.klasse === "track" ? BODEN.kies : BODEN.asphalt; }
     if (Math.hypot(x-wegNah.x, y-wegNah.y) > 14 || wegNah.stand !== netzStand) sammleWege();
     if (decks.size && deckHoehe(x, y, s.h+.6) !== undefined) { const w = imStreifen(wegNah.l, x, y); return imSchnee(w === 1 ? BODEN.kies : BODEN.asphalt, true); }
-    const w = imStreifen(wegNah.l, x, y); if (w) return imSchnee(w === 2 ? BODEN.asphalt : BODEN.kies, w === 2); if (imStreifen(wegNah.w, x, y) || wegNah.f.some(r => inFlaeche(r, x, y))) return BODEN.wasser; const g = bildBelag(x, y); return g === null ? grund === BODEN.wasser ? BODEN.wiese : grund : imSchnee(g, false);
+    const w = imStreifen(wegNah.l, x, y); if (w) return imSchnee(w === 2 ? BODEN.asphalt : BODEN.kies, w === 2); if (gwZellen.size) { const h = boden(x, y); if (h !== undefined && gwHoehe(x, y, h) !== undefined) return imSchnee(BODEN.asphalt, true); } if (imStreifen(wegNah.w, x, y) || wegNah.f.some(r => inFlaeche(r, x, y))) return BODEN.wasser; const g = bildBelag(x, y); return g === null ? grund === BODEN.wasser ? BODEN.wiese : grund : imSchnee(g, false);
   }
   /* ---------- Reifen ---------- */
   // Haftung nach Schlupf x (1 = Spitze): Bürstenmodell. Zuerst wächst die Kraft fast gerade, dann immer langsamer, nach der Spitze rutscht der Reifen und behält nur noch den Anteil gleit

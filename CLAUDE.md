@@ -32,6 +32,7 @@ node modelle/privat/haus.mjs   setzt die eigenen Häuser neu zusammen (nur lokal
 node modelle/ampeln.mjs      dasselbe für die Ampeln (eine Abfrage)
 node modelle/bahnuebergaenge.mjs   dasselbe für die Bahnübergänge (eine Abfrage)
 node modelle/zug.mjs         baut die zwei Züge neu
+node modelle/fahrleitung.mjs holt neu, welche Gleise laut OpenStreetMap keine Fahrleitung haben (eine Abfrage)
 node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<Ordner> kuh nur Vorschaubilder eines Tiers
 node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
@@ -44,7 +45,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -67,11 +68,13 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/glocken.js` | Kirchenglocken: Türme suchen, Läuteplan (`gelaeut`), Schweizer Zeit |
 | `quelle/tunnel.js` | Tunnel, Unterführungen und Galerien: Höhenlinie, Portale, Röhren, Verzweigungen, Loch im Gelände, Kollision, Licht |
 | `quelle/strassenbett.js` | Ebenes Strassenbett mit Böschung: Höhen je Strasse (`sbRechne`, `sbGlatt`, `sbKnoten`), eingerechnet wird es im Arbeiter (`bett`) |
+| `quelle/trottoir.js` | Trottoirs: Verlauf je Strassenseite, Ecken, Randstein und Belag, Höhe für Räder und Füsse (`gwHoehe`) |
 | `quelle/dach.js` | Dächer als fester Boden: `dachHoehe`, `hausdach` |
 | `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen, dazu an Bergstrassen am Hang |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
 | `quelle/stege.js` | Bäche unter Strassen und Wegen: Stege, Durchlässe, Öffnungen eingedolter Bäche; gedeckte Brücken öffnen |
 | `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen; `gleisLage` = Höhe der Schienen, auch für die Züge |
+| `quelle/fahrleitung.js` | Fahrleitungen: Masten, Ausleger, Joche, Drähte, Tram, Stromschiene im Tunnel |
 | `quelle/zuege.js` | Züge: Weg auf den Gleisen, Tempo und Ankunftszeiten, Halte, Vortritt unter Zügen, Wagen aufstellen, Klang |
 | `quelle/bahnuebergang.js` | Bahnübergänge: Schranken, Blinklicht, Andreaskreuz, Haltelinie, Glocke; Schranken brechen ab |
 | `quelle/baumschnitt.js` | Bäume an Strassen: Abstand und freie Höhe je Baum (`schnittPlan`), verformt wird im Shader (`schnitt`); feste Stämme (`stammSchritt`) |
@@ -97,7 +100,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/zug.mjs` | eigene Züge: Doppelstockzug und Schmalspurzug → `modelle/zug.json` |
 | `modelle/tiere.mjs` | eigene Tiere: Tabelle `TIERE`, Körper, Gelenke, Haltungen → `modelle/tiere.json` |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
-| `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
+| `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
@@ -119,9 +122,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Wiesen, Weiden und Alpen: `ch.blw.landwirtschaftliche-nutzungsflaechen` als Bildkachel (`wmts.geo.admin.ch`, nur die Farbe sagt die Nutzung), siehe «Tiere auf den Weiden».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -259,7 +262,27 @@ Grenzen: Gelüftet wird nicht, Ausstellbuchten, Notausgänge und Signale fehlen.
 
 ## Bahngleise
 
-Verlauf aus den Vektorkacheln (`rail`, `transit`), Schotter, Schwellen und Schienen sind erfunden. Bis 170 m als Körper (Stücke von 120 m), weiter weg nur ein Streifen in der Strassenkarte. An Bahnübergängen und beim Tram bündig mit der Strasse, Schmalspur mit 71 % Breite. Keine Fahrleitungen.
+Verlauf aus den Vektorkacheln (`rail`, `transit`), Schotter, Schwellen und Schienen sind erfunden. Bis 170 m als Körper (Stücke von 120 m), weiter weg nur ein Streifen in der Strassenkarte. An Bahnübergängen und beim Tram bündig mit der Strasse, Schmalspur mit 71 % Breite.
+
+## Fahrleitungen
+
+Wunsch von Andi (`fahrleitung.js`, alle Namen beginnen mit `ol`, Zahlen in `LEITUNG`). Schalter `o_leitung`, Reichweite `leitung` in `STUFE`.
+
+- **Wo:** Fast alle Bahnen fahren mit Strom. `modelle/fahrleitung.json` nennt darum nur die Ausnahmen (11 180 Gleise mit `electrified=no`, Stromschiene oder Nebengleise ohne Angabe). `olStrom` vergleicht damit Lage und Richtung jeder Linie. Standseilbahnen nie, Trams immer. Standort und Bauart der Masten sind gerechnet, nicht bekannt.
+- **Träger:** `olPlan` legt je Kachel Querschnitte fest: ein Gleis = Mast mit Ausleger, zwei = Masten aussen, mehr = Joch, Tram = Querdraht zwischen zwei Rohrmasten. Ist neben ein oder zwei Gleisen kein Platz, hängt der Draht wie beim Tram quer über Strasse und Weg. `olPlatz` hält Strassen, Wege und Gleise frei. Abstand 56 m, in Kurven enger.
+- **Drähte:** Fahrdraht 5,5 m über der Schiene (Schmalspur 4,8, Tram 5,4), Zickzack 20 cm, Tragseil, Hänger. `drahtV` im Shader hält sie gut einen halben Bildpunkt breit und dafür durchsichtiger, sonst flimmern sie. Unter Brücken tiefer, im Tunnel Stromschiene an der Decke (`olTunnel`).
+- Masten halten Fahrzeuge auf (`olNah` in `anSaeule`) und geben nicht nach. Der Stromabnehmer der Züge (`draht` in `zug.mjs`) muss zu `LEITUNG.hoch` und `LEITUNG.schmal` passen.
+- Grenzen: keine Nachspannungen mit Gewichten, keine Trennstellen, keine Speiseleitungen, keine Trolleybusse.
+
+## Trottoirs
+
+Wunsch von Andi (`trottoir.js`, alle Namen beginnen mit `gw`). Schalter ist `o_weg`, Reichweite `gehweg` in `STUFE`.
+
+- **Wo:** `gehwege` im Arbeiter liest sie aus der amtlichen Vermessung: die zweite Linie 1,05 bis 3,7 m hinter dem Fahrbahnrand. Lücken bis 32 m werden geschlossen. In Gemeinden mit leerer Vermessung (Locarno) und wo die Karte anders gezeichnet ist (Zürich Hauptbahnhof) gibt es darum keine oder nur wenige.
+- **Verlauf:** `gwRand(l)` ist die hintere Kante, `gwMehr(l, d, k)` die Breite nach d Metern (k: 0 links, 1 rechts). An Ecken verbindet `gwEcke` die Trottoirs zweier Strassen mit einem Bogen. An Ecken, Fussgängerstreifen und Einfahrten ist der Randstein abgesenkt.
+- **Höhe:** 10 cm. `gwHoehe` gibt sie Rädern, Füssen und dem Verkehr; 24 cm vor dem Stein steigt sie sanft an, sonst schlüge jedes Rad an.
+- Strassenbett, Hecken und Leitplanken am Hang richten sich nach der hinteren Kante, Leitpfosten stehen nie auf einem Trottoir. Strassenlampen und Tafeln bleiben am Fahrbahnrand.
+- **Lange Stücke reichen über mehrere Geländekacheln.** Ob neu gebaut werden muss, sagt `standBei` an mehreren Stellen, nicht nur in der Mitte: Sonst blieb ein Ende bis 54 cm in der Luft.
 
 ## Züge
 
@@ -456,7 +479,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 
 - Werbetafeln, Schriften, Vordächer und Fensterteilung der gefärbten Häuser stimmen nicht mit dem Foto überein, nur die Farben.
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Trottoirs, Zäune und Fahrleitungen fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nur, wenn sie aus einem Auto steigen.
+- Zäune fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nur, wenn sie aus einem Auto steigen.
 - An Ampeln stossen sehr selten zwei Autos zusammen (im künstlichen Test bei 1 von 24 Schaltlagen, schon vor den Körpern so).
 - Umgefahrenes und verschobene geparkte Autos stehen wieder am alten Ort, sobald ihr Feld neu geladen wird.
 - Einzelne Unterführungen fehlen, weil Karte und Gelände dort nicht zusammenpassen (gemessen 1 von 5 Nebenstrassen am Bahnhof Olten, je eine in Lugano und bei Zürich).

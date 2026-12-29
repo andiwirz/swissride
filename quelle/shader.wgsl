@@ -544,10 +544,16 @@ fn rueckstrahl(p: vec3f) -> vec3f { // wirft das Licht der eigenen Scheinwerfer 
 }
 @fragment fn pfF(v: PV) -> @location(0) vec4f {
   let V = normalize(v.p); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let li = licht(n, schatten(v.p,n))+lampe(v.p,n); let R = reflect(V,n); let sp = himmel(normalize(vec3f(R.xy,max(R.z,.02))));
+  if (v.k.x > 6.5) { let q = v.p+F.kam.xyz; return fertig(vec3f(.36,.355,.335)*(.80+.30*rausch(q.xy*5.+q.zz*4.))*(.92+.16*rausch(q.xy*47.+q.zz*31.))*li, v.p); } // Betonsockel
+  if (v.k.x > 5.5) { return fertig(vec3f(.105,.043,.026)*li+sp*(.05+.5*pow(1.-abs(dot(n,V)),4.)), v.p); } // Isolator, braun glasiert
   if (v.k.x > 4.5) { let q = v.p+F.kam.xyz; let zi = .86+.20*rausch(q.xy*1.7+q.zz)+.10*rausch(q.xy*19.+q.zz*23.); return fertig(mix(vec3f(.17,.15,.12), vec3f(.37,.385,.40), smoothstep(-.05,.5,v.hoch))*zi*li+sp*(.16+.30*pow(1.-abs(dot(n,V)),3.)), v.p); } // verzinkter Stahl, unten verschmutzt
   if (v.k.x > 2.5) { return fertig(vec3f(.46,.48,.50)*li+sp*.10+rueckstrahl(v.p)*v.k.y*step(v.k.x,3.5), v.p); } if (v.k.x > 1.5) { return fertig(vec3f(.016)*li+sp*.02, v.p); }
   let p = v.p+F.kam.xyz; return fertig(vec3f(.70,.70,.68)*mix(.58, 1., smoothstep(.0,.34,v.hoch+.10*(rausch(p.xy*40.+p.zz*22.)-.5)))*li+sp*.02, v.p);
 }
+/* Fahrleitungen (fahrleitung.js): n: Richtung des Drahts und Seite, h: halbe Dicke in 0,01 mm. Mindestens gut einen halben Bildpunkt breit, dafür durchsichtiger */
+struct DV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) q: f32, @location(2) @interpolate(flat) a: f32 }
+@vertex fn drahtV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> DV { var a: DV; a.p = p+orte[i].xyz; let r = f32(h)*1e-5; let px = length(a.p)*F.par.w; let b = max(r, px*.62); a.a = min(1., pow(r/b, .62)*1.05); let quer = cross(n.xyz, a.p); a.p += quer/max(length(quer),1e-4)*b*n.w; a.q = n.w; a.o = S.vp*vec4f(a.p,1.); return a; }
+@fragment fn drahtF(v: DV) -> @location(0) vec4f { let li = licht(vec3f(0.,0.,1.), 1.); let rund = 1.-.6*v.q*v.q; let c = fertig(vec3f(.075,.070,.062)*li*rund, v.p); let al = v.a*(1.-smoothstep(450.,800.,length(v.p))); if (al < .01) { discard; } return vec4f(c.rgb*al, al); }
 /* Lampen und Tempotafeln: Aufbau der Formen siehe strassenzeug.js. a: Ort ab Kamera, Blickrichtung; b: Höhe, Grösse der Tafel, Bild vorn, Bild hinten */
 struct ZV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec2f, @location(3) @interpolate(flat) k: vec3f }
 fn ampelAn(licht: u32, bild: f32) -> bool { return (licht == 4u && bild < 1.5) || (licht == 5u && (bild == 1. || bild == 3.)) || (licht == 6u && bild == 2.); } // Bild: 0 Rot, 1 Rot und Gelb, 2 Grün, 3 Gelb
@@ -586,6 +592,18 @@ struct GlV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n:
   var c = schotter(w, e)*(1.-.22*(1.-smoothstep(.2,.9,abs(q)))); let wg = schneeMenge(w, v.p.z+F.kam.z)*smoothstep(.4,.8,n.z)*mix(.45,.95,smoothstep(.75,1.15,abs(q))); let hb = select(1.30, 1.0, (v.art & 4u) != 0u); let u = abs(fract(s/.6)-.5)*.6; let fern = smoothstep(.12,.40,ds); let schw = mix((1.-smoothstep(.125-ds*.5,.13+ds*.5,u)), .43, fern)*(1.-smoothstep(hb-dq*.5,hb+.01+dq*.5,abs(q)));
   let holz = neben || (v.art & 4u) != 0u; let nr = floor(s/.6); let sc = select(vec3f(.345,.335,.315), vec3f(.125,.098,.078), holz)*(.80+.36*hz(vec2f(nr,3.)))*(.86+.28*rausch(w*vec2f(11.,11.))); c = mix(c, sc, schw*.94); c *= 1.-.45*(1.-smoothstep(.0,.14,ab))*(1.-fern); c = mix(c, schneeFarbe(w, e), wg*(1.-.8*(1.-smoothstep(.05,.18,ab)))); // Rost und Schatten am Schienenfuss
   return fertig(mix(c*li, kopf, schiene*decke), v.p);
+}
+/* Trottoirs (trottoir.js), Ecken wie bei den Gleisen: art 0 Belag, 1 Randstein, 2 hintere Kante; sq: Meter längs, Abstand vom Randstein (n.w mal 8, gleisV rechnet mal 3) */
+@fragment fn gehwegF(v: GlV) -> @location(0) vec4f {
+  let n = normalize(v.n); let w = v.p.xy+F.kam.xy; let q = v.sq.y*8./3.; let m = v.sq.x; let dx = dpdx(v.p.xy); let dy = dpdy(v.p.xy); let e = max(length(dx),length(dy)); let sp = spurKarte(v.p.xy, min(length(dx),length(dy))); let nah = 1.-smoothstep(.008,.03,e); var nn = n; var fest = 1.; var c = vec3f(.30,.29,.27)*(.8+.4*rausch(w*5.+v.p.zz*3.));
+  if (v.art == 1u) { let nr = floor(m); let fu = 1.-smoothstep(.004, .009+e*.6, abs(fract(m)-.5)*-1.+.5); let kern = hz(floor(vec2f(m*150., (q+v.p.z+F.kam.z)*150.))); c = vec3f(.395,.39,.375)*(.86+.22*hz(vec2f(nr,7.)))*(.88+.24*rausch(vec2f(m*9.,q*30.)))*mix(1., .72+.56*kern, nah); c = mix(c, vec3f(.07,.068,.062), fu*.75*(1.-smoothstep(.03,.12,e))); c *= mix(.62, 1., smoothstep(-.02,.5,n.z)); } // Granit, jeder Stein einen Meter lang, vorn vom Strassenschmutz dunkler
+  else if (v.art == 0u) { let f2 = foto(v.p.xy, vec2f(2.4,0.), vec2f(0.,2.4)); let hell = clamp(dot(f2, vec3f(.3,.59,.11)), .10, .30); c = asphalt(w+vec2f(311.,97.), e)*1.16*mix(1., hell/.19, .38)*mix(vec3f(1.), vec3f(1.03,1.,.95), .8);
+    let feld = floor(m/7.3); let flick = step(.80, hz(vec2f(feld,11.))); let in0 = fract(m/7.3)*7.3; let kante = min(min(in0-.9, 5.6-in0), min(q-.35, 9.)); c *= 1.-.17*flick*smoothstep(0.,.02+e,kante); c = mix(c, vec3f(.055), flick*(1.-smoothstep(.006,.014+e*.5,abs(kante)))*(1.-smoothstep(.015,.06,e))*.7); // geflickter Belag mit vergossener Naht
+    c = mix(c, vec3f(.06,.06,.058), (1.-smoothstep(.006,.013+e*.5,q-.14))*.7*(1.-smoothstep(.02,.08,e))); // Fuge am Stein
+    let sz = floor(m/19.); let da = step(.55, hz(vec2f(sz,29.))); let mi = vec2f((sz+.3+.4*hz(vec2f(sz,31.)))*19., .62+.25*hz(vec2f(sz,37.))); let r = length(vec2f(m,q)-mi); if (da > .5 && r < .36) { let ri = smoothstep(.0,.02,abs(r-.295)-.008); let rost = max(step(.5,fract((m-mi.x)*17.)), step(.5,fract((q-mi.y)*17.))); let ei = vec3f(.105,.098,.092)*(.75+.35*rost*nah)*(.9+.2*rausch(w*31.)); c = mix(c, mix(vec3f(.03), select(vec3f(.24,.235,.225), ei, r < .295), ri), 1.-smoothstep(.34-e*.5,.34+e*.5,r)); } // Schachtdeckel
+    c *= 1.-.10*smoothstep(.55,.8,rausch(w*.8))-.12*(1.-smoothstep(0.,.35,abs(q-.2))); }
+  c *= 1.-sp.a*(.62+.30*rausch(w*7.)); let wz = v.p.z+F.kam.z; if (n.z > .4) { let ws = max(schneeStrasse(w, wz, 1.), schneeMenge(w, wz)*.55*smoothstep(.35,.75,rausch(w*.7))+schneeMenge(w, wz)*.25)*(1.-min(sp.r*.45+sp.g*.8,.9)); c = mix(c, schneeFarbe(w, e)*vec3f(.93,.94,.95), clamp(ws,0.,1.)); fest = 1.-ws; } else { fest = .35; }
+  let sh = schatten(v.p, n); let l = licht(nn, sh)*unterFahrzeug(v.p)+lampe(v.p, nn); return fertig(naesse(c*l*.84, v.p, w, sh, fest*step(.5,n.z)), v.p);
 }
 struct Stoff { c: vec3f, n: vec3f, ra: f32 }
 fn stoffe(v: FV, n0: vec3f, art: i32, e: f32) -> Stoff { // feine Struktur je Werkstoff

@@ -29,6 +29,7 @@
   function pfostenHoehe(p) { const g = boden(p.x, p.y), z = bodT ? bodT.z : 0, r = boden(p.rx, p.ry); if (g === undefined || r === undefined) return false; p.zoll = z; const h = klemm(r, g-.15, g+.15), neu = p.z === undefined || Math.abs(h-p.z) > .03; if (neu) { p.z = h; p.geo = null; } return neu; }
   function pfostenSetzen(q, v) { // v: 1 links, -1 rechts der Linie
     const { l, i, t } = q, p = l.p, dx = p[i*2+2]-p[i*2], dy = p[i*2+3]-p[i*2+1], L = Math.hypot(dx, dy) || 1, tx = dx/L, ty = dy/L, o = v > 0 ? 0 : 1, b = l.b[i*2+o]+(l.b[i*2+2+o]-l.b[i*2+o])*t, aus = r => [q.x-ty*v*(b+r), q.y+tx*v*(b+r)];
+    if (gwMehr(l, l.len[i]+t*L, o) > 0) return null; // auf einem Trottoir stehen keine
     if (l.hauptstrasse === 2) { const [x, y] = aus(6); for (const e of netzK.values()) if (e.st === 2) for (const m of e.linien) if (m.hauptstrasse === 2 && m !== l && linieAbst(m, x, y) < 9 && linieAbst(m, q.x, q.y) > 4) return null; } // dort liegt die Gegenfahrbahn
     for (const [r, eng] of [...PFOSTEN.rand.map(r => [r, false]), ...PFOSTEN.eng.map(r => [r, true])]) { const [x, y] = aus(r); if (!pfostenFrei(x, y, tx, ty, eng)) continue; const n = [tx*v, ty*v]; for (const e of netzK.values()) if (e.pf) for (const a of e.pf.da) { const d = Math.hypot(a.x-x, a.y-y); if (d < 2.5 || d < q.abstand*.55 && a.n[0]*n[0]+a.n[1]*n[1] > .5) return null; } const [rx, ry] = aus(-.1), neu = { x, y, rx, ry, n, nr: pfNr++, um: null, geo: null }; return pfostenHoehe(neu) ? neu : null; } return null;
   }
