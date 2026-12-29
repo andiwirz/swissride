@@ -16,6 +16,7 @@ ${lies(Q).replace("function untergrund(x, y) {", "function untergrund(x, y) { re
     ${LINIE}
     const ampelUhr0 = 0; let ampelUhr = 0; const ampelnVoraus = () => [], ampelBild = () => 2, bodT = { z: 18 };
 const tiNah = welt.tiere ||= [], krachTon = (art, laut, x, y) => { if (welt.knall) welt.knall.push([art, laut, x, y]); };
+const psZebra = new Map(), psQuer = [], LEUTE = { halt: 2.7, geduld: 11 };
 ${lies(path.join(W, "quelle/tiere.js")).match(/^ {2}function tiGestossen[\s\S]*?^ {4}.*\n/m)[0]}
 ${lies(path.join(W, "quelle/koerper.js"))}
 ${lies(path.join(W, "quelle/verkehr.js"))}

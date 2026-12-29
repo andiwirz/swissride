@@ -34,6 +34,8 @@ node modelle/bahnuebergaenge.mjs   dasselbe für die Bahnübergänge (eine Abfra
 node modelle/zug.mjs         baut die zwei Züge neu
 node modelle/fahrleitung.mjs holt neu, welche Gleise laut OpenStreetMap keine Fahrleitung haben (eine Abfrage)
 node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<Ordner> kuh nur Vorschaubilder eines Tiers
+node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s). Mit --bild=<Ordner> dazu Vorschaubilder
+node modelle/perrons.mjs     holt alle Perrons der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
@@ -45,7 +47,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -58,6 +60,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/figur.js` | Figuren: Skelett, Bewegungen, Haltung aus Zielen für Hände und Füsse, Matrizen |
 | `quelle/zufuss.js` | Zu Fuss gehen, ein- und aussteigen, Autos übernehmen, andere Leute |
 | `quelle/tiere.js` | Kühe, Schafe, Ziegen: wo welche Herde weidet (`tiWahl`), Verhalten (`tiDenk`, `tiereTakt`), Kuhglocken |
+| `quelle/passanten.js` | Leute zu Fuss: Wegnetz aus Trottoirs, Streifen und Perrons (`psNetz`), Verhalten (`psDenk`, `psTakt`), wann Autos halten (`psFuerAuto`, `psImWeg`) |
 | `quelle/tasten.js` | Tastenbelegung (`TATEN`) und ihre Liste in den Einstellungen |
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine, Arme am Lenkrad |
 | `quelle/ebike.js` | E-Bike: beim Laden aus dem Velo abgeleitet |
@@ -99,6 +102,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/figur.mjs`, `modelle/figurpack.mjs`, `modelle/charakter.mjs` | eigene Figur → `modelle/figur.json`; Packen für beide; fremder Charakter → `modelle/privat/figur.json` |
 | `modelle/zug.mjs` | eigene Züge: Doppelstockzug und Schmalspurzug → `modelle/zug.json` |
 | `modelle/tiere.mjs` | eigene Tiere: Tabelle `TIERE`, Körper, Gelenke, Haltungen → `modelle/tiere.json` |
+| `modelle/basisfigur.mjs`, `modelle/passanten.mjs` | Figuren von Quaternius (CC0) lesen und umformen; vier Leute mit Kleidern zur Auswahl → `modelle/passanten.json` |
+| `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
@@ -122,9 +127,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Wiesen, Weiden und Alpen: `ch.blw.landwirtschaftliche-nutzungsflaechen` als Bildkachel (`wmts.geo.admin.ch`, nur die Farbe sagt die Nutzung), siehe «Tiere auf den Weiden».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -331,9 +336,10 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 
 ## Tiere auf den Weiden
 
-Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`). **Probe: nur in der Gemeinde Gams** (`TIGEBIET`, `null` = ganze Schweiz). Schalter `o_tiere`, Anzahl je Stufe: `tiere` (Reichweite) und `tierFein` in `STUFE`.
+Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`), seit dem 29.12.2026 in der ganzen Schweiz. Schalter `o_tiere`, Anzahl je Stufe: `tiere` (Reichweite) und `tierFein` in `STUFE`.
 
 - **Wo:** Die Karte der landwirtschaftlichen Nutzungsflächen kommt live. `weide` im Arbeiter liest aus den Farben (`NUTZFARBEN`) Mähwiese, Weide und Alp und trennt die Flächen. Bekannt ist nur die Nutzung, nicht, ob dort Tiere sind. `tiWahl` rät: Kühe auf Weiden bis 24° und auf Mähwiesen bis 18° näher als 300 m bei einem Hof, steiler Schafe und Ziegen. Frühling und Herbst rund jede sechste Mähwiese, im Sommer weniger, dafür die Alp; im Winter und bei Schnee niemand. Gleicher Ort, gleiche Herde.
+- **Abseits weniger** (Wunsch von Andi): `tiDicht` senkt den Anteil der Herden von 150 m Abstand zur nächsten Strasse an bis auf ein Fünftel ab 700 m. Feldwege zählen als 100 m weiter weg, Fusswege gar nicht. `tiStrasse` misst den Abstand und wartet, bis die Strassenkarte da ist.
 - **Nicht ins Repo:** Die Vektordaten des Kantons St. Gallen dürfen nicht weitergegeben werden, sie liegen in `modelle/privat/weide/` und werden nicht gebraucht. Nennung «BLW, Kantone» in der Fusszeile muss bleiben.
 - **Modelle:** selbst gebaut (`modelle/tiere.mjs`), geformt nach Bildern von Andi, die Bilder selbst sind nicht drin. Der Kopf hat einen eigenen Raum (`kopfRaum`: u vom Genick zum Maul, v zum Nasenrücken). `tierV` im Shader bewegt Beine, Hals und Schwanz mit derselben Rechnung wie `haltung` im Skript: **immer beide ändern**. Beim Grasen streckt sich der Hals nach vorn und der Halsansatz sinkt (`reck`), sonst klappt er wie ein Scharnier unter die Brust. Fell und Wolle zeichnet `fell`, acht Rassen (`TIRASSE`, gleiche Nummern im Shader).
 - **Verhalten:** `tiDenk` entscheidet zweimal je Sekunde (grasen, schauen, gehen, liegen, flucht), `tiereTakt` bewegt in jedem Bild. Niemand geht durch den Zaun, vor Fahrzeugen, Hupe, Rennenden und der Drohne weichen sie aus. Neue Eigenschaften in `tierNeu` immer mit einem Anfangswert: Ein fehlender machte das Tempo ungültig. Lädt feineres Gelände, rückt jedes Tier innert 160 ms mit (`a.hg`): Vorher steckten sie bis 6 s lang bis 1,3 m im Boden.
@@ -341,6 +347,20 @@ Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`). *
 - **Glocken:** ein Teil der Tiere trägt eine, die acht nächsten bis 170 m klingen beim Gehen und Rupfen (`tiGlocken`, `SCHELLE` in `klang.js`). Schalter `o_glocken`.
 
 Grenzen: keine Zäune, Tränken und Kälber, keine Laute. Die Höfe stammen aus OpenStreetMap und sind nicht vollständig.
+
+## Leute zu Fuss
+
+Wunsch von Andi (`passanten.js`, alle Namen beginnen mit `ps`, Zahlen in `LEUTE`). Schalter `o_leute`, Anzahl und Reichweite `leute`, `leuteWeit`, `leuteFein` in `STUFE`. In der Nacht und bei Regen sind weniger unterwegs (`psMenge`).
+
+- **Wo:** `psNetz` baut aus Trottoirs, Ecken, Fussgängerstreifen und Perrons Strecken und hängt sie zusammen, neu nur, wenn sich etwas geändert hat (3 bis 9 ms). Die Vermessung zeigt nicht überall ein Trottoir: Innerorts gehen Leute dort knapp neben der Fahrbahn, wo kein Haus steht (`psRand`). Über Einmündungen ohne Streifen gehen sie nur, wenn frei ist (`Z.frei`).
+- **Streifen:** Wer hinüberwill, wartet am Rand (`psFrei` prüft jedes Auto). Autos halten für Wartende, wenn es ohne harte Bremsung geht, und immer für jene, die schon queren. `psImWeg` schaut zusätzlich auf jede Person im Weg: Bei mehreren Fahrbahnen gehört der Streifen oft zu einer anderen Linie, ohne das fuhr ein Auto hindurch. An Ampeln queren sie nur, wenn die Autos lange genug Rot haben. Hält ein Auto über `geduld` Sekunden, darf es fahren (`Z.pause`).
+- **Perrons:** Umrisse aus `modelle/perrons.json`. Grosse Perrons sind in OpenStreetMap Relationen, die Abfrage braucht dafür `out geom` ohne `tags`. Hält ein Zug, steigen Leute aus und ein (`psZuege`, Türen in `LEUTE.tuer`). Die Perrons selbst sind flach, ohne Kante.
+- **Zeichnen:** Die Haltungen sind einmal gerechnet und liegen hinter den Fahrzeugmatrizen in `dinge` (`psLaden`), `leutV` im Shader mischt zwei davon. Alle Leute einer Form gehen in einem Aufruf. Was jemand trägt, sagt eine Bitmaske: `psTeil` muss zu `WAHL` in `passanten.mjs` passen.
+- **Vor dem eigenen Fahrzeug** springen sie zur Seite: `psGanz` macht aus jemandem eine volle Figur in `leute` (kann umfallen), `psHeim` bringt sie zurück.
+- **Modelle:** Köpfe, Haare, Hände und Körper von Quaternius (CC0), auf gewöhnliche Proportionen umgeformt, Kleider und Bewegungen eigene. Absichtlich keine Kinder: Man kann Leute anfahren.
+- Nach Änderungen `npm run einheiten` (künstliche Dorfstrasse mit Verkehr) und `node tests/pruefe.mjs --nur=Leute`. Seltene Berührungen zeigen sich erst mit vielen Startwerten (40 Läufe gemessen: 199 Querungen, 0 Berührungen).
+
+Grenzen: Rolltreppen, Unterführungen und Läden fehlen, niemand geht in Häuser. Aus der Nähe von 22 m an («Hoch») haben die groben Figuren kein Gesicht mehr.
 
 ## Verkehr
 
@@ -479,7 +499,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 
 - Werbetafeln, Schriften, Vordächer und Fensterteilung der gefärbten Häuser stimmen nicht mit dem Foto überein, nur die Farben.
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Zäune fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nur, wenn sie aus einem Auto steigen.
+- Zäune fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nicht abseits der Orte (keine Wanderer), auch keine Kinder.
 - An Ampeln stossen sehr selten zwei Autos zusammen (im künstlichen Test bei 1 von 24 Schaltlagen, schon vor den Körpern so).
 - Umgefahrenes und verschobene geparkte Autos stehen wieder am alten Ort, sobald ihr Feld neu geladen wird.
 - Einzelne Unterführungen fehlen, weil Karte und Gelände dort nicht zusammenpassen (gemessen 1 von 5 Nebenstrassen am Bahnhof Olten, je eine in Lugano und bei Zürich).

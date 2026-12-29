@@ -154,6 +154,7 @@ button{cursor:pointer;touch-action:manipulation}
     <label>Züge und Bahnübergänge <input id="o_zuege" type="checkbox" checked></label>
     <label>Fahrleitungen <input id="o_leitung" type="checkbox" checked></label>
     <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
+    <label>Leute zu Fuss <input id="o_leute" type="checkbox" checked></label>
     <label>Tiere auf den Weiden <input id="o_tiere" type="checkbox" checked></label>
     <label>Gras <input id="o_gras" type="checkbox" checked></label>
     <label>Schatten <input id="o_schatten" type="checkbox" checked></label>
@@ -168,7 +169,7 @@ button{cursor:pointer;touch-action:manipulation}
     </dl><button id="t_werk" type="button">Tasten zurücksetzen</button></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. «Drift» zieht beim Auto die Handbremse. Mit «Aussteigen» gehst du zu Fuss weiter und kannst in andere Fahrzeuge einsteigen. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
-    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Hecken, Bauernhöfe, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Hecken, Bauernhöfe, Perrons, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>
@@ -181,7 +182,7 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="hinweis" role="status" hidden><kbd id="hinweistaste" class="nurtaste">F</kbd> <span id="hinweistun">Einsteigen</span>: <b id="hinweisname"></b></div>
 <div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>
 <div id="meldung" role="status"></div>
-<div id="quelle"><span>© swisstopo</span><span>Weiden: © BLW, Kantone</span><span>Hecken, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, CC0</span></div>
+<div id="quelle"><span>© swisstopo</span><span>Weiden: © BLW, Kantone</span><span>Hecken, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, Leute: Quaternius, CC0</span></div>
 
 <div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
   <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>
