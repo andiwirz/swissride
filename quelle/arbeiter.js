@@ -10,9 +10,21 @@ const hole = async (u, kopf) => { const a = await fetch(u, { headers: kopf || {}
 
 /* ---- Luftbild: Kachel samt drei Verkleinerungen ---- */
 let lw = null;
-async function bild({ url }) {
+/* Mitfotografierte Schatten im Luftbild aufhellen: Gassen und Höfe wären sonst fast schwarz, dazu kämen die eigenen Schatten des Spiels.
+   Dunkel und nicht grün gilt als Schatten (Wald, Wiesen und Seen bleiben). q: RGBA, n: Kantenlänge, r: Unschärfe in Punkten, kraft 0 bis 1 */
+function aufhellen(q, n, r, kraft) {
+  const N = n*n, T = aufhellen.T ||= Float32Array.from({ length: 256 }, (_, i) => Math.pow(i/255, 2.2)), Z = aufhellen.Z ||= Uint8Array.from({ length: 4096 }, (_, i) => Math.pow(i/4095, 1/2.2)*255+.5), K = 2*r+1, zw = new Float32Array(N);
+  let dunkel = 0; for (let i = 0; i < N*4; i += 28) if (q[i+1] < 78) dunkel++; if (dunkel < N/7*.004) return q; /* nichts Dunkles im Bild */
+  const weich = c => { const o = new Float32Array(N); for (let y = 0; y < n; y++) { let s = 0; const a = y*n; for (let x = -r; x <= r; x++) s += T[q[(a+(x < 0 ? 0 : x))*4+c]]; for (let x = 0; x < n; x++) { zw[a+x] = s/K; s += T[q[(a+(x+r+1 < n ? x+r+1 : n-1))*4+c]]-T[q[(a+(x > r ? x-r : 0))*4+c]]; } } for (let x = 0; x < n; x++) { let s = 0; for (let y = -r; y <= r; y++) s += zw[(y < 0 ? 0 : y)*n+x]; for (let y = 0; y < n; y++) { o[y*n+x] = s/K; s += zw[(y+r+1 < n ? y+r+1 : n-1)*n+x]-zw[(y > r ? y-r : 0)*n+x]; } } return o; };
+  const wR = weich(0), wG = weich(1), wB = weich(2);
+  for (let i = 0; i < N; i++) { const R = wR[i], G = wG[i], B = wB[i], l = .3*R+.59*G+.11*B; if (l > .13) continue; const j = i*4, e = .3*T[q[j]]+.59*T[q[j+1]]+.11*T[q[j+2]], m = Math.min(l, .4*l+.6*e), t = 1-(m-.045)/.085; if (t <= 0) continue;
+    const d = l+.006, gruen = (G-Math.max(R, B))/d, blau = Math.max(0, (B-R)/d), gr = Math.max(0, Math.min(1, 1-(gruen-.05)*4.5)); if (gr <= 0) continue; const u = t > 1 ? 1 : t, k = u*u*(3-2*u)*gr*kraft; if (k < .02) continue;
+    const g = 1+k*(Math.min(7, .15/(l+.012))-1), mi = Math.min(.7, (g-1)*.16), w = Math.min(.45, blau*.5)*k; /* Körnung glätten, je stärker aufgehellt wird; blaues Himmelslicht zurücknehmen, sonst wirkt der Belag violett */
+    let a = (T[q[j]]*(1-mi)+R*mi)*g*(1+w*.8), b = (T[q[j+1]]*(1-mi)+G*mi)*g, c = (T[q[j+2]]*(1-mi)+B*mi)*g*(1-w*.55); const h = .3*a+.59*b+.11*c, z = k*Math.max(0, Math.min(.6, .3-gruen*9)); a += (h*1.02-a)*z; b += (h-b)*z; c += (h*.96-c)*z; q[j] = Z[a < 1 ? a*4095 | 0 : 4095]; q[j+1] = Z[b < 1 ? b*4095 | 0 : 4095]; q[j+2] = Z[c < 1 ? c*4095 | 0 : 4095]; }
+  return q; }
+async function bild({ url, hell }) {
   const b = await createImageBitmap(await (await hole(url)).blob()); if (!lw) lw = new OffscreenCanvas(256, 256).getContext("2d", { willReadFrequently: true });
-  lw.drawImage(b, 0, 0, 256, 256); b.close(); let q = new Uint8Array(lw.getImageData(0, 0, 256, 256).data.buffer), n = 256; const m = [q];
+  lw.drawImage(b, 0, 0, 256, 256); b.close(); let q = new Uint8Array(lw.getImageData(0, 0, 256, 256).data.buffer), n = 256; if (hell) aufhellen(q, 256, hell[0], hell[1]); const m = [q];
   while (n > 32) { const k = n >> 1, z = new Uint8Array(k*k*4); for (let y = 0, o = 0; y < k; y++) for (let x = 0; x < k; x++) { const i = (y*2*n+x*2)*4, j = i+n*4; for (let c = 0; c < 4; c++, o++) z[o] = (q[i+c]+q[i+4+c]+q[j+c]+q[j+4+c]+2) >> 2; } m.push(z); q = z; n = k; }
   return [{ m }, m.map(x => x.buffer)];
 }
@@ -122,8 +134,15 @@ async function b3dmTeil(a, r) { // einzelne Dreiecke mit Flächennormale und Geb
   for (const t of teile) { const M = t.M, v = new Float64Array(t.pos.length); for (let i = 0; i < v.length; i += 3) { const x = t.pos[i], y = t.pos[i+1], z = t.pos[i+2], X = M[0]*x+M[4]*y+M[8]*z+M[12], Y = M[1]*x+M[5]*y+M[9]*z+M[13], Z = M[2]*x+M[6]*y+M[10]*z+M[14]; w.um(X-(c ? 0 : mitte[0]), -Z-(c ? 0 : mitte[1]), Y-(c ? 0 : mitte[2]), v, i); }
     for (let i = 0; i+2 < t.idx.length; i += 3) { if (seil && t.bid && seil.has(Math.round(t.bid[t.idx[i]]))) continue; for (let q = 0; q < 3; q++) { const s = t.idx[i+q]*3; P[o*9+q*3] = v[s]; P[o*9+q*3+1] = v[s+1]; P[o*9+q*3+2] = v[s+2]; } B[o++] = t.bid ? Math.round(t.bid[t.idx[i]]) : 0; } }
   const tab = {}; if (a.tab) for (const f of FELDER) { const s = spalte(r, k, f, n); if (s) tab[f] = Array.from(s); }
+  if (a.tab && !tab.GELAENDEPUNKT) tab.geo = hausMasse(P, B, o, n);
   return koerper(P, B, o, w, a, n, tab);
 }
+/* In den Kantonen Wallis, Graubünden, Genf und anderen fehlen Boden-, Trauf- und Firsthöhe je Gebäude. Sie stecken in der Form: je Nummer x0, y0, x1, y1, unten, oben, Traufe (tiefster Punkt der Dachflächen), Fläche der Wände und der Dächer */
+function hausMasse(P, B, nt, n) {
+  const M = new Float64Array(n*9); for (let i = 0; i < n; i++) M.set([1e9, 1e9, -1e9, -1e9, 1e9, -1e9, 1e9, 0, 0], i*9);
+  for (let t = 0; t < nt; t++) { const q = t*9, o = B[t]*9; if (o >= M.length) continue; const ax = P[q+3]-P[q], ay = P[q+4]-P[q+1], az = P[q+5]-P[q+2], bx = P[q+6]-P[q], by = P[q+7]-P[q+1], bz = P[q+8]-P[q+2], nx = ay*bz-az*by, ny = az*bx-ax*bz, nz = ax*by-ay*bx, l = Math.hypot(nx, ny, nz); if (!(l > 1e-5)) continue; const oben = nz/l > .2;
+    for (let e = 0; e < 9; e += 3) { const x = P[q+e], y = P[q+e+1], z = P[q+e+2]; if (x < M[o]) M[o] = x; if (y < M[o+1]) M[o+1] = y; if (x > M[o+2]) M[o+2] = x; if (y > M[o+3]) M[o+3] = y; if (z < M[o+4]) M[o+4] = z; if (z > M[o+5]) M[o+5] = z; if (oben && z < M[o+6]) M[o+6] = z; } if (Math.abs(nz)/l < .2) M[o+7] += l/2; else if (oben) M[o+8] += l/2; }
+  return M; }
 function koerper(P, B, nt, w, a, n, tab) { // Dreiecke für die Grafikkarte, Raster für Kollision und Fahrbahn
   const vb = new ArrayBuffer(nt*3*24), F = new Float32Array(vb), S = new Int16Array(vb), U = new Uint32Array(vb), cpu = new Float32Array(nt*9), box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let m = 0;
   for (let t = 0; t < nt; t++) { const q = t*9, ax = P[q+3]-P[q], ay = P[q+4]-P[q+1], az = P[q+5]-P[q+2], bx = P[q+6]-P[q], by = P[q+7]-P[q+1], bz = P[q+8]-P[q+2], nx = ay*bz-az*by, ny = az*bx-ax*bz, nz = ax*by-ay*bx, l = Math.hypot(nx, ny, nz); if (!(l > 1e-5)) continue;
@@ -220,8 +239,9 @@ async function karte({ url, z, x, y, ort }) {
   const kirchen = []; for (const f of L.building || []) if (f.t === 3 && f.a.class === "place_of_worship" && f.g[0]) { const g = um(f.g[0], f.e); let sx = 0, sy = 0; for (let i = 0; i < g.length; i += 2) { sx += g[i]; sy += g[i+1]; } kirchen.push([sx*2/g.length, sy*2/g.length, 0, +f.a.render_height || 0, Math.abs(inhalt(g)), ""]); }
   for (const f of L.poi || []) { const was = f.a.subclass === "church_tower" ? 1 : f.a.class === "place_of_worship" ? 2 : 0; if (was && f.g[0]) { const [px, py] = um(f.g[0], f.e); kirchen.push([px, py, was, 0, 0, String(f.a.name || "")]); } }
   const bahnhoefe = []; for (const f of L.poi || []) if (f.a.class === "railway" && /station|halt/.test(f.a.subclass) && f.g[0]) { const [px, py] = um(f.g[0], f.e); bahnhoefe.push([px, py, String(f.a.name || "")]); }
+  const tramhalte = []; for (const f of L.poi || []) if (f.a.class === "railway" && f.a.subclass === "tram_stop" && f.g[0]) { const [px, py] = um(f.g[0], f.e); tramhalte.push([px, py, String(f.a.name || "")]); }
   const [kx0, ky0, kx1, ky1] = um([0, 1, 1, 0], 1);
-  return [{ linien, tram, tunnel, roehren, baeche, flaechen, parkplaetze, kirchen, bahnhoefe, kachel: [kx0, ky0, kx1, ky1] }, []];
+  return [{ linien, tram, tunnel, roehren, baeche, flaechen, parkplaetze, kirchen, bahnhoefe, tramhalte, kachel: [kx0, ky0, kx1, ky1] }, []];
 }
 /* ---- Strassenbreite ----
    Die Vektorkacheln kennen nur die Mittellinie. Die Breite kommt aus drei Quellen:

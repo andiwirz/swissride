@@ -13,14 +13,17 @@ const MODERN = ["#f3f3f0","#e4e4e1","#c9cac8","#8f9291","#5b5e60","#efece4","#d8
 const LADEN = ["#2f5a3c","#7a2a22","#5b3b25","#3d5872","#6c6f6b","#1f4032","#8f3b2a","#47331f","#a9a79f"], BLECH = ["#b9bfc2","#8d979c","#d7d8d4","#5d6b73","#93655a","#6f8571","#c9c2b0"];
 const SCHLICHT = ["#c9cbcb","#b7b6b0","#d9d9d5","#a9adaf"], PERIODE = { 8011: 1890, 8012: 1932, 8013: 1953, 8014: 1966, 8015: 1976, 8016: 1983, 8017: 1988, 8018: 1993, 8019: 1998, 8020: 2003, 8021: 2008, 8022: 2013, 8023: 2019 };
 function hausstil(h) {
-  const r = zufall((+h.egid || h.nr)*7919+13); r(); const e = Math.max(h.traufe, 2), a = r(), b = r(), aus = l => l[Math.floor(r()*l.length)], g = h.reg || {};
-  const jahr = +g.gbauj || PERIODE[g.gbaup] || 0, k = +g.gklas || 0; let typ;
-  if (/flugdach|lagertank|hochkamin|kuehlturm|mauer/i.test(h.objekt || "")) typ = 8; // schlicht, ohne Fenster und Türen
+  if (h.mutter) { const m = hausstil(h.mutter), e = Math.max(h.traufe, 2); if (m.typ !== 8) return { ...m, st: Math.min(24, Math.max(1, Math.round(e/(m.typ === 3 ? 4 : m.typ === 2 || m.typ === 7 ? 2.85 : 2.65)))) }; }
+  const r = zufall((+h.egid || h.saat || h.nr)*7919+13); r(); const e = Math.max(h.traufe, 2), a = r(), b = r(), aus = l => l[Math.floor(r()*l.length)], g = h.reg || {};
+  const jahr = +g.gbauj || PERIODE[g.gbaup] || 0, k = +g.gklas || 0, berg = h.grund > 1000; let typ;
+  if (/flugdach|lagertank|hochkamin|kuehlturm|mauer|treibhaus/i.test(h.objekt || "")) typ = 8; // schlicht, ohne Fenster und Türen
   else if (/kirche|kapelle/i.test(h.name || "") || /^(kapelle|sakral)/i.test(h.objekt || "") || k === 1272) typ = 6;
   else if (k === 1242) typ = 5; else if ([1251,1252,1230].includes(k)) typ = 3; else if (k === 1271) typ = 4;
-  else if (k === 1122 && e > 7.5) typ = 7;
-  else if (k) typ = jahr >= 1988 ? 2 : jahr && jahr < 1935 ? (a < .6 ? 1 : 0) : (a < .16 ? 1 : 0);
+  else if (k === 1122 && e > 7.5) typ = jahr && jahr < 1946 ? 0 : 7; // Altstadt: Putz und Läden statt Bandfenster
+  else if (k) typ = jahr >= 1988 ? (berg && a < .5 ? 1 : 2) : jahr && jahr < 1935 ? (a < .6 && (berg || k < 1122) ? 1 : 0) : (a < (berg ? .5 : .16) ? 1 : 0);
+  else if (h.geo) { const F = h.flaeche; typ = F < 48 && h.hoehe < 6 ? berg || a < .4 ? 4 : 5 : F > 900 && h.hoehe < 13 ? a < .7 ? 3 : 2 : berg ? e > 15 ? a < .35 ? 7 : a < .7 ? 1 : 0 : a < .62 ? 1 : a < .86 ? 0 : 2 : e > 9 ? a < .45 ? 7 : a < .52 ? 1 : 0 : a < .5 ? 0 : a < .68 ? 1 : 2; } // nur Form und Lage bekannt: In den Bergen viel Holz, im Tal Putz
   else if (h.hoehe < 4.4) typ = 5; else if (h.hoehe < 6 && a < .45) typ = 4; else if (e > 9 && a < .5) typ = 7; else typ = a < .4 ? 0 : a < .72 ? 1 : 2;
+  if (typ === 1 && (e > (berg ? 13.5 : 9) || h.hoehe > (berg ? 18 : 13))) typ = 0; // so hohe Häuser sind verputzt
   const st = Math.min(24, Math.max(1, Math.round(e/(typ === 3 ? 4 : typ === 2 || typ === 7 ? 2.85 : 2.65))));
   const wand = typ === 1 || typ === 4 ? aus(HOLZ) : typ === 2 || typ === 7 ? aus(MODERN) : typ === 3 ? aus(BLECH) : typ === 6 ? "#f4f1e8" : typ === 8 ? aus(SCHLICHT) : aus(PUTZ);
   return { typ, st, wand, laden: typ === 2 || typ === 7 ? (b < .5 ? "#3a3d40" : b < .8 ? "#e9e9e6" : "#7d5a3c") : aus(LADEN), saat: Math.floor(r()*256) };

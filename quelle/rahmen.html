@@ -162,9 +162,10 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
     <p class="mess" id="gpuwarnung" hidden></p>
     <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
+    <label>Zäune <input id="o_zaun" type="checkbox" checked></label>
     <label>Ampeln, Strassenlampen, Tempotafeln <input id="o_zeug" type="checkbox" checked></label>
     <label>Verkehr <input id="o_verkehr" type="checkbox" checked></label>
-    <label>Züge und Bahnübergänge <input id="o_zuege" type="checkbox" checked></label>
+    <label>Züge, Trams und Bahnübergänge <input id="o_zuege" type="checkbox" checked></label>
     <label>Fahrleitungen <input id="o_leitung" type="checkbox" checked></label>
     <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
     <label>Leute zu Fuss <input id="o_leute" type="checkbox" checked></label>
@@ -182,7 +183,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     </dl><button id="t_werk" type="button">Tasten zurücksetzen</button></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. «Drift» zieht beim Auto die Handbremse. Mit «Aussteigen» gehst du zu Fuss weiter und kannst in andere Fahrzeuge einsteigen. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
-    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Hecken, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Hecken, Zäune, schmale Strassen, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>
@@ -196,7 +197,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 <div id="hinweis" role="status" hidden><kbd id="hinweistaste" class="nurtaste">F</kbd> <span id="hinweistun">Einsteigen</span>: <b id="hinweisname"></b></div>
 <div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>
 <div id="meldung" role="status"></div>
-<div id="quelle"><span>© swisstopo</span><span>Weiden: © BLW, Kantone</span><span class="nurecht">Wetter: MeteoSchweiz</span><span>Hecken, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, Leute: Quaternius, CC0</span></div>
+<div id="quelle"><span>© swisstopo</span><span>Weiden: © BLW, Kantone</span><span class="nurecht">Wetter: MeteoSchweiz</span><span>Hecken, Zäune, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, Leute: Quaternius, CC0</span></div>
 
 <input id="gpxdatei" type="file" aria-label="GPX-Datei" accept=".gpx,application/gpx+xml" hidden>
 <div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">

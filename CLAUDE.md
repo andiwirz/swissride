@@ -31,7 +31,9 @@ node --max-old-space-size=6000 modelle/strassen.mjs   dasselbe für Lampen, Stre
 node modelle/privat/haus.mjs   setzt die eigenen Häuser neu zusammen (nur lokal), nach jeder Änderung an hausfarben.json
 node modelle/ampeln.mjs      dasselbe für die Ampeln (eine Abfrage)
 node modelle/bahnuebergaenge.mjs   dasselbe für die Bahnübergänge (eine Abfrage)
-node modelle/zug.mjs         baut die zwei Züge neu
+node modelle/zug.mjs         baut die eigenen Züge neu: Doppelstock, Schmalspur, Tram, Güterzug
+node modelle/zaeune.mjs      holt alle Zäune der Schweiz neu aus OpenStreetMap (eine Abfrage)
+node --max-old-space-size=6000 modelle/schmal.mjs   holt neu, welche schmalen Strassen für Autos sind (eine Abfrage)
 node modelle/fahrleitung.mjs holt neu, welche Gleise laut OpenStreetMap keine Fahrleitung haben (eine Abfrage)
 node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<Ordner> kuh nur Vorschaubilder eines Tiers
 node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s). Mit --bild=<Ordner> dazu Vorschaubilder
@@ -50,7 +52,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -71,6 +73,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren; gemeinsame Rechnung für alles, was wegfliegt (`stabTakt`, `stabStoss`), und Aufprallgeräusche (`aufprall`, `krachTon`) |
 | `quelle/schilder.js` | Tempotafeln, Strassenlampen und Ampeln umfahren: knicken, abreissen, kippen (`schildTakt`) |
+| `quelle/liegt.js` | Merkt sich für die Sitzung, was umgefahren oder verschoben wurde (`lgMerke`, `lgSuche`) |
+| `quelle/zaun.js` | Zäune aus OpenStreetMap und um Weiden mit Tieren, Bauarten `ZART`, umfahren (`zaunTakt`) |
 | `quelle/glocken.js` | Kirchenglocken: Türme suchen, Läuteplan (`gelaeut`), Schweizer Zeit |
 | `quelle/tunnel.js` | Tunnel, Unterführungen und Galerien: Höhenlinie, Portale, Röhren, Verzweigungen, Loch im Gelände, Kollision, Licht |
 | `quelle/strassenbett.js` | Ebenes Strassenbett mit Böschung: Höhen je Strasse (`sbRechne`, `sbGlatt`, `sbKnoten`), eingerechnet wird es im Arbeiter (`bett`) |
@@ -81,7 +85,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/stege.js` | Bäche unter Strassen und Wegen: Stege, Durchlässe, Öffnungen eingedolter Bäche; gedeckte Brücken öffnen |
 | `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen; `gleisLage` = Höhe der Schienen, auch für die Züge |
 | `quelle/fahrleitung.js` | Fahrleitungen: Masten, Ausleger, Joche, Drähte, Tram, Stromschiene im Tunnel |
-| `quelle/zuege.js` | Züge: Weg auf den Gleisen, Tempo und Ankunftszeiten, Halte, Vortritt unter Zügen, Wagen aufstellen, Klang |
+| `quelle/zuege.js` | Züge, Güterzüge und Trams: Weg auf den Gleisen, Tempo und Ankunftszeiten, Halte, Vortritt unter Zügen, Wagen aufstellen, Klang |
 | `quelle/bahnuebergang.js` | Bahnübergänge: Schranken, Blinklicht, Andreaskreuz, Haltelinie, Glocke; Schranken brechen ab |
 | `quelle/baumschnitt.js` | Bäume an Strassen: Abstand und freie Höhe je Baum (`schnittPlan`), verformt wird im Shader (`schnitt`); feste Stämme (`stammSchritt`) |
 | `quelle/hecken.js` | Hecken: auspacken (auch Hilfen `osmTeil`, `hkZahl`), neben die Strasse rücken, Körper und Blattbüschel, Kollision |
@@ -106,14 +110,15 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/autos.mjs` | fremde Autos (heruntergeladen): Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
 | `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
 | `modelle/figur.mjs`, `modelle/figurpack.mjs`, `modelle/charakter.mjs` | eigene Figur → `modelle/figur.json`; Packen für beide; fremder Charakter → `modelle/privat/figur.json` |
-| `modelle/zug.mjs` | eigene Züge: Doppelstockzug und Schmalspurzug → `modelle/zug.json` |
+| `modelle/zug.mjs` | eigene Züge: Doppelstockzug, Schmalspurzug, Tram, Lokomotive und vier Güterwagen → `modelle/zug.json` |
+| `modelle/zaeune.mjs`, `modelle/schmal.mjs` | Verlauf der Zäune; schmale Strassen für Autos → `modelle/zaeune.json`, `modelle/schmal.json` (ODbL) |
 | `modelle/tiere.mjs` | eigene Tiere: Tabelle `TIERE`, Körper, Gelenke, Haltungen → `modelle/tiere.json` |
 | `modelle/basisfigur.mjs`, `modelle/passanten.mjs` | Figuren von Quaternius (CC0) lesen und umformen; vier Leute mit Kleidern zur Auswahl → `modelle/passanten.json` |
 | `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/paesse.mjs` | Verlauf der Passstrassen → `modelle/paesse.json` (ODbL) |
-| `modelle/wetterstationen.mjs` | Ort und Höhe der Messstationen → `modelle/wetterstationen.json` (MeteoSchweiz) |
+| `modelle/wetterstationen.mjs` | Ort und Höhe der Messstationen, dazu welche die Wärmestrahlung des Himmels messen → `modelle/wetterstationen.json` (MeteoSchweiz) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
@@ -134,12 +139,12 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Strassenbreiten: `ch.swisstopo.swisstlm3d-strassen` (Kartenkachel, Breitenklasse steckt in der Zeichnung) und `ch.kantone.cadastralwebmap-farbe` (amtliche Vermessung), siehe «Strassenbreite».
 - Wiesen, Weiden und Alpen: `ch.blw.landwirtschaftliche-nutzungsflaechen` als Bildkachel (`wmts.geo.admin.ch`, nur die Farbe sagt die Nutzung), siehe «Tiere auf den Weiden».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
-- Messwerte und Schneehöhen von MeteoSchweiz: `data.geo.admin.ch`, nur wenn «Wetter und Uhrzeit wie gerade am Ort» an ist.
+- Messwerte, Schneehöhen und nachts die Wärmestrahlung des Himmels von MeteoSchweiz: `data.geo.admin.ch`, nur wenn «Wetter und Uhrzeit wie gerade am Ort» an ist.
 - Höhen für GPX-Dateien ohne Höhenangaben: Profildienst `api3.geo.admin.ch` (höchstens 200 Punkte).
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons, Zäune, schmale Autostrassen: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge samt Fahrplan, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln.
 
 ## Abrufe und Störungen
 
@@ -219,7 +224,7 @@ Leitpfosten, Tempotafeln, Strassenlampen und Ampeln geben nach (Wunsch von Andi)
 - Lampen brauchen Wucht (`laterneHaelt`: 1,6 · 5500 J je Meter Mast). Reicht sie nicht, stehen sie wie eine Wand und werden schief. Sonst bricht der Mast, kippt um und das Licht geht aus.
 - Ampeln am Strassenrand halten so viel aus wie Lampen, solche mit Ausleger doppelt so viel (`GFALL`). Eine umgefahrene ist dunkel (`e.aus`), und `ampelnVoraus` übergeht sie: Dort gilt wieder der normale Vortritt.
 - Drehzahl und Tempo sind begrenzt. Ohne das flogen Tafeln bei Autobahntempo 40 m hoch.
-- Der Zustand steht am Element (`e.um`, `e.bew`, `e.q`) und gilt, bis sein Feld entladen wird. Danach steht alles wieder.
+- Der Zustand steht am Element (`e.um`, `e.bew`, `e.q`). Kommt etwas zur Ruhe, merkt es sich `liegt.js` in Grad, mit ursprünglichem Ort als Schlüssel: So liegt es auch nach dem Neuladen der Kachel und nach einem Sprung noch dort (Wunsch von Andi), bis die Seite geschlossen wird. Höchstens 900 Stück, das Älteste steht wieder auf. Gilt auch für Schranken, Zaunpfähle und verschobene geparkte Autos.
 - Leitplanken und Bäume geben nicht nach.
 
 ## Freistehende Dächer
@@ -242,6 +247,8 @@ Fassaden sind sonst erfunden. `quelle/eigenhaus.js` kann einzelne Gebäude genau
 Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePlatte` baut sie zwischen den Ufern nach (Auftrag `platte` im Arbeiter). Gedeckte Brücken sind dort Häuser und bekommen keine Platte. Ist die vorhandene Platte schmaler als die Strasse, legt `mittelStueck` eine breitere knapp darunter; hört sie vor dem Ufer auf, verlängert `uferStueck` sie. Pfeiler sind immer erfunden: alle 26 m, wo die Platte über 3,2 m hoch liegt und unten nichts im Weg ist.
 
 **Geländer** folgen der Strassenlinie, nicht den Kanten der Platten (`randPunkte`, `randBauen` in `netz.js`): Quer zur Fahrt wird gesucht, wo alle Platten zusammen aufhören, dort steht je Seite genau eines. Es wartet, bis die Platten der Nachbarbrücken liegen, steht nie auf einer Fahrbahn und nie dicht neben einem anderen. Einzelne Kanten zählen nur bei Bauwerken, zu denen die Karte keine Linie hat (`versorgt`). Vorher bekam jede Platte ihr eigenes, das gab doppelte und dreifache Geländer.
+
+**Übergang zum Ufer:** Liegt das Ufer über der Brücke, baut `uferRampe` eine Rampe hinauf, liegt es darunter, verlängert `uferStueck` die Platte entlang der Strasse (`folge`), bis sie eben ausläuft.
 
 **Fehlen Brücken, Geländer und Pfosten erst nach ein bis zwei Minuten**, sind die Plätze für Objekte je Bild ausgegangen (`OMAX` in `haupt.js`, `gams.zustand().plaetze` und `.voll`). So geschehen bei 2048 auf Stufe «Maximal».
 
@@ -266,6 +273,7 @@ Wunsch von Andi (`tunnel.js`, alle Namen beginnen mit `tu`, die Zahlen stehen in
 - **Linien:** `tuNetz` hängt alle Tunnelstücke an ihren Enden zusammen (`tuN`), auch über Kacheln hinweg. Die Kacheln überlappen sich um 13 m, `anKachel` in `netz.js` schneidet Tunnellinien darum genau am Rand ab, sonst liegen Röhren doppelt. `l.T` hält alle 3 m Ort, Boden `z`, Decke `c`, Breite links und rechts und die Meter bis ans Tageslicht `d`.
 - **Höhe:** `tuPortal` liest sie draussen vor dem Portal ab, `tuLoesen` verbindet die Portale mit begrenzter Steigung, `tuSenken` drückt die Röhre unter das Gelände und unter Strassen und Gleise, die darüber liegen. Bei einer Unterführung entsteht so die Rampe.
 - **Nicht gebaut** wird, wo Karte und Gelände nicht zusammenpassen (`mies`), wo eine Nebenstrasse in ein Gebäude oder eine Garage führt (über dem Eingang kein Hang von 1,9 m) und wo die Karte nur ein Stück weit reicht. Dann bleibt das Gelände, wie es war: lieber kein Tunnel als ein Betonkasten auf einem Platz.
+- **Abgänge** (`ABGANG`): An Bahnhöfen liegt der Vorplatz so hoch wie die Gleise, hinunter geht es über Treppe oder Rampe, die das Gelände nicht kennt. Das erste Stück des Tunnels wird darum offen gebaut, als Rampe mit Mauern und Brüstung, wenn das Netz von Gängen wirklich unter Gleisen durchführt (`tuUnterGleis`) und Platz ist.
 - **Loch im Gelände:** `tunT` ist eine Karte von oben (zwei Ebenen, 64 und 450 m) mit Abstand zum Rand, Boden, Decke und Metern bis ans Licht. `tuSchnitt` im Shader verwirft damit das Gelände nur dort, wo es in die Röhre ragt. Vor dem Portal liegt ein eigenes Stück Boden (`tuFeldK`).
 - **Boden:** `boden` gibt weiter das Gelände, `strasse3` und `vkHoehe` fragen zuerst `tuHoehe`. Wer eine Höhe braucht, muss die eigene Höhe mitgeben, sonst steht das Fahrzeug auf dem Berg statt im Tunnel.
 - **Wände:** `tuBei(x, y, z)` sagt, ob ein Punkt in einer Röhre liegt. Die Grenzen zwischen den Stücken sind Gehrungen: Mit geraden Schnitten blieben in Kurven Keile, in denen das Auto auf den Berg gehoben wurde. Steckt ein breites Fahrzeug schon in der Wand, darf wenigstens seine Mitte nicht hindurch (`bewegeEin`).
@@ -301,11 +309,13 @@ Wunsch von Andi (`trottoir.js`, alle Namen beginnen mit `gw`). Schalter ist `o_w
 
 ## Züge
 
-Wunsch von Andi. Gleise und Bahnhöfe stimmen, Fahrplan, Zuglänge und Tempo sind erfunden. Zwei eigene Züge (`modelle/zug.mjs`): Doppelstockzug auf Normalspur, roter Triebzug auf Schmalspur und an Strecken über 5 % Steigung. **Kein Zeichen und keine Schrift einer echten Bahn**, angeschrieben ist «SR». Anzahl je Qualitätsstufe: `zuege` in `STUFE`, Schalter `o_zuege`.
+Wunsch von Andi. Gleise und Bahnhöfe stimmen, Fahrplan, Zuglänge und Tempo sind erfunden. Eigene Modelle (`modelle/zug.mjs`): Doppelstockzug und Güterzug auf Normalspur, roter Triebzug auf Schmalspur und an Strecken über 5 % Steigung, Tram. **Kein Zeichen und keine Schrift einer echten Bahn**, angeschrieben ist «SR». Anzahl je Qualitätsstufe: `zuege` in `STUFE`, Schalter `o_zuege`.
 
 - Ein Zug `Z` hat einen Weg `P` mit einem Punkt alle 3 m, `Z.s` ist die Lage der Spitze darauf. `zugSchritt` (alle 160 ms) verlängert den Weg und legt in `zugPlan` für jeden Punkt voraus Tempo (`V`) und Zeit bis dorthin (`T`) fest. Nach `T` richten sich die Schranken. `zugTakt` fährt im festen Takt.
 - Auf Doppelspur links, am Bahnhof steht die Zugmitte beim Bahnhof, an der Endstation wird gewendet. Am Rand der geladenen Karte verschwindet der Zug.
 - Vortritt unter Zügen: `zugTreffen` vergleicht die Wege; wer später an der gemeinsamen Stelle ist, wartet davor (`Z.sperre`). Entgegenkommende haben je nur den halben freien Weg. Beides zusammen verhindert Zusammenstösse, darum nach jeder Änderung `npm run einheiten`.
+- **Güterzüge** fahren nur auf Normalspur: Lokomotive, dann gewürfelte Wagen (Container, Kessel, Schiebewand, Schüttgut), kein Halt am Bahnhof.
+- **Trams** (`trams` in `STUFE`) fahren auf den Tramgleisen auf der Strasse, rechts, und halten an den Haltestellen der Karte. Sie haben Vortritt: Der Verkehr sieht sie als Hindernis (`tramHindernis`), wartet vor dem Gleis (`tramVorAuto`) und rückt daneben zur Seite (`tramRuecken`). Bei Hindernissen läuten sie und bremsen.
 - Vor Hindernissen auf dem Gleis bremst der Zug und hornt. Reicht es nicht, schiebt er weg, was dort steht: Als Körper gibt er nie nach (`im: 0`).
 - Das Gelände hat bei Tunnelportalen und Dämmen Löcher. `zugHoehen` überbrückt sie; in steilem Gelände (Zermatt) bleiben vereinzelt Buckel.
 
@@ -344,6 +354,15 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 
 **Erlaubtes Tempo**: `tempoSchritt` gibt jeder Linie die Limite je Punkt mit (`l.vt`, 0 = unbekannt). Daran hält sich der Verkehr, und Leitpfosten stehen an Hauptstrassen nur, wo mehr als 50 gilt.
 
+## Zäune
+
+Wunsch von Andi (`zaun.js`, alle Namen beginnen mit `za`). Schalter `o_zaun`, Reichweite `zaun` in `STUFE`.
+
+- **Wo:** 41 000 Zäune aus OpenStreetMap, dazu Weidezäune um Flächen, auf denen gerade eine Herde steht (`zaUmriss`), bis `ZAUN.weit` von einer Strasse, auf der Alp nur nahe am Weg. Die Bauart ist nur bei jedem fünften bekannt, sonst rät `zaArt` aus der Umgebung. Wie die Hecken rücken sie neben die Strasse und haben an Einmündungen eine Lücke (`heckePlan`).
+- **Sieben Bauarten** (`ZART`): Maschendraht, Stäbe, Bretter, Rundholz, Draht an Pfählen, Steckpfähle mit Litze, Knotengitter. Körper wie die Leitpfosten, Draht und Gitter wie die Fahrleitung.
+- **Sie geben nach:** Reicht die Wucht quer zum Zaun (`bruch` in J), kippen die zwei Pfähle des Felds und ziehen die Nachbarn mit. Sonst hält er auf. Zu Fuss springt man über niedrige.
+- Grenzen: keine Tore, viele Zäune fehlen in OpenStreetMap. Tiere halten sich an ihre Fläche, nicht an den Zaun: Ein Loch lässt niemanden hinaus.
+
 ## Tiere auf den Weiden
 
 Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`), seit dem 29.12.2026 in der ganzen Schweiz. Schalter `o_tiere`, Anzahl je Stufe: `tiere` (Reichweite) und `tierFein` in `STUFE`.
@@ -356,13 +375,14 @@ Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`), s
 - **Zusammenstösse:** Körper wie die Fahrzeuge (`k.tier` in `koerper.js`), aber in `tiNah` statt `kkNah`. Sanft gestossen laufen sie weg, bei Wucht fallen sie um, stehen wieder auf und rennen davon.
 - **Glocken:** ein Teil der Tiere trägt eine, die acht nächsten bis 170 m klingen beim Gehen und Rupfen (`tiGlocken`, `SCHELLE` in `klang.js`). Schalter `o_glocken`.
 
-Grenzen: keine Zäune, Tränken und Kälber, keine Laute. Die Höfe stammen aus OpenStreetMap und sind nicht vollständig.
+Grenzen: keine Tränken und Kälber, keine Laute. Die Höfe stammen aus OpenStreetMap und sind nicht vollständig.
 
 ## Leute zu Fuss
 
 Wunsch von Andi (`passanten.js`, alle Namen beginnen mit `ps`, Zahlen in `LEUTE`). Schalter `o_leute`, Anzahl und Reichweite `leute`, `leuteWeit`, `leuteFein` in `STUFE`. In der Nacht und bei Regen sind weniger unterwegs (`psMenge`).
 
 - **Wo:** `psNetz` baut aus Trottoirs, Ecken, Fussgängerstreifen und Perrons Strecken und hängt sie zusammen, neu nur, wenn sich etwas geändert hat (3 bis 9 ms). Die Vermessung zeigt nicht überall ein Trottoir: Innerorts gehen Leute dort knapp neben der Fahrbahn, wo kein Haus steht (`psRand`). Über Einmündungen ohne Streifen gehen sie nur, wenn frei ist (`Z.frei`).
+- **Wanderer** (`WANDER`, `psWanderweg`): ausserhalb der Orte auf Feld- und Fusswegen, mit Rucksack, oft zu zweit, nahe von Strassen mehr als abseits (`tiDicht`). Strassen überqueren sie nicht, sie kehren davor um.
 - **Streifen:** Wer hinüberwill, wartet am Rand (`psFrei` prüft jedes Auto). Autos halten für Wartende, wenn es ohne harte Bremsung geht, und immer für jene, die schon queren. `psImWeg` schaut zusätzlich auf jede Person im Weg: Bei mehreren Fahrbahnen gehört der Streifen oft zu einer anderen Linie, ohne das fuhr ein Auto hindurch. An Ampeln queren sie nur, wenn die Autos lange genug Rot haben. Hält ein Auto über `geduld` Sekunden, darf es fahren (`Z.pause`).
 - **Perrons:** Umrisse aus `modelle/perrons.json`. Grosse Perrons sind in OpenStreetMap Relationen, die Abfrage braucht dafür `out geom` ohne `tags`. Hält ein Zug, steigen Leute aus und ein (`psZuege`, Türen in `LEUTE.tuer`). Die Perrons selbst sind flach, ohne Kante.
 - **Zeichnen:** Die Haltungen sind einmal gerechnet und liegen hinter den Fahrzeugmatrizen in `dinge` (`psLaden`), `leutV` im Shader mischt zwei davon. Alle Leute einer Form gehen in einem Aufruf. Was jemand trägt, sagt eine Bitmaske: `psTeil` muss zu `WAHL` in `passanten.mjs` passen.
@@ -376,13 +396,16 @@ Grenzen: Rolltreppen, Unterführungen und Läden fehlen, niemand geht in Häuser
 
 Wer angefahren wird, verlässt seine Linie und rechnet als Körper weiter (`koerper.js`), bis er steht. Räder drehen mit dem gefahrenen Weg (`raederDrehen`).
 
-Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
+Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden; schmalere nur, wo laut OpenStreetMap eine Autostrasse liegt: `l.auto` aus `schmal.json` und den Tempolimiten), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
 - `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`, aus `l.vt`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
 - Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, fremde Autos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
 - Vortritt: `vkVortritt` legt beim Anhängen fest, wer wartet (1 = kein Vortritt, 2 = Rechtsvortritt, 3 = enge Ecke). `vkDenken` vergleicht dann den eigenen Weg über die Kreuzung mit den Wegen der anderen in den nächsten Sekunden. Kreuzungen dicht hintereinander gelten als eine. In den Kacheln sind die Linien an jeder Kreuzung getrennt, darum taugen einfache Winkelregeln nicht.
 - Ampeln: `ampelnVoraus` liefert die Halte auf dem Weg, auch die, die ein Abbiegebogen abgeschnitten hat (`von0`, `bis0`). Bei Gelb fährt nur durch, wer nicht mehr sanft halten kann. Ist die Kreuzung hinter dem Grün verstopft, wartet man davor. Bei Grün zählen im Vortritt nur jene, die auch Grün haben (`hatRot`); Linksabbieger lassen den Gegenverkehr durch. Wer bei Rot wartet, verliert die Geduld nicht (`a.wartet`). Sind «Ampeln, Strassenlampen, Tempotafeln» ausgeschaltet, gilt wieder der normale Vortritt.
+- **Schmale Strassen** (`vkSchmal`): Die Autos fahren fast in der Mitte und rücken erst vor Gegenverkehr an den Rand (`vkMitte`, `a.umZiel`), langsam aneinander vorbei. Am Ende einer Sackgasse wenden sie. Gemessen: 0 Berührungen in rund 670 Begegnungen.
+- Wer beim Räumen einer Kreuzung noch darauf steht, hat Vorrang vor jenen, die Grün bekommen.
+- **Klang:** `verkehrKlang` gibt das Rollen aller Autos als eines, dazu die Motoren der vier nächsten bis 70 m (`vka`) mit ihrer Bauart, Drehzahl (`vkDrehzahl`, sechs Gänge), Last und Dopplereffekt. `stimme` in `klang.js` rechnet sie einfacher als den eigenen. Elektroautos hört man fast nur rollen.
 - Das eigene Fahrzeug zählt als Hindernis (ausser die fliegende Drohne). Wer angefahren wird, bleibt ein paar Sekunden stehen.
 - **Änderungen zuerst in `tests/einheiten.mjs` prüfen**, dort fahren 26 Autos mit drei Motorstärken zwei Minuten auf einem künstlichen Netz. Mehrere Startwerte (`z`) probieren: Ein einzelner Durchlauf übersieht seltene Zusammenstösse. Echte Strassennetze sind schwieriger als das künstliche, dort zählt der Test «Verkehr» in `npm test`.
 - Fahrtests rechnen im Zeitraffer, der Verkehr steht dabei still und im Weg. `tests/pruefe.mjs` schaltet ihn darum aus.
@@ -428,7 +451,8 @@ Grenzen: keine Tropfen und Scheibenwischer auf der Frontscheibe, Seen frieren ni
 Wunsch von Andi (`echtzeit.js`, alle Namen beginnen mit `ez`, Zahlen in `EZ`). Schalter `o_echt` in den Einstellungen und gleichbedeutend `o_echt2` im Startmenü, ab Werk aus. Die Regler für Zeit, Wetter und Jahreszeit bleiben dabei unberührt und sind nur ausgeblendet: Wer Stunde oder Jahreszeit braucht, fragt `wtStunde()` und `wtJahrName()`, nie `$("zeit")` oder `$("jahr")`.
 
 - **Geholt** wird immer die Liste der ganzen Schweiz (Messwerte alle 10 Minuten, Schneehöhen alle 3 Stunden), der eigene Ort geht nie hinaus. Ohne Netz oder bei Werten älter als 2 Stunden bleibt das gewählte Wetter, die Uhrzeit stimmt trotzdem.
-- **Gemessen** sind Temperatur, Regen, Sonnenschein, Feuchte und Wind. Bewölkung, Nebel, Hochnebel und Gewitter schliesst `ezLage` daraus. Hochnebel: `ezGrenze` sucht die Höhe, die trübe Stationen unten von sonnigen oben am besten trennt. Eine Station ohne Sonne bei trockener Luft liegt im Bergschatten und zählt nicht als trüb. Bei tiefer Sonne und nachts ist die Bewölkung unbekannt, dann gilt «heiter» und angezeigt wird «trocken».
+- **Gemessen** sind Temperatur, Regen, Sonnenschein, Feuchte und Wind. Bewölkung, Nebel, Hochnebel und Gewitter schliesst `ezLage` daraus. Hochnebel: `ezGrenze` sucht die Höhe, die trübe Stationen unten von sonnigen oben am besten trennt. Eine Station ohne Sonne bei trockener Luft liegt im Bergschatten und zählt nicht als trüb. Bei tiefer Sonne und nachts zählt die Wärmestrahlung des Himmels (nächster Punkt); fehlt sie, gilt «heiter» und angezeigt wird «trocken».
+- **Nachts** (`ezWolken`): 46 Stationen messen, wie viel Wärme vom Himmel kommt; Wolken strahlen deutlich stärker als klarer Himmel. Die Formel ist an 56 000 klaren und 14 000 trüben Tagstunden eines Jahres geeicht: Bei 0,3 getrennt liegen 0,3 und 1,4 % falsch. Nachts selbst gibt es nichts zum Vergleichen, dort zieht sie im Tal 0,10 ab, weil die Luft unten kälter ist. Hohe Schleierwolken erkennt sie nicht. Diese Werte stehen nur je Station in einer Datei: `ezNachtLade` holt bei Sonne unter 9° alle 20 Minuten alle 46 (rund 0,1 MB), damit der eigene Ort nicht hinausgeht. MeteoSchweiz liefert sie manchmal Stunden zu spät, dann gelten sie nicht (`EZ.alt`).
 - **Schneegrenze** aus den Schneehöhen im Umkreis, gleiche Trennung. Beim Fahren gleitet sie, nach einem Sprung über 3 km gilt sofort das Wetter am neuen Ort.
 - Jahreszeit nach dem Laub im Mittelland, nicht nach dem Kalender (`ezJahreszeit`). Sonnenstand mit Zeitgleichung, geprüft an Auf- und Untergang in Luzern.
 - Die Nennung «MeteoSchweiz» in der Fusszeile (solange eingeschaltet) und bei den Quellen muss bleiben. Prüfen lässt sich jede Uhrzeit mit `gams.wetter.echt.uhr(() => ms)`.
@@ -484,7 +508,7 @@ Wunsch von Andi (`dach.js`): Auto, Töff, Drohne und Leute landen auf Hausdäche
 
 Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den AudioWorklet. `klangKnoten` versucht darum Blob, dann `data:`-Adresse, dann Rechnen auf der Hauptspur. Immer auch über `file://` testen, nicht nur über einen Server. Der Ton startet erst nach dem ersten Klick. Das Abrollen auf Kies und Wiese darf nicht lauter sein als auf Asphalt (Wunsch von Andi, geprüft in `tests/einheiten.mjs`); beim Belagwechsel wird überblendet. Ab 60 km/h werden Rollen und Wind kaum noch lauter und nicht heller: Vorher übertönte bei hohem Tempo ein Zischen den Motor.
 
-**Motoren** (Wunsch von Andi): Jedes Automodell nennt mit `klang` seine Bauart (`eigenautos.mjs`, `autos.mjs`), `MOTOREN` in `klang.js` beschreibt sie: Zündungen auf zwei Umdrehungen, Rohre, Mischung, Turbo, Nageln. Der Grundton folgt daraus von selbst (Dreizylinder 1,5 × Drehzahl, V8 4 ×). `laut` ist so abgeglichen, dass alle gleich laut sind wie das eingebaute Auto; nach Änderungen `einheiten` (Teil «Motoren») laufen lassen. Beim Wechsel geht die Angabe als Nachricht `motor` ans Worklet, das zuerst ausblendet. Der Elektromotor surrt und hat bis 25 km/h einen leisen Warnton. Fahrende Autos im Verkehr klingen noch alle gleich.
+**Motoren** (Wunsch von Andi): Jedes Automodell nennt mit `klang` seine Bauart (`eigenautos.mjs`, `autos.mjs`), `MOTOREN` in `klang.js` beschreibt sie: Zündungen auf zwei Umdrehungen, Rohre, Mischung, Turbo, Nageln. Der Grundton folgt daraus von selbst (Dreizylinder 1,5 × Drehzahl, V8 4 ×). `laut` ist so abgeglichen, dass alle gleich laut sind wie das eingebaute Auto; nach Änderungen `einheiten` (Teil «Motoren») laufen lassen. Beim Wechsel geht die Angabe als Nachricht `motor` ans Worklet, das zuerst ausblendet. Der Elektromotor surrt und hat bis 25 km/h einen leisen Warnton. Die Autos im Verkehr benützen dieselbe Tabelle (siehe «Verkehr»).
 
 **Reifenquietschen** ist ein raues Band um 600 bis 850 Hz, kein Ton. Bei Nässe zischt es nur. **Aufprall:** Tabelle `KRACH` in `klang.js`, je Art Eigentöne, Rauschen und Nachklirren; ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
 
@@ -536,16 +560,15 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 ## Offene Punkte
 
 - Werbetafeln, Schriften, Vordächer und Fensterteilung der gefärbten Häuser stimmen nicht mit dem Foto überein, nur die Farben.
-- In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude, dort sehen alle Häuser gleich aus. Stil müsste aus Form und Lage kommen.
-- Zäune fehlen, ebenso fahrende Trams und Güterzüge. Leute gibt es nicht abseits der Orte (keine Wanderer), auch keine Kinder.
-- An Ampeln stossen sehr selten zwei Autos zusammen (im künstlichen Test bei 1 von 24 Schaltlagen, schon vor den Körpern so).
-- Umgefahrenes und verschobene geparkte Autos stehen wieder am alten Ort, sobald ihr Feld neu geladen wird.
-- Einzelne Unterführungen fehlen, weil Karte und Gelände dort nicht zusammenpassen (gemessen 1 von 5 Nebenstrassen am Bahnhof Olten, je eine in Lugano und bei Zürich).
-- An 7 von 60 gemessenen Strassenbrücken bleibt am Ende eine Lücke oder Stufe über 0,7 m, vor allem, wo die Strasse vor der Brücke schon am Hang liegt.
-- Schmale Strassen (Klasse bis 4,2 m, auch echte Bergstrassen) haben keinen Verkehr.
-- Echtes Wetter: Bewölkung, Nebel und Gewitter sind geschlossen, nicht gemessen; nachts ist die Bewölkung unbekannt. Schneefall der letzten Stunden erscheint erst, wenn es weiterschneit, die Schneehöhen kommen einmal am Tag.
+- In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude. Der Stil kommt dort aus Form und Lage (`h.geo` in `hausstil`, Anbauten folgen dem Haus: `h.mutter`): glaubhaft, aber geraten.
+- Zäune haben keine Tore, Trams keinen Fahrplan. Sie enden an Tunneln. Kinder gibt es absichtlich keine.
+- An Ampeln stossen noch äusserst selten zwei Autos zusammen (künstlicher Test: 1 Fall in 8 Stunden mit unnatürlich dichtem Verkehr, 0 in 8 Stunden mit gewöhnlichem). Trams streifen in engen Gassen selten ein Auto (Basel: 2 in 75 Sekunden, Zürich, Bern und Genf 0).
+- Einzelne Unterführungen fehlen noch (von 30 geprüften 15 ganz, 8 teilweise, 7 nicht gebaut), vor allem, wo die Karte nur ein Stück ohne Ausgang zeigt (Lugano).
+- An wenigen Brückenenden bleibt eine kleine Stufe (170 Enden gemessen).
+- Schmale Quartierstrassen ohne erfasstes Tempolimit haben keinen Verkehr, sie sind nicht von Velowegen zu unterscheiden.
+- Echtes Wetter: Bewölkung, Nebel und Gewitter sind geschlossen, nicht gemessen; nachts fehlt die Bewölkung, wenn MeteoSchweiz die Wärmestrahlung zu spät liefert. Schneefall der letzten Stunden erscheint erst, wenn es weiterschneit, die Schneehöhen kommen einmal am Tag.
 - Touren: Eine Linie aus einer ungenauen GPS-Uhr liegt neben dem Weg, sie wird nicht auf Strassen gerückt. Passfahrten: Es fährt normaler Verkehr mit, darum schwanken die Zeiten.
-- Mitfotografierte Schatten im Luftbild (auffällig in engen Gassen, z. B. Bern).
+- Mitfotografierte Schatten im Luftbild werden beim Laden aufgehellt (dunkel und nicht grün, `arbeiter.js`). Ganz weg sind sie nicht: Wo das Bild fast schwarz ist, fehlt die Zeichnung.
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.
 - Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Aufprall, Quietschen und Glocken.
 - Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
