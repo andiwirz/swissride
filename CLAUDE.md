@@ -34,6 +34,8 @@ node modelle/bahnuebergaenge.mjs   dasselbe für die Bahnübergänge (eine Abfra
 node modelle/zug.mjs         baut die eigenen Züge neu: Doppelstock, Schmalspur, Tram, Güterzug
 node modelle/zaeune.mjs      holt alle Zäune der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node --max-old-space-size=6000 modelle/schmal.mjs   holt neu, welche schmalen Strassen für Autos sind (eine Abfrage)
+node --max-old-space-size=8000 modelle/wegnetz.mjs    holt das Strassennetz für die Navigation neu (elf Abfragen)
+node --max-old-space-size=8000 modelle/schilder.mjs   rechnet Ortstafeln, Wegweiser, Stop und Kein Vortritt neu (vier Abfragen dazu, 12 s)
 node modelle/fahrleitung.mjs holt neu, welche Gleise laut OpenStreetMap keine Fahrleitung haben (eine Abfrage)
 node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<Ordner> kuh nur Vorschaubilder eines Tiers
 node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s). Mit --bild=<Ordner> dazu Vorschaubilder
@@ -52,7 +54,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*NAVI*/`, `/*WEGWEISER*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -68,6 +70,11 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/passanten.js` | Leute zu Fuss: Wegnetz aus Trottoirs, Streifen und Perrons (`psNetz`), Verhalten (`psDenk`, `psTakt`), wann Autos halten (`psFuerAuto`, `psImWeg`) |
 | `quelle/tasten.js` | Tastenbelegung (`TATEN`) und ihre Liste in den Einstellungen |
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine, Arme am Lenkrad |
+| `quelle/wischer.js` | Regen auf der Scheibe und Scheibenwischer: Frontscheibe finden (`wiMessen`), Antrieb (`wiTakt`), Blätter (`wiNetz`) |
+| `quelle/lenkrad.js` | Lenkrad mit Pedalen: anlernen (`lrLernen`), auslesen (`lrLies`), Kraft (`lrMoment`, `lrKraft`), Gamepad vibrieren (`lrRuettel`) |
+| `quelle/schaden.js` | Schäden: Beulen, zersprungene Scheiben, kaputte Lampen (`sdBeule`), Plätze im Grafikspeicher (`sdPlatz`) |
+| `quelle/ueberschlag.js` | Überschläge: freier Körper (`ubTakt`), wann etwas kippt (`ubPruef`, `ubStossIch`), aufrichten und reparieren (`helfen`) |
+| `quelle/naturton.js` | Vögel, Bäche, Laub im Wind, Grillen, Rufe der Weidetiere: was wo zu hören ist (`ntSchritt`), Strophen (`VOGEL`) |
 | `quelle/ebike.js` | E-Bike: beim Laden aus dem Velo abgeleitet |
 | `quelle/eigenhaus.js` | Einzelne Häuser genau nachgebaut oder in ihren echten Farben, siehe «Eigene Häuser» |
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
@@ -95,6 +102,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/verkehr.js` | Fahrende Autos: Weg suchen, vorausschauen, bewegen |
 | `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
 | `quelle/touren.js` | Eigene Touren: GPX lesen, Linie am Boden, Höhenprofil, letzte Touren |
+| `quelle/navi.js`, `quelle/navirechner.js` | Navigation: Anzeige, Ansagen, neu rechnen; Routensuche in einem eigenen Arbeiter |
+| `quelle/wegweiser.js` | Ortstafeln, Wegweiser, Vorwegweiser, Stop und Kein Vortritt: aufstellen, Texte zeichnen, Linien am Boden |
 | `quelle/rennen.js` | Passfahrten auf Zeit: Uhr, Zwischenzeiten, Bestenliste, Geisterauto |
 | `quelle/echtzeit.js` | Echtes Wetter und echte Tageszeit: Messwerte holen, Wetterlage daraus schliessen (`ezLage`), Schneegrenze, Sonnenstand |
 | `quelle/klang.js` | Klangerzeugung im AudioWorklet, Motorarten `MOTOREN` |
@@ -117,6 +126,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
+| `modelle/wegnetz.mjs`, `modelle/schilder.mjs` | Strassennetz mit Namen, Einbahnen und Abbiegeverboten → `modelle/wegnetz.json`; Tafeln mit Ortsnamen → `modelle/schilder.json` (beide ODbL) |
 | `modelle/paesse.mjs` | Verlauf der Passstrassen → `modelle/paesse.json` (ODbL) |
 | `modelle/wetterstationen.mjs` | Ort und Höhe der Messstationen, dazu welche die Wärmestrahlung des Himmels messen → `modelle/wetterstationen.json` (MeteoSchweiz) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
@@ -161,11 +171,22 @@ Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Gelä
 
 Einstellungen, Tasten, Fahrzeug, Automodell und Ort stehen in `localStorage` unter `swissride.*` und werden beim Lesen geprüft (`pruefeOrt`, `stelle`). Neue Einstellung: Kennung in `MERKEN` eintragen. Tasten sind umstellbar: Neue Taten in `TATEN` (`tasten.js`) eintragen und in `TUN` oder `eingabe()` auswerten, nie `e.code` fest abfragen. Ist eine Taste vergeben, tauschen die zwei. Ab Werk: F ein- und aussteigen, X Handbremse, V Vollbild. Mit Tab gehören Pfeile und Leertaste dem Element mit Rahmen, nach einem Mausklick wieder dem Fahrzeug (`perTab`, `bedient`). Gamepad: rechter Trigger Gas, linker Bremse, linker Stick lenkt; zu Fuss geht man mit dem linken Stick in alle Richtungen, der rechte schaut. X, L3 oder der rechte Trigger rennt, Y steigt ein und aus. Auf Geräten mit Finger (`pointer: coarse`) kommen Steuerkreis und `#griffe` dazu, Tasten sind dort mindestens 44 px hoch.
 
+## Lenkrad, Pedale, Kraftrückmeldung
+
+Wunsch von Andi (`lenkrad.js`, Namen beginnen mit `lr`). **An keinem echten Lenkrad geprüft**, nur an einem simulierten (`npm run bedienung`, Teil «Lenkrad»).
+
+- **Anlernen:** Der Browser meldet Lenkräder ohne feste Belegung, darum zeigt man in den Einstellungen einmal jede Achse und Taste (`LRSCHRITT`). Gemerkt in `swissride.lenkrad`. Pedale dürfen ein eigenes Gerät sein. Bevor man ein Pedal bewegt, meldet der Browser 0 statt der Ruhelage: `lrPedal` wartet auf die erste Bewegung.
+- **Fahren:** `eingabe()` gibt `direkt` mit, den Einschlag bei vollem Anschlag. Dann folgen die Räder ohne Glättung, Begrenzung und Gegenlenkhilfe, die nur für Tasten gedacht sind. Das Gaspedal regelt die ganze Motorkraft, rückwärts geht es mit einer angelernten Taste.
+- **Kraft:** Der Browser kann das nur bei Gamepads (Vibration, Schalter `o_ruettel`). Für Logitech Driving Force Pro, Driving Force GT, G25, G27 und G29 schickt `lrKraft` die Befehle über WebHID (nur Chrome und Edge), Aufbau nach dem Linux-Treiber hid-lg4ff. Die Richtung misst `lrProbe` beim ersten Verbinden. Höchstens 60 % der Kraft, und `lrStill` schaltet sie in Menü, Hintergrund und beim Schliessen ab: Ein gesetzter Wert bleibt sonst am Gerät stehen.
+- Grenzen: G920 und G923 sprechen ein anderes Protokoll, Thrustmaster und Fanatec auch: Lenken und Pedale gehen, Kraft nicht. Keine Kupplung und keine Gangschaltung.
+
 ## Grafik in Kürze
 
 Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → Hauptbild → Glas und Rotoren zuletzt. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit und geht nur auf «Maximal», wenn die Grafikkarte hochgerechnet unter 8 ms bleibt. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
 
 **Lage und Inhalt gehören ins selbe Bild:** Die Strassenkarten und die Bodenkarte fürs Gras rücken mit dem Fahrzeug nach. `wegPlan` und `bodenPlan` legen die neue Lage fest, **bevor** `rahmenDaten` sie dem Shader gibt, gezeichnet wird danach. War die Reihenfolge verkehrt, lagen alle 28 m für ein Bild sämtliche Strassen am falschen Ort (kurzes Aufblitzen beim Fahren). `pruefung.karten` in `tests/fahrtests.js` prüft das über `gams.kartenLage()`.
+
+**Schritte verteilen** (Andi: «ruckelt nach längerem Spielen»): `schritteTun` in `haupt.js` ruft alles auf, was mehrmals in der Sekunde nachsieht. `BAUEN` (Umgebung aufstellen) läuft der Reihe nach mit einem Zeitbudget je Bild, `LAUFEN` (Verkehr, Züge, Leute, Tiere) alle 160 ms, jeder Schritt in einem anderen Bild. Vorher liefen alle im selben Bild, das ruckelte fünfmal in der Sekunde und umso stärker, je mehr rundum geladen war. Neue Schritte dort eintragen und selbst begrenzen (Rest beim nächsten Durchgang, wenn 3 ms vorbei sind). `gams.schrittZeit` zeigt je Schritt Zahl, Summe und längste Dauer. Gemessen bei 160 km/h durchs Rheintal: Bilder über 25 ms von 3,1 je Sekunde auf 0. Speicher und Grafikteile wachsen nicht: nach drei Sprüngen hin und her gleichbleibend.
 
 ## Bäume und Wiesen
 
@@ -258,6 +279,7 @@ Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shad
 
 - Sinkt der Weg in den Graben, kommt ein Steg darüber (Holz ohne Belag, sonst Beton), mit Geländer, wo es daneben hinuntergeht.
 - Liegt er auf einem Damm, bekommt der Bach auf beiden Seiten eine Öffnung aus Beton (`portal`), dazwischen wird er nicht gezeichnet. Dasselbe, wo ein Bach im Boden verschwindet (`rohrEnden`; eingedolte Bäche fehlen in der Karte ganz).
+- Unter mancher Strasse ist auch der Bach in der Karte unterbrochen, dann gäbe es keine Kreuzung (gesehen in Buchs, 19 m Lücke). `bachLuecken` legt gedachte Bäche durch solche Lücken (`e.luecken`, `nur: true`), zwischen zwei Enden, die sich ansehen, oder wo eine Wasserfläche an einer Strasse aufhört (`blind`). Sie werden nie gezeichnet, und `lochMachen` darf sie nie bekommen: Sie stehen nicht im Puffer der Strassenkarte.
 - Löcher in der Strassenkarte: `l.loch`, `lochStuecke`. Je Kreuzung sind `STEG.platz` Plätze reserviert, unbenutzte liegen bei `WEIT`. Nie auf null lassen, das zeichnet am Nullpunkt.
 
 **Gedeckte Brücken** sind bei swisstopo geschlossene Häuser. `dachSchritt` nimmt die Wände im Weg heraus, lässt das Dach stehen und baut Pfosten und Brüstung aus Holz. Es prüft alle paar Sekunden neu, weil die Häuser unabhängig von den Strassen kommen und gehen. Über eine Strassenbrücke muss ein Auto passen, sie ist darum nie schmaler als 2,9 m.
@@ -375,7 +397,7 @@ Wunsch von Andi (`tiere.js`, alle Namen beginnen mit `ti`, Zahlen in `TIERE`), s
 - **Zusammenstösse:** Körper wie die Fahrzeuge (`k.tier` in `koerper.js`), aber in `tiNah` statt `kkNah`. Sanft gestossen laufen sie weg, bei Wucht fallen sie um, stehen wieder auf und rennen davon.
 - **Glocken:** ein Teil der Tiere trägt eine, die acht nächsten bis 170 m klingen beim Gehen und Rupfen (`tiGlocken`, `SCHELLE` in `klang.js`). Schalter `o_glocken`.
 
-Grenzen: keine Tränken und Kälber, keine Laute. Die Höfe stammen aus OpenStreetMap und sind nicht vollständig.
+Laute: siehe «Naturgeräusche». Grenzen: keine Tränken und Kälber. Die Höfe stammen aus OpenStreetMap und sind nicht vollständig.
 
 ## Leute zu Fuss
 
@@ -410,7 +432,10 @@ Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, kein
 - **Änderungen zuerst in `tests/einheiten.mjs` prüfen**, dort fahren 26 Autos mit drei Motorstärken zwei Minuten auf einem künstlichen Netz. Mehrere Startwerte (`z`) probieren: Ein einzelner Durchlauf übersieht seltene Zusammenstösse. Echte Strassennetze sind schwieriger als das künstliche, dort zählt der Test «Verkehr» in `npm test`.
 - Fahrtests rechnen im Zeitraffer, der Verkehr steht dabei still und im Weg. `tests/pruefe.mjs` schaltet ihn darum aus.
 
-Grenzen: keine Lastwagen und Busse, niemand überholt. In engen Ecken streifen sich selten zwei Autos im Schritttempo (gemessen: 6 Fälle in 12 Autostunden, vor allem an winzigen Verkehrsinseln). Vortritt ist eine Näherung (höhere Strassenklasse, Kreisel, links abbiegen), Vortrittssignale stehen nicht in den Daten. Ampeln für einzelne Spuren (Abbiegepfeile) und für Fussgänger fehlen, benachbarte Anlagen sind nicht aufeinander abgestimmt.
+- **Überholen** (Wunsch von Andi, `VKUEB`): Auf der Autobahn wechselt `vkSpurWahl` die Spur (`a.spurZ` Ziel, `a.spurI` Lage dazwischen) und wieder zurück. Auf Hauptstrassen (`vkUeberholen`) nur ausserorts, gerade, ohne Kreuzung, und nur wenn `vkGegen` bis zum Einscheren niemanden sieht; kommt doch jemand, bricht `vkUeberBei` ab. Sechs Startwerte, 0 Berührungen. Überholt wird vor allem, wer langsam fährt: Velo und Traktor.
+- **Stop und Kein Vortritt** gelten, wo eine Tafel steht (`vkSignal`, `wwAnL`), sonst weiter die Näherung nach Strassenklasse. Beim Stop halten sie ganz an (`stopp`, `stand`).
+
+Grenzen: keine Lastwagen und Busse. In engen Ecken streifen sich selten zwei Autos im Schritttempo (gemessen: 6 Fälle in 12 Autostunden, vor allem an winzigen Verkehrsinseln). Wo kein Signal erfasst ist, bleibt der Vortritt eine Näherung (höhere Strassenklasse, Kreisel, links abbiegen). Ampeln für einzelne Spuren (Abbiegepfeile) und für Fussgänger fehlen, benachbarte Anlagen sind nicht aufeinander abgestimmt.
 
 ## Fahrphysik in Kürze
 
@@ -444,7 +469,9 @@ Wunsch von Andi (`wetter.js`, alle Namen beginnen mit `wt`). Zwei Auswahlen in d
 - **Fahren:** Beläge `schnee` (tief) und `glatt` (festgefahren), beide Nummer 5, also die sechste Spalte in `haft` und `roll`. `untergrund` fragt `schneeBelag`. `nass` gilt bei Regen oder wenn der Schalter «Nasse Fahrbahn» an ist, nicht im Tunnel. Der Verkehr fährt bei Nässe, Schnee und Nebel langsamer (`wtTempo`, `wtSicht`).
 - **Klang:** `wtKlang` schickt Regen, Sturm, Schnee und nasse Strasse; im Auto trommelt der Regen aufs Dach. Der Donner folgt dem Blitz mit 340 m/s. Der Blitz pulst höchstens zweimal: Schnelles Flackern vertragen nicht alle. Regen zischt absichtlich nicht (nichts über 3 kHz).
 
-Grenzen: keine Tropfen und Scheibenwischer auf der Frontscheibe, Seen frieren nicht zu, Schneehaufen am Strassenrand fehlen, Schnee hat keine Höhe. Auf dem Luftbild sind Schatten des Sommers zu sehen.
+- **Scheibe und Wischer** (Wunsch von Andi, `wischer.js`, Namen beginnen mit `wi`, Taste B): Kein Modell nennt seine Frontscheibe. `wiMessen` sucht sie vom Auge aus, legt sie als Raster ab und wählt Drehpunkt, Länge und Winkel der Wischer selbst; ein neues Automodell braucht nichts. Fest gezeichnete Wischer fallen beim eigenen Modell weg (`wiAltWeg`). Die Tropfen zeichnet `scheibeNass` im Shader auf das Glas des eigenen Fahrzeugs; jeder Tropfen zeigt die Umgebung auf dem Kopf (aus dem Spiegelbild, darum etwas grob). `scheibeFrei` rechnet je Stelle, wann der Wischer zuletzt da war: dieselbe Bewegung wie `wiTakt`, immer beide ändern. Automatik regelt nach Regen und Tempo, unter Dächern und im Tunnel fällt nichts. Nur Auto und Traktor.
+
+Grenzen: Tropfen gibt es nur auf dem eigenen Fahrzeug, die Heckscheibe hat keinen Wischer, Seen frieren nicht zu, Schneehaufen am Strassenrand fehlen, Schnee hat keine Höhe. Auf dem Luftbild sind Schatten des Sommers zu sehen.
 
 ## Echtes Wetter und echte Tageszeit
 
@@ -464,6 +491,25 @@ Wunsch von Andi (`touren.js`, alle Namen beginnen mit `to`, Zahlen in `TOUR`). G
 - **Die Datei bleibt auf dem Gerät.** Nur wenn ihr die Höhen fehlen, geht der grobe Verlauf an den Profildienst von swisstopo. Namen aus der Datei immer mit `textContent` setzen.
 - Wanderungen beginnen zu Fuss (Art in der Datei oder Tempo). `toHoehen` glättet und zählt Höhenmeter erst ab 3 m am Stück, sonst sammelt jede Uhr hunderte aus dem Rauschen.
 - Die letzten sechs liegen ausgedünnt in `swissride.touren`.
+
+## Navigation
+
+Wunsch von Andi (Namen beginnen mit `na`). Im Suchfeld hat jeder Treffer den Knopf «Route». Die Route ist eine Strecke wie eine Tour (`T.navi`), Linie am Boden und auf der Karte kommen von `touren.js`, aber ohne Sprung.
+
+- **Gerechnet wird auf dem Gerät** (`navirechner.js`, eigener Arbeiter, startet erst bei der ersten Route). Kein Routendienst: Der Ort geht nicht hinaus. Bern–Zürich 0,2 s, Genf–St. Moritz 1 s.
+- Gesucht wird über Strassenstücke mit Richtung (Zustand 2·Stück+Richtung), nur so gehen Abbiegeverbote und Wendezeiten. `kern` lässt Höfe, Inseln und autofreie Orte weg: Nach Zermatt endet die Route in Täsch und sagt das.
+- `ART`: Auto (auch Töff und Drohne), Traktor ohne Autobahn, Velo meidet Hauptstrassen, zu Fuss zählen Einbahnen nicht. Beim Wechsel des Fahrzeugs wird neu gerechnet, ebenso nach 1,8 s abseits der Route.
+- Ansagen nur mit deutschen Stimmen, die auf dem Gerät liegen (`localService`): Andere schicken den Satz ins Netz. Schalter `o_ansage`.
+- Grenzen: kein Verkehrsaufkommen, keine Sperren, keine Fusswege und Feldwege, keine Spurempfehlung.
+
+## Ortstafeln und Wegweiser
+
+Wunsch von Andi (`wegweiser.js`, Namen beginnen mit `ww`). Schalter wie die Tempotafeln (`o_zeug`), sie lassen sich ebenso umfahren.
+
+- **Bekannt** sind die Standorte von Stop und Kein Vortritt, 2600 Ortstafeln und die Ziele an vielen Autobahnausfahrten. **Gerechnet** ist der Rest (`modelle/schilder.mjs`): eine Ortstafel bei jedem «50 generell» (der Name stimmt an drei Vierteln der bekannten Orte, sonst meist der Nachbarort oder eine andere Schreibweise), Wegweiser aus dem schnellsten Weg zu jedem Ort. Welche Ziele wirklich auf den Tafeln stehen, weiss niemand.
+- Aussehen nach Anhang 2 und Art. 49 bis 52 der Signalisationsverordnung, selbst gezeichnet: Hauptstrassen blau, Nebenstrassen weiss, Autobahn grün. Schrift des Geräts, nicht die amtliche.
+- Jede Tafel mit Text braucht einen von 40 Bildplätzen in `blattT` (`wwPlaetze`, die nächsten bis 300 m), weiter weg sieht man nur die Farbe. `e.bild` trägt Platz, Seitenverhältnis und Aufteilung: immer mit `wwOrt` im Shader zusammen ändern.
+- Grenzen: keine Kantonsbuchstaben, keine Tafeln über der Autobahn, keine Velowegweiser und keine Wanderwegweiser, Ziele im Ausland fehlen.
 
 ## Passfahrten auf Zeit
 
@@ -485,7 +531,20 @@ Wunsch von Andi: Wer durch Gras oder Erde fährt, soll es sehen (`spuren.js`). J
 
 ## Zusammenstösse
 
-Jedes andere Fahrzeug (geparkt, im Verkehr, stehen gelassen) ist ein Körper mit Masse und Trägheit (`koerper.js`). Wer steht, schläft und kostet nichts, ein Stoss weckt ihn. Das eigene Fahrzeug rechnet `physik.js`, stösst aber mit denselben Gleichungen. Wände, Stämme und Masten laufen über `stoesstWelt`; `wandArt` sagt danach, was es war (1 Haus, 2 Baum, 3 Mast, 4 Geländer oder Leitplanke, 8 Hecke), und bestimmt das Geräusch. Kein Überschlag und kein Schadensmodell.
+Jedes andere Fahrzeug (geparkt, im Verkehr, stehen gelassen) ist ein Körper mit Masse und Trägheit (`koerper.js`). Wer steht, schläft und kostet nichts, ein Stoss weckt ihn. Das eigene Fahrzeug rechnet `physik.js`, stösst aber mit denselben Gleichungen. Wände, Stämme und Masten laufen über `stoesstWelt`; `wandArt` sagt danach, was es war (1 Haus, 2 Baum, 3 Mast, 4 Geländer oder Leitplanke, 8 Hecke), und bestimmt das Geräusch. Beulen und Überschläge: siehe «Schäden und Überschläge».
+
+## Schäden und Überschläge
+
+Wunsch von Andi (`schaden.js`, Namen beginnen mit `sd`, Zahlen in `SCHAD`; `ueberschlag.js`, Namen mit `ub`, Zahlen in `UEB`). Schalter `o_schaden`. Taste U (`helfen`) stellt ein liegendes Fahrzeug auf, sonst repariert sie im Stand.
+
+- **Beulen:** Jeder Stoss ab 1,6 m/s legt eine Beule dort ab, wo er war, höchstens sechs (`schad.b`: Ort, Radius, Richtung). `beule` im Shader verschiebt die Ecken, `schadenHier` macht das Blech matt, geknickt und zerkratzt, `sprung` zeichnet Risse ins Glas. Ab 3,4 m/s gehen die Lampen der getroffenen Ecke kaputt (`schad.licht`: 1 und 2 vorn, 4 und 8 hinten), dann leuchten sie auch nicht mehr.
+- **Plätze:** 63 Fahrzeuge zugleich, 1 bis 15 für vereinfachte Autos, 16 für das eigene, der Rest für volle Modelle. Der Platz steckt in freien Bits der Lichtangabe (`sdBits`).
+- **Überschlag:** `kipp` am Fahrzeug heisst, dass `ubTakt` rechnet statt `takt` oder `kkTakt`: ein freier Körper mit 21 Punkten, die den Boden berühren. **`kipp`, nicht `um`**: `a.um` ist im Verkehr das Ausweichen, `e.um` bei Pfosten das Umgefahrene. Der Nullpunkt liegt dann nicht mehr unten, tiefster Punkt ist `h+kipp.unten` bei `mx`, `my`.
+- Gekippt wird nur, wenn der Schwung den Schwerpunkt über die Räder hebt (`ubKippt`). Gemessen: Seitlich gerammt bleibt ein Auto bis 55 km/h stehen, mit 110 rollt es; ein Querhang von 40° hält, 52° nicht; Lenken allein wirft auf der Strasse nichts um.
+- An der Dachkante zählt jede Fläche bis zum Schwerpunkt hinauf, sonst schwingt eine Ecke unter das Dach und das Auto fällt hindurch; `ubKlemmt` drückt es aus einer Hauswand. Gemessen: 296 Landungen auf 51 Häusern, keine hindurch.
+- Tests: `npm run unfall`, Teile `ueberschlag` und `schaden` (Energie nimmt nur ab, nichts versinkt).
+
+Grenzen: Nur Autos und Traktor, Zweiräder weder verbeult noch umgeworfen. Der Motor leidet nicht, gefahren wird wie vorher. Umgekippte geparkte Autos stehen nach dem Neuladen der Kachel wieder.
 
 ## Dächer sind fest
 
@@ -510,7 +569,16 @@ Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den Audi
 
 **Motoren** (Wunsch von Andi): Jedes Automodell nennt mit `klang` seine Bauart (`eigenautos.mjs`, `autos.mjs`), `MOTOREN` in `klang.js` beschreibt sie: Zündungen auf zwei Umdrehungen, Rohre, Mischung, Turbo, Nageln. Der Grundton folgt daraus von selbst (Dreizylinder 1,5 × Drehzahl, V8 4 ×). `laut` ist so abgeglichen, dass alle gleich laut sind wie das eingebaute Auto; nach Änderungen `einheiten` (Teil «Motoren») laufen lassen. Beim Wechsel geht die Angabe als Nachricht `motor` ans Worklet, das zuerst ausblendet. Der Elektromotor surrt und hat bis 25 km/h einen leisen Warnton. Die Autos im Verkehr benützen dieselbe Tabelle (siehe «Verkehr»).
 
-**Reifenquietschen** ist ein raues Band um 600 bis 850 Hz, kein Ton. Bei Nässe zischt es nur. **Aufprall:** Tabelle `KRACH` in `klang.js`, je Art Eigentöne, Rauschen und Nachklirren; ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
+**Reifenquietschen** ist ein raues Band um 600 bis 850 Hz, kein Ton. Bei Nässe zischt es nur. **Aufprall:** Tabelle `KRACH` in `klang.js`, je Art Eigentöne, Rauschen und Nachklirren; die Leitplanke würfelt dazu bei jedem Stoss 38 dicht liegende Eigentöne (`dicht`; mit wenigen festen klang sie wie eine Glocke) und schrammt danach mit kleinen Rucken und einem Schlag je Pfosten (`schrammen`); ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
+
+## Naturgeräusche
+
+Wunsch von Andi (`naturton.js`, Namen beginnen mit `nt`, Zahlen in `NATUR`; gerechnet in `natur` in `klang.js`, keine Aufnahmen). Schalter `o_natur`.
+
+- **Bekannt** ist der Ort: Bäume, Bäche und Tiere, die man sieht. **Gewürfelt** ist, welcher Vogel singt: nach Stunde, Jahreszeit, Höhe, Wald oder Dorf (`ntVogel`). Morgens am meisten, nachts nur der Waldkauz, Kuckuck nur im Frühling, bei Regen und Wind wenig.
+- Bach: `ntBaeche` nimmt den lautesten im Umkreis von 70 m, breiter und steiler ist lauter. Bäche haben kein `l.len` und oft kein `l.box`: `lotAuf` und `aufLinie` gehen dort nicht, dafür gibt es `ntLot`.
+- Kuh, Schaf und Ziege (`RUFE`) rufen selten, auf der Flucht öfter. Grillen in Sommernächten bis 1300 m.
+- Beim Fahren verschwindet alles hinter Motor und Wind (`ntLeise`), im Tunnel ist es still. Jede Stimme ist leiser als ein Auto im Leerlauf (geprüft, Teil «Natur»).
 
 ## Kirchenglocken
 
