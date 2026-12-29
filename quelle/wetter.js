@@ -1,6 +1,6 @@
   /* ---------- Wetter und Jahreszeiten ----------
      Eine Wahl in den Einstellungen setzt nur das Ziel (WETTER, JAHR). wtSchritt führt den Zustand wtW in jedem Bild weich dorthin und lässt Strassen nass werden und trocknen, Schnee fallen und schmelzen.
-     wtLicht färbt danach Himmel und Licht um, wtDaten gibt dem Shader alles, was er dazu braucht (F.wet). Fahrphysik: nass und schneeBelag (fahrdaten.js). Erfunden ist das Wetter immer, es kommt aus keiner Messung.
+     wtLicht färbt danach Himmel und Licht um, wtDaten gibt dem Shader alles, was er dazu braucht (F.wet). Fahrphysik: nass und schneeBelag (fahrdaten.js). Gewählt ist es erfunden; mit dem Schalter o_echt kommen Ziel und Jahr aus Messungen (echtzeit.js).
      wolken: −1 wolkenlos, 0 einzelne, 1 geschlossene Decke; sonne: Anteil des direkten Lichts; grau: wie weit Himmel und Licht grau werden, hell: Helligkeit davon; dunst: um so viel kürzer ist die Fernsicht; regen und schnee: Niederschlag 0 bis 1;
      nebel: [Unterkante, Oberkante in m ü. M., Sichtweite in m]; lampe: wie sehr die Autos Licht brauchen; wind: m/s; blitz: Gewitter */
   const WETTER = {
@@ -25,8 +25,9 @@
   const wtUem = z => z-(geoid ?? 48); // Meter über Meer aus der Höhe im Spiel
   const wtBoden = z => Math.max(sst(wtJahr.grenze-130, wtJahr.grenze+170, wtUem(z)), wtDecke), wtStrasse = z => Math.max(wtGlatt, .6*sst(wtJahr.grenze+650, wtJahr.grenze+1100, wtUem(z))); // Anteil Schnee neben und auf der Strasse. Unten sind die Strassen geräumt, weit oben nur halb. Gleiche Zahlen im Shader (schneeMenge, schneeStrasse)
   function wtWeiss(b, strasse) { if (b === BODEN.wasser) return b; return strasse ? wtStrasse(s.h) > .5 ? BODEN.glatt : b : wtBoden(s.h) > .5 ? BODEN.schnee : b; }
+  const wtStunde = () => ezStd ?? +$("zeit").value, wtJahrName = () => ezJahrName ?? $("jahr").value;
   function wtNassNeu() { nass = $("o_nass").checked || wtNass > .35 && !(tuIch && tuIch.d > 8); schneeBelag = wtDecke > .3 || wtUem(s.h) > wtJahr.grenze-200 ? wtWeiss : null; }
-  function wtNeu(sofort) { wtZiel = WETTER[$("wetter").value] || WETTER.heiter; wtJahr = JAHR[$("jahr").value] || JAHR.sommer; if (sofort) { for (const k of WTZAHL) wtW[k] = wtZiel[k]; wtW.dichte = wtZiel.nebel ? 3/wtZiel.nebel[2] : 0; if (wtZiel.nebel) [wtW.unten, wtW.oben] = wtZiel.nebel; wtNass = wtZiel.regen ? 1 : 0; wtDecke = wtGlatt = wtZiel.schnee ? 1 : 0; wtBlitz = 0; } wtStand = ""; setzeZeit(); wtNassNeu(); }
+  function wtNeu(sofort) { wtZiel = ezZiel || WETTER[$("wetter").value] || WETTER.heiter; wtJahr = ezJahr || JAHR[$("jahr").value] || JAHR.sommer; if (sofort) { for (const k of WTZAHL) wtW[k] = wtZiel[k]; wtW.dichte = wtZiel.nebel ? 3/wtZiel.nebel[2] : 0; if (wtZiel.nebel) [wtW.unten, wtW.oben] = wtZiel.nebel; wtNass = wtZiel.regen ? 1 : 0; wtDecke = wtGlatt = wtZiel.schnee ? 1 : 0; wtBlitz = 0; } wtStand = ""; setzeZeit(); wtNassNeu(); }
   // Dicke des Nebels zwischen einer Höhe und dem freien Himmel, in Vielfachen der Schicht. Gleiche Rechnung wie nbF im Shader
   const wtWeich = z => 14*(Math.max(z/14, 0)+Math.log1p(Math.exp(-Math.abs(z/14)))), wtUeber = z => Math.max(0, wtW.oben-wtW.unten-(wtWeich(wtUem(z)-wtW.unten)-wtWeich(wtUem(z)-wtW.oben)));
   const wtEinschlag = (weit, jetzt) => { wtBlitzS = 1.15-weit/6500; wtBlitzT = 0; wtDonner.push([jetzt+weit/.34, weit]); }; // der Donner kommt mit 340 m/s nach

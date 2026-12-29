@@ -37,6 +37,9 @@ node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<O
 node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s). Mit --bild=<Ordner> dazu Vorschaubilder
 node modelle/perrons.mjs     holt alle Perrons der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
+node modelle/paesse.mjs      holt die sechs Passstrassen neu (OpenStreetMap, Lage und Höhen von swisstopo). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
+node modelle/wetterstationen.mjs   holt Ort und Höhe der Messstationen von MeteoSchweiz neu
+node modelle/autos.mjs --klang   schreibt nur die Motorart in die umgewandelten fremden Autos
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 ```
@@ -47,7 +50,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -87,7 +90,10 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/parkplatz.js` | Geparkte Autos: aufstellen, zeichnen, Kollision |
 | `quelle/verkehr.js` | Fahrende Autos: Weg suchen, vorausschauen, bewegen |
 | `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
-| `quelle/klang.js` | Klangerzeugung im AudioWorklet |
+| `quelle/touren.js` | Eigene Touren: GPX lesen, Linie am Boden, Höhenprofil, letzte Touren |
+| `quelle/rennen.js` | Passfahrten auf Zeit: Uhr, Zwischenzeiten, Bestenliste, Geisterauto |
+| `quelle/echtzeit.js` | Echtes Wetter und echte Tageszeit: Messwerte holen, Wetterlage daraus schliessen (`ezLage`), Schneegrenze, Sonnenstand |
+| `quelle/klang.js` | Klangerzeugung im AudioWorklet, Motorarten `MOTOREN` |
 | `quelle/arbeiter.js` | Web Worker: lädt und entpackt Bilder, Gelände, Häuser, Bäume, Vektorkacheln; misst Strassenbreiten; sucht geparkte Autos im Luftbild (`parkplatz`) |
 | `quelle/shader.wgsl` | alle Hauptshader (Boden, Strasse, Wasser, Haus, Baum, Gras, Fahrzeug, Glas, Himmel) |
 | `quelle/rechnen.wgsl` | Compute: Bäume und Gras auswählen |
@@ -106,6 +112,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
+| `modelle/paesse.mjs` | Verlauf der Passstrassen → `modelle/paesse.json` (ODbL) |
+| `modelle/wetterstationen.mjs` | Ort und Höhe der Messstationen → `modelle/wetterstationen.json` (MeteoSchweiz) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
@@ -126,6 +134,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Strassenbreiten: `ch.swisstopo.swisstlm3d-strassen` (Kartenkachel, Breitenklasse steckt in der Zeichnung) und `ch.kantone.cadastralwebmap-farbe` (amtliche Vermessung), siehe «Strassenbreite».
 - Wiesen, Weiden und Alpen: `ch.blw.landwirtschaftliche-nutzungsflaechen` als Bildkachel (`wmts.geo.admin.ch`, nur die Farbe sagt die Nutzung), siehe «Tiere auf den Weiden».
 - Adressen, Höhe ü. M., Gebäuderegister: `api3.geo.admin.ch`.
+- Messwerte und Schneehöhen von MeteoSchweiz: `data.geo.admin.ch`, nur wenn «Wetter und Uhrzeit wie gerade am Ort» an ist.
+- Höhen für GPX-Dateien ohne Höhenangaben: Profildienst `api3.geo.admin.ch` (höchstens 200 Punkte).
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 - Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
@@ -413,6 +423,32 @@ Wunsch von Andi (`wetter.js`, alle Namen beginnen mit `wt`). Zwei Auswahlen in d
 
 Grenzen: keine Tropfen und Scheibenwischer auf der Frontscheibe, Seen frieren nicht zu, Schneehaufen am Strassenrand fehlen, Schnee hat keine Höhe. Auf dem Luftbild sind Schatten des Sommers zu sehen.
 
+## Echtes Wetter und echte Tageszeit
+
+Wunsch von Andi (`echtzeit.js`, alle Namen beginnen mit `ez`, Zahlen in `EZ`). Schalter `o_echt` in den Einstellungen und gleichbedeutend `o_echt2` im Startmenü, ab Werk aus. Die Regler für Zeit, Wetter und Jahreszeit bleiben dabei unberührt und sind nur ausgeblendet: Wer Stunde oder Jahreszeit braucht, fragt `wtStunde()` und `wtJahrName()`, nie `$("zeit")` oder `$("jahr")`.
+
+- **Geholt** wird immer die Liste der ganzen Schweiz (Messwerte alle 10 Minuten, Schneehöhen alle 3 Stunden), der eigene Ort geht nie hinaus. Ohne Netz oder bei Werten älter als 2 Stunden bleibt das gewählte Wetter, die Uhrzeit stimmt trotzdem.
+- **Gemessen** sind Temperatur, Regen, Sonnenschein, Feuchte und Wind. Bewölkung, Nebel, Hochnebel und Gewitter schliesst `ezLage` daraus. Hochnebel: `ezGrenze` sucht die Höhe, die trübe Stationen unten von sonnigen oben am besten trennt. Eine Station ohne Sonne bei trockener Luft liegt im Bergschatten und zählt nicht als trüb. Bei tiefer Sonne und nachts ist die Bewölkung unbekannt, dann gilt «heiter» und angezeigt wird «trocken».
+- **Schneegrenze** aus den Schneehöhen im Umkreis, gleiche Trennung. Beim Fahren gleitet sie, nach einem Sprung über 3 km gilt sofort das Wetter am neuen Ort.
+- Jahreszeit nach dem Laub im Mittelland, nicht nach dem Kalender (`ezJahreszeit`). Sonnenstand mit Zeitgleichung, geprüft an Auf- und Untergang in Luzern.
+- Die Nennung «MeteoSchweiz» in der Fusszeile (solange eingeschaltet) und bei den Quellen muss bleiben. Prüfen lässt sich jede Uhrzeit mit `gams.wetter.echt.uhr(() => ms)`.
+
+## Eigene Touren
+
+Wunsch von Andi (`touren.js`, alle Namen beginnen mit `to`, Zahlen in `TOUR`). GPX-Datei ins Fenster ziehen oder öffnen: blaue Linie am Boden und auf der Karte, Höhenprofil mit Steigung in Farbe, ein Klick darauf springt dorthin.
+
+- **Die Datei bleibt auf dem Gerät.** Nur wenn ihr die Höhen fehlen, geht der grobe Verlauf an den Profildienst von swisstopo. Namen aus der Datei immer mit `textContent` setzen.
+- Wanderungen beginnen zu Fuss (Art in der Datei oder Tempo). `toHoehen` glättet und zählt Höhenmeter erst ab 3 m am Stück, sonst sammelt jede Uhr hunderte aus dem Rauschen.
+- Die letzten sechs liegen ausgedünnt in `swissride.touren`.
+
+## Passfahrten auf Zeit
+
+Wunsch von Andi (`rennen.js`, alle Namen beginnen mit `rn`, Zahlen in `RENN`). Sechs Strecken aus `modelle/paesse.json`: Klausen, Furka und Grimsel von beiden Seiten, immer vom Tal auf die Passhöhe. Der Verlauf stammt aus OpenStreetMap und ist auf die Strassen von swisstopo gerückt (dieselbe Linie wie gezeichnet); Höhen steiler als 12 % sind der Hang über einer Galerie und werden gekappt.
+
+- Die Uhr beginnt an der Startlinie. Zählen kann nur, wer höchstens `RENN.quer` neben der Strasse ist; abgeschnittene Kehren zählen nicht (`toSchritt`). Fahrzeugwechsel oder Sprung macht die Fahrt ungültig, Drohne und zu Fuss gelten nicht.
+- Bestenliste und Geisterfahrten je Strecke und Fahrzeug in `swissride.rennen.<Kennung>`. Der Geist ist nur ein Bild, er stösst mit niemandem zusammen. Seine Meter gelten vom Nullpunkt `T.mitte` aus, darum setzt `toSpring` ihn bei Passfahrten immer genau dorthin.
+- Test «Rennen» in `tests/pruefe.mjs` lenkt zwei Fahrten wirklich mit den Tasten.
+
 ## Fahrspuren und Dreck
 
 Wunsch von Andi: Wer durch Gras oder Erde fährt, soll es sehen (`spuren.js`). Jedes Rad legt alle 30 cm einen Streifen in einen Ringspeicher (`SPUR.platz`), daraus entstehen zwei Karten von oben (`spurT`, 20 und 120 m halbe Breite): rot niedergedrückt, grün aufgerissen, blau Dreck auf dem Belag. `gelF` färbt und vertieft damit den Boden, `halm` legt das Gras um. Gezeichnet wird nur, was dazukommt; rücken die Karten nach, entstehen sie neu (`spurPlan` vor `rahmenDaten`, wie bei den Strassenkarten).
@@ -447,6 +483,8 @@ Wunsch von Andi (`dach.js`): Auto, Töff, Drohne und Leute landen auf Hausdäche
 ## Ton
 
 Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den AudioWorklet. `klangKnoten` versucht darum Blob, dann `data:`-Adresse, dann Rechnen auf der Hauptspur. Immer auch über `file://` testen, nicht nur über einen Server. Der Ton startet erst nach dem ersten Klick. Das Abrollen auf Kies und Wiese darf nicht lauter sein als auf Asphalt (Wunsch von Andi, geprüft in `tests/einheiten.mjs`); beim Belagwechsel wird überblendet. Ab 60 km/h werden Rollen und Wind kaum noch lauter und nicht heller: Vorher übertönte bei hohem Tempo ein Zischen den Motor.
+
+**Motoren** (Wunsch von Andi): Jedes Automodell nennt mit `klang` seine Bauart (`eigenautos.mjs`, `autos.mjs`), `MOTOREN` in `klang.js` beschreibt sie: Zündungen auf zwei Umdrehungen, Rohre, Mischung, Turbo, Nageln. Der Grundton folgt daraus von selbst (Dreizylinder 1,5 × Drehzahl, V8 4 ×). `laut` ist so abgeglichen, dass alle gleich laut sind wie das eingebaute Auto; nach Änderungen `einheiten` (Teil «Motoren») laufen lassen. Beim Wechsel geht die Angabe als Nachricht `motor` ans Worklet, das zuerst ausblendet. Der Elektromotor surrt und hat bis 25 km/h einen leisen Warnton. Fahrende Autos im Verkehr klingen noch alle gleich.
 
 **Reifenquietschen** ist ein raues Band um 600 bis 850 Hz, kein Ton. Bei Nässe zischt es nur. **Aufprall:** Tabelle `KRACH` in `klang.js`, je Art Eigentöne, Rauschen und Nachklirren; ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
 
@@ -505,10 +543,11 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 - Einzelne Unterführungen fehlen, weil Karte und Gelände dort nicht zusammenpassen (gemessen 1 von 5 Nebenstrassen am Bahnhof Olten, je eine in Lugano und bei Zürich).
 - An 7 von 60 gemessenen Strassenbrücken bleibt am Ende eine Lücke oder Stufe über 0,7 m, vor allem, wo die Strasse vor der Brücke schon am Hang liegt.
 - Schmale Strassen (Klasse bis 4,2 m, auch echte Bergstrassen) haben keinen Verkehr.
-- Alle Automodelle klingen wie das eingebaute Auto.
+- Echtes Wetter: Bewölkung, Nebel und Gewitter sind geschlossen, nicht gemessen; nachts ist die Bewölkung unbekannt. Schneefall der letzten Stunden erscheint erst, wenn es weiterschneit, die Schneehöhen kommen einmal am Tag.
+- Touren: Eine Linie aus einer ungenauen GPS-Uhr liegt neben dem Weg, sie wird nicht auf Strassen gerückt. Passfahrten: Es fährt normaler Verkehr mit, darum schwanken die Zeiten.
 - Mitfotografierte Schatten im Luftbild (auffällig in engen Gassen, z. B. Bern).
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.
 - Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Aufprall, Quietschen und Glocken.
 - Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
 - Der Draco-Entpacker kommt von jsdelivr. Fällt das aus, fehlen Häuser und Brücken. Einbetten kostet 0,3 MB.
-- Ideen: echtes Wetter von MeteoSchweiz, GPX-Touren, Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).
+- Ideen: Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).

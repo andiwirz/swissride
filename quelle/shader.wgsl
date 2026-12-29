@@ -561,6 +561,19 @@ fn rueckstrahl(p: vec3f) -> vec3f { // wirft das Licht der eigenen Scheinwerfer 
   let p = v.p+F.kam.xyz; return fertig(vec3f(.70,.70,.68)*mix(.58, 1., smoothstep(.0,.34,v.hoch+.10*(rausch(p.xy*40.+p.zz*22.)-.5)))*li+sp*.02, v.p);
 }
 /* Fahrleitungen (fahrleitung.js): n: Richtung des Drahts und Seite, h: halbe Dicke in 0,01 mm. Mindestens gut einen halben Bildpunkt breit, dafür durchsichtiger */
+/* ---------- Touren: Linie am Boden (Art 0), Schachbrett (1), Bänder der Tore (2 Start und Ziel, 4 Zwischenzeit), Pfosten (3); Geisterauto ---------- */
+struct ToV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) art: vec2f }
+@vertex fn tourV(@location(0) a: vec4f, @location(1) b: vec4f, @builtin(vertex_index) i: u32) -> ToV { let art = floor(b.w+1e-4); let hb = fract(b.w+1e-4)*10.; let e = array<f32,6>(0.,1.,0.,0.,1.,1.)[i]; let q = array<f32,6>(-1.,-1.,1.,1.,-1.,1.)[i]; let l = b.xyz-a.xyz; var p = mix(a.xyz, b.xyz, e); var h = hb; var quer = normalize(vec3f(l.y, -l.x, 0.)+vec3f(1e-6));
+  if (art < .5) { h = max(hb, min(length(p)*F.par.w*1.1, .9)); } else if (art > 2.5 && art < 3.5) { quer = normalize(cross(l, p)); h = max(hb, length(p)*F.par.w*.7); } else if (art > 1.5) { quer = vec3f(0.,0.,1.); } p += quer*q*h; if (art < .5) { p.z += length(p)*.0006; }
+  var o: ToV; o.p = p; o.u = vec2f(a.w+length(l)*e, q*h); o.art = vec2f(art, h); o.o = S.vp*vec4f(p, 1.); return o; }
+@fragment fn tourF(v: ToV) -> @location(0) vec4f { let w = length(v.p); let li = max(licht(vec3f(0.,0.,1.), 1.), vec3f(.16)); var c = vec3f(.02,.16,.62); var al = 1.; let fw = fwidth(v.u.x)+1e-4;
+  if (v.art.x < .5) { let k = fract((v.u.x-(1.-abs(v.u.y)/v.art.y)*.45)/4.)*4.; let pf = clamp((.42-abs(k-.5))/fw+.5, 0., 1.)*(1.-smoothstep(60., 160., w)); c = mix(c, vec3f(.75,.85,1.), pf*.85); let r = abs(v.u.y)/v.art.y; c = mix(c, vec3f(.55,.70,1.), smoothstep(.72, .86, r)*.6); al = 1.-smoothstep(300., 800., w); }
+  else if (v.art.x < 2.5) { let k = i32(floor(v.u.x/.45))+i32(floor((v.u.y+90.)/.45)); c = select(vec3f(.02), vec3f(.85), (k&1) == 0); c = mix(c, vec3f(.42), smoothstep(.15, .5, fw)); }
+  else if (v.art.x < 3.5) { c = vec3f(.62); } else { let k = fract((v.u.x+v.u.y)/1.2); c = select(vec3f(.85,.55,.02), vec3f(.03), k < .5); c = mix(c, vec3f(.44,.29,.02), smoothstep(.2, .8, fw)); }
+  if (al < .01) { discard; } return vec4f(fertig(c*li, v.p).rgb*al, al); }
+fn geist(v: FV) -> vec4f { let V = normalize(v.p); let n = normalize(v.n+vec3f(1e-5)); let f = pow(1.-abs(dot(n, V)), 1.6); let li = max(licht(select(-n, n, dot(n, V) < 0.), 1.), vec3f(.25)); return vec4f(fertig(mix(vec3f(.05,.24,.55), vec3f(.55,.85,1.), f)*li, v.p).rgb, .34+.5*f); }
+@fragment fn geistF(v: FV) -> @location(0) vec4f { return geist(v); }
+@fragment fn geistF1(v: FV) -> @location(0) vec4f { let c = geist(v); let k = vec2u(v.o.xy); let m = (f32((k.x&1u)*2u+((k.x^k.y)&1u))+.5)/4.; if (c.a < m) { discard; } return vec4f(c.rgb, 1.); }
 struct DV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) q: f32, @location(2) @interpolate(flat) a: f32 }
 @vertex fn drahtV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) h: u32, @builtin(instance_index) i: u32) -> DV { var a: DV; a.p = p+orte[i].xyz; let r = f32(h)*1e-5; let px = length(a.p)*F.par.w; let b = max(r, px*.62); a.a = min(1., pow(r/b, .62)*1.05); let quer = cross(n.xyz, a.p); a.p += quer/max(length(quer),1e-4)*b*n.w; a.q = n.w; a.o = S.vp*vec4f(a.p,1.); return a; }
 @fragment fn drahtF(v: DV) -> @location(0) vec4f { let li = licht(vec3f(0.,0.,1.), 1.); let rund = 1.-.6*v.q*v.q; let c = fertig(vec3f(.075,.070,.062)*li*rund, v.p); let al = v.a*(1.-smoothstep(450.,800.,length(v.p))); if (al < .01) { discard; } return vec4f(c.rgb*al, al); }

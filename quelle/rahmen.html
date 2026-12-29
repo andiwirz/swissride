@@ -8,6 +8,7 @@
 <meta name="description" content="{{UNTERTITEL}}">
 <title>{{NAME}}</title>
 <style>
+.nurecht{display:none}.echt .nurecht{display:inline}.echt #quelle{gap:2px 8px}
 :root{--rot:#b5121b;--papier:#fff;--tinte:#16211c;--glas:rgba(16,24,20,.78);--linie:rgba(255,255,255,.18);--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--o:max(16px,env(safe-area-inset-top))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#a9bfcc;color:#fff;font:15px/1.35 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
@@ -83,6 +84,11 @@ button{cursor:pointer;touch-action:manipulation}
 #meldung{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 #meldung.an{opacity:1}
 #hinweis{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;pointer-events:none;white-space:nowrap}#hinweis kbd{display:inline-block;min-width:24px;text-align:center;background:#fff;color:var(--tinte);border-radius:4px;padding:2px 7px;margin-right:6px;font:inherit;font-weight:700}.menue #hinweis{visibility:hidden}
+#tour{position:fixed;left:50%;top:var(--o);transform:translateX(-50%);width:min(430px,calc(100vw - 640px));z-index:4;background:var(--glas);border-radius:8px;padding:8px 12px 9px}.menue #tour{visibility:hidden}#tour .kopf{display:flex;align-items:center;gap:10px;min-height:26px;font-variant-numeric:tabular-nums}#tourname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tourzeit{white-space:pre;font-weight:700}#tourinfo{flex:1;white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}#profilbild{display:block;width:100%;height:auto;margin:4px 0 2px;cursor:pointer}#profilbild.ohne{display:none}
+#tour button{background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:3px 9px;white-space:nowrap}#tour button:hover{background:#33423a}#rang{margin:6px 0 0;padding:7px 0 0 26px;border-top:1px solid var(--linie);font-size:13.5px;font-variant-numeric:tabular-nums}#rang .ich{color:#ffd84a}#rang .leer{list-style:none;margin-left:-26px}
+.tourt #meldung{top:calc(var(--o) + 190px)}
+body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z-index:20;display:grid;place-items:center;border:4px dashed #fff;border-radius:14px;background:rgba(16,24,20,.6);font-size:28px;font-weight:700;pointer-events:none}
+.orte select{border:1px solid rgba(255,255,255,.55);background:var(--rot);border-radius:5px;padding:5px 8px;flex:1;min-width:0}#tourtext{margin-top:6px;font-size:14px}#tourtext:empty,#echttext:empty,#echtstart:empty,.echt .vonhand{display:none}.karte .echtwahl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:400;cursor:pointer}.echtwahl input{width:18px;height:18px;margin:0;flex:none}#echtstart{margin-top:4px;font-size:13px}.reihe select{flex:1;min-width:0}
 .panel .taste{min-width:84px}.panel .taste.an{background:#fff;color:var(--tinte)}
 #quelle{position:fixed;left:0;right:0;bottom:0;padding:3px 10px;font-size:12px;background:rgba(16,24,20,.6);z-index:2;display:flex;gap:10px;align-items:center;height:22px;overflow:hidden;white-space:nowrap}
 #quelle a,details a{color:inherit}
@@ -100,7 +106,10 @@ button{cursor:pointer;touch-action:manipulation}
  #stick{bottom:200px}#griffe{bottom:226px}
  .einst #stick,.einst #griffe{visibility:hidden}
 }
-@media (pointer:coarse){
+@media (max-width:900px){.tourt .suche{display:none}.tourt #ort{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tourt #tour{top:calc(var(--o) + 76px)}}
+@media (max-width:1100px){#tour{left:8px;right:8px;top:calc(var(--o) + 104px);transform:none;width:auto;max-width:430px;padding:6px 9px}#rang li:nth-child(n+4){display:none}.einst #tour{visibility:hidden}}
+@media (max-height:480px){#tour{max-width:300px}#tour #rang{display:none}}
+@media (pointer:coarse){#tour button,.orte select,.reihe select{min-height:44px}#tour button{min-width:44px}
  #stick{display:block}#griffe{display:grid}.wahl kbd,.nurtaste{display:none!important}
  .wahl button,.knoepfe button,.orte button,.fahrzeuge button,.panel button,.panel select,.panel label,.panel summary,#treffer button,#starttreffer button{min-height:44px}
  .orte button{padding:5px 14px}.panel input[type=checkbox]{width:24px;height:24px}.panel input[type=range]{height:30px}
@@ -131,14 +140,18 @@ button{cursor:pointer;touch-action:manipulation}
   <div class="knoepfe"><button id="startknopf">Neuer Start</button><button id="menuknopf" aria-expanded="false" aria-controls="panel">Einstellungen</button></div>
   <div class="panel" id="panel" role="region" aria-label="Einstellungen" hidden>
     <div class="reihe"><button id="p_start" type="button">Neuer Start</button><button id="p_zurueck" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
-    <label>Tageszeit <span class="wert"><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11" autocomplete="off"><output id="zeitwert" for="zeit"></output></span></label>
-    <label>Wetter <select id="wetter" autocomplete="off"><option value="klar">Wolkenlos</option><option value="heiter" selected>Heiter</option><option value="bedeckt">Bedeckt</option><option value="regen">Regen</option><option value="gewitter">Gewitter</option><option value="schnee">Schneefall</option><option value="nebel">Nebel</option><option value="meer">Hochnebel, Nebelmeer</option></select></label>
-    <label>Jahreszeit <select id="jahr" autocomplete="off"><option value="fruehling">Frühling</option><option value="sommer" selected>Sommer</option><option value="herbst">Herbst</option><option value="winter">Winter</option></select></label>
+    <label>Wetter und Uhrzeit wie gerade am Ort <input id="o_echt" type="checkbox" autocomplete="off"></label><p class="mess" id="echttext" role="status"></p>
+    <label class="vonhand">Tageszeit <span class="wert"><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11" autocomplete="off"><output id="zeitwert" for="zeit"></output></span></label>
+    <label class="vonhand">Wetter <select id="wetter" autocomplete="off"><option value="klar">Wolkenlos</option><option value="heiter" selected>Heiter</option><option value="bedeckt">Bedeckt</option><option value="regen">Regen</option><option value="gewitter">Gewitter</option><option value="schnee">Schneefall</option><option value="nebel">Nebel</option><option value="meer">Hochnebel, Nebelmeer</option></select></label>
+    <label class="vonhand">Jahreszeit <select id="jahr" autocomplete="off"><option value="fruehling">Frühling</option><option value="sommer" selected>Sommer</option><option value="herbst">Herbst</option><option value="winter">Winter</option></select></label>
     <label id="autozeile" hidden>Automodell <select id="automodell" autocomplete="off"></select></label>
     <label>Orte in {{HEIMAT}} <select id="sprung" autocomplete="off"></select></label>
     <label>Ton <input id="o_ton" type="checkbox" checked autocomplete="off"></label>
     <label>Kirchenglocken nach echter Uhrzeit, Kuhglocken <input id="o_glocken" type="checkbox" checked autocomplete="off"></label>
     <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
+    <h2>Touren</h2>
+    <div class="reihe"><button id="to_datei2" type="button">GPX-Tour öffnen</button><select id="to_liste2" aria-label="Pass auf Zeit oder letzte Tour" autocomplete="off"></select></div>
+    <p class="mess nurtaste">Eine GPX-Datei lässt sich auch ins Fenster ziehen. Sie bleibt auf deinem Gerät.</p>
     <h2>Fahren</h2>
     <label>Fahrprofil <select id="profil" autocomplete="off"><option value="arcade">Arcade</option><option value="balanced" selected>Ausgewogen</option><option value="simulation">Simulation</option></select></label>
     <label>Blockierschutz (ABS) <input id="o_abs" type="checkbox" checked autocomplete="off"></label>
@@ -169,12 +182,13 @@ button{cursor:pointer;touch-action:manipulation}
     </dl><button id="t_werk" type="button">Tasten zurücksetzen</button></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. «Drift» zieht beim Auto die Handbremse. Mit «Aussteigen» gehst du zu Fuss weiter und kannst in andere Fahrzeuge einsteigen. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
-    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Hecken, Bauernhöfe, Perrons, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Hecken, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>
 
 <div class="tacho"><strong id="kmh">0</strong><em>km/h</em><span id="gang"></span><div id="info"></div></div>
+<div id="tour" role="region" aria-label="Tour" hidden><div class="kopf"><b id="tourname"></b><span id="tourzeit"></span><button id="tourzu" type="button" aria-label="Tour beenden" title="Tour beenden">×</button></div><canvas id="profilbild" width="860" height="150" role="img" aria-label="Höhenprofil"></canvas><div class="kopf"><span id="tourinfo"></span><button id="tourzurueck" type="button" hidden>Zurück zur Strecke</button></div><ol id="rang" hidden></ol></div>
 <div class="wahl" id="wahl" role="group" aria-label="Fahrzeug"></div>
 <canvas id="karte" width="380" height="380" aria-label="Übersichtskarte"></canvas>
 <div id="stick" aria-hidden="true"><i></i></div>
@@ -182,15 +196,18 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="hinweis" role="status" hidden><kbd id="hinweistaste" class="nurtaste">F</kbd> <span id="hinweistun">Einsteigen</span>: <b id="hinweisname"></b></div>
 <div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>
 <div id="meldung" role="status"></div>
-<div id="quelle"><span>© swisstopo</span><span>Weiden: © BLW, Kantone</span><span>Hecken, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, Leute: Quaternius, CC0</span></div>
+<div id="quelle"><span>© swisstopo</span><span>Weiden: © BLW, Kantone</span><span class="nurecht">Wetter: MeteoSchweiz</span><span>Hecken, Ampeln, Lampen, Tempo: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, Leute: Quaternius, CC0</span></div>
 
+<input id="gpxdatei" type="file" aria-label="GPX-Datei" accept=".gpx,application/gpx+xml" hidden>
 <div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
   <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>
   <label for="startfeld">Wo willst du starten?</label>
   <input id="startfeld" type="search" placeholder="Adresse, Ort oder PLZ" aria-controls="starttreffer" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search">
   <div id="starttreffer" hidden></div>
   <div class="orte" id="startorte" role="group" aria-label="Vorschläge"></div>
+  <div class="orte" role="group" aria-label="Touren"><button id="to_datei" type="button">GPX-Tour öffnen</button><select id="to_liste" aria-label="Pass auf Zeit oder letzte Tour" autocomplete="off"></select></div><p id="tourtext" role="status"></p>
   <div class="fahrzeuge" id="startwahl" role="group" aria-label="Fahrzeug"></div>
+  <label class="echtwahl"><input id="o_echt2" type="checkbox" autocomplete="off"> Wetter und Uhrzeit wie gerade am Ort</label><p id="echtstart"></p>
   <button id="los" type="button">Losfahren</button>
   <p id="ladezeile" role="status"></p><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button>
 </div></div>
