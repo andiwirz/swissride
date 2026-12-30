@@ -18,7 +18,7 @@ fn sichtbar(p: vec3f, r: f32) -> bool { for (var i = 0; i < 4; i++) { if (dot(F.
   let p = t.xyz-F.kam.xyz; let m = p+vec3f(0,0,t.w*.5); let d = length(m); let r = zuf(t.xyz); let a = art(r); let dj = d*(.88+.24*r.y); let weit = F.wald.y;
   if (d < weit && !(dj > weit*.55 && F.wald.z > 0. && r.x*7.-floor(r.x*7.) < .4*F.wald.z) && sichtbar(m, t.w*.62)) { if (dj < F.grasF.z) { var st = 2u; if (dj < F.grasF.w) { st = 1u; } if (dj < F.grasF.w*.45) { st = 0u; } rein(st*K+a, nr); } else { rein(3u*K, nr); } }
   let anz = i32(F.par.z);
-  for (var c = 0; c < anz; c++) { let q = F.sch[c]*vec4f(m,1.); let e = 1.+t.w*.62/(F.schT[c]*F.schT.w); if (abs(q.x) < e && abs(q.y) < e && q.z > -.1 && q.z < 1.1) { if (c == anz-1 && anz > 1) { rein(5u*K+1u, nr); } else { rein(3u*K+1u+u32(c)*K+a, nr); } } }
+  for (var c = 0; c < anz; c++) { let q = F.sch[c]*vec4f(m,1.); let e = 1.+t.w*.62/(F.schT[c]*F.schT.w); let hinten = c == anz-1 && anz > 1 && F.rueckE.w > 0. && d < 600. && dot(m.xy, vec2f(sin(F.fzg.w),cos(F.fzg.w))) < 0.; /* für die Rückspiegel */ if (hinten || (abs(q.x) < e && abs(q.y) < e && q.z > -.1 && q.z < 1.1)) { if (c == anz-1 && anz > 1) { rein(5u*K+1u, nr); } else { rein(3u*K+1u+u32(c)*K+a, nr); } } }
 }
 fn gruen(s: vec3f) -> bool { return s.g > s.r*.985 && s.g > s.b*1.10 && s.g > 50. && s.g < 218.; } // Farbe des Luftbilds, 0 bis 255
 fn gruenBei(q: vec2i) -> bool { return gruen(pow(textureLoad(bodF, q, 0).rgb, vec3f(1./2.2))*255.); }

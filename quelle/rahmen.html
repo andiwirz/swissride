@@ -31,6 +31,7 @@ button{cursor:pointer;touch-action:manipulation}
 #navi{display:none;align-items:center;gap:14px;padding:4px 0 6px}.navi #navi{display:flex}#tour.navi #profilbild{display:none}#navipfeil{width:64px;height:64px;flex:none;border-radius:8px;background:#0b57a4}#navi>div{min-width:0;line-height:1.25}#naviweit{font-size:24px;font-variant-numeric:tabular-nums;margin-right:9px}#naviwas{font-size:17px;font-weight:600}#naviname{display:block;font-style:normal;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tacho{position:fixed;left:calc(var(--l) + 4px);bottom:30px;z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.75);pointer-events:none}
 .cockpit .tacho,.cockpit #karte{visibility:hidden}
+#wahl{transition:opacity .4s}.ruhig #wahl:not(:hover):not(:focus-within){opacity:0}
 .tacho strong{font-size:68px;line-height:.9;font-weight:700;font-variant-numeric:tabular-nums}
 .tacho em{font-style:normal;font-size:18px;margin-left:6px}
 .tacho span{margin-left:12px;font-size:15px;white-space:pre}
@@ -151,6 +152,8 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Ton <input id="o_ton" type="checkbox" checked autocomplete="off"></label>
     <label>Kirchenglocken nach echter Uhrzeit, Kuhglocken <input id="o_glocken" type="checkbox" checked autocomplete="off"></label>
     <label>Naturgeräusche: Vögel, Bäche, Wind, Tiere <input id="o_natur" type="checkbox" checked autocomplete="off"></label>
+    <label>Radio im Auto <select id="radio" autocomplete="off"></select></label>
+    <label>Lautstärke des Radios <input id="radiolaut" type="range" min="0" max="100" step="5" autocomplete="off"></label>
     <label>Ansagen der Navigation <input id="o_ansage" type="checkbox" checked autocomplete="off"></label>
     <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
     <label>Schäden und Überschläge <input id="o_schaden" type="checkbox" checked autocomplete="off"></label>
@@ -178,6 +181,12 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Gras <input id="o_gras" type="checkbox" checked></label>
     <label>Schatten <input id="o_schatten" type="checkbox" checked></label>
     <label>Cockpit aus Sicht des Fahrers <input id="o_cockpit" type="checkbox" checked autocomplete="off"></label>
+    <label>Wolkenschatten <input id="o_wolken" type="checkbox" checked autocomplete="off"></label>
+    <label>Schatten in Ecken (ab Hoch) <input id="o_ecken" type="checkbox" checked autocomplete="off"></label>
+    <label>Lichtschein und Blendung (ab Hoch) <input id="o_schein" type="checkbox" checked autocomplete="off"></label>
+    <label>Spiegelungen in Wasser und Nässe (ab Hoch) <input id="o_spiegelung" type="checkbox" checked autocomplete="off"></label>
+    <label>Risse, Flicken, Schachtdeckel <input id="o_detail" type="checkbox" checked autocomplete="off"></label>
+    <label>Rückspiegel im Auto <input id="o_spiegel" type="checkbox" checked autocomplete="off"></label>
     <label>Fenster an Fassaden <input id="o_fassade" type="checkbox" checked></label>
     <label>Strassen und Wasser zeichnen <input id="o_weg" type="checkbox" checked></label>
     <details id="tastenhilfe" class="nurtaste"><summary>Tasten</summary><p class="mess">Zum Ändern auf die Taste klicken.</p><div id="tastenliste"></div><dl>
@@ -194,7 +203,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
       <label>Gamepad vibriert <input id="o_ruettel" type="checkbox" checked autocomplete="off"></label></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. «Drift» zieht beim Auto die Handbremse. Mit «Aussteigen» gehst du zu Fuss weiter und kannst in andere Fahrzeuge einsteigen. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
-    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Hecken, Zäune, schmale Strassen, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
+    <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Radio: Webradios der genannten Sender. Nur wenn es läuft, verbindet sich der Browser direkt mit dem Sender.<br>Hecken, Zäune, schmale Strassen, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
   </div>
 </div>

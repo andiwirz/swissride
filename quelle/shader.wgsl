@@ -1,4 +1,4 @@
-struct Bild { kam: vec4f, sonne: vec4f, sonnF: vec4f, ambO: vec4f, ambU: vec4f, merc: vec4f, sch: array<mat4x4f,3>, schT: vec4f, par: vec4f, fzg: vec4f, fzg2: vec4f, bk: vec4f, gras: vec4f, grasB: vec4i, grasF: vec4f, eb: array<vec4f,4>, wald: vec4f, zen: vec4f, hor: vec4f, ecke: array<vec4f,3>, weg: array<vec4f,3>, lat: array<vec4f,12>, fleck: array<vec4f,8>, spur: array<vec4f,2>, tun: array<vec4f,3>, wet: array<vec4f,6>, wis: array<vec4f,7> }
+struct Bild { kam: vec4f, sonne: vec4f, sonnF: vec4f, ambO: vec4f, ambU: vec4f, merc: vec4f, sch: array<mat4x4f,3>, schT: vec4f, par: vec4f, fzg: vec4f, fzg2: vec4f, bk: vec4f, gras: vec4f, grasB: vec4i, grasF: vec4f, eb: array<vec4f,4>, wald: vec4f, zen: vec4f, hor: vec4f, ecke: array<vec4f,3>, weg: array<vec4f,3>, lat: array<vec4f,12>, fleck: array<vec4f,8>, spur: array<vec4f,2>, tun: array<vec4f,3>, wet: array<vec4f,6>, wis: array<vec4f,7>, rueck: array<vec4f,9>, rueckE: vec4f }
 struct Sicht { vp: mat4x4f, blick: vec4f }
 struct Stufe { fen: vec4f, bits: vec4u } // fen: Kamera in Kacheln (mod 8), Fensterecke relativ zur Kamera
 struct Haus { a: vec4f, b: vec4f, wand: vec4f, trim: vec4f }
@@ -27,6 +27,7 @@ fn schneeFarbe(w: vec2f, e: f32) -> vec3f { let nah = 1.-smoothstep(.008,.05,e);
 // Luftbild nach Jahreszeit: Es ist im Sommer aufgenommen. Dunkles Grün gilt als Wald, helles als Wiese
 fn jahr(c: vec3f, w: vec2f) -> vec3f { if (F.wet[2].y+F.wet[2].z+F.wet[2].w <= 0.) { return c; } let l = dot(c, vec3f(.3,.59,.11)); let gr = smoothstep(1., 1.14, c.g/max(max(c.r,c.b*1.1),.002)); let wald = gr*(1.-smoothstep(.024,.052,l)); let fl = rausch(w*.07)*.55+rausch(w*.29)*.45;
   var a = mix(c, l*mix(vec3f(1.75,.78,.26), vec3f(1.65,1.08,.28), fl), F.wet[2].y*wald*.72*smoothstep(.28,.60,fl)); a = mix(a, l*vec3f(1.20,1.02,.46), F.wet[2].y*(gr-wald)*.35); a = mix(a, l*vec3f(1.16,1.,.70), F.wet[2].z*gr*.75); return mix(a, l*vec3f(.84,1.26,.34), F.wet[2].w*(gr-wald)*.42); }
+@group(0) @binding(17) var rueckT: texture_2d_array<f32>; // Rückspiegel (spiegel.js): links, innen, rechts
 @group(1) @binding(0) var schT: texture_depth_2d_array;
 @group(1) @binding(1) var schS: sampler_comparison;
 @group(1) @binding(3) var cockT: texture_2d<f32>; // Cockpit (cockpit.js)
@@ -68,7 +69,10 @@ fn tunnelKarte(p: vec2f) -> vec4f { for (var l = 0; l < 2; l++) { let w = F.tun[
 fn tuSchnitt(p: vec3f) -> bool { let t = tunnelKarte(p.xy); if (t.x < 0.) { return false; } let h = p.z-F.tun[2].x; return h > t.y-select(1.2, .45, t.w < 0.) && h < t.z+.28; } // hier hat das Gelände ein Loch
 fn tunnelLicht(n: vec3f) -> vec3f { return vec3f(1.,.90,.74)*(.26+.09*n.z); }
 fn schatten(p: vec3f, n: vec3f) -> f32 { tuD = 0.; if (F.tun[0].w > .5) { let t = tunnelKarte(p.xy); let h = p.z-F.tun[2].x; if (t.x > -.4 && t.w > 0. && h < t.z+.2 && h > t.y-1.) { tuD = t.w+.001; if (t.w > 9.) { return 0.; } } } return schattenK(p, n); }
-fn schattenK(p: vec3f, n: vec3f) -> f32 { return schattenR(p, n)*nebelSonne(p.z+F.kam.z); }
+fn schattenK(p: vec3f, n: vec3f) -> f32 { return schattenR(p, n)*nebelSonne(p.z+F.kam.z)*wolkenSchatten(p); }
+fn wolkenSchatten(p: vec3f) -> f32 { // dieselben Wolken wie am Himmel (himF), der Sonne entlang auf den Boden geworfen
+  let q = F.wet[0].x; if (F.wald.w < 1.5 || q > .9 || q < -.9 || F.sonne.z < .03) { return 1.; } let u = (F.kam.xy+p.xy)*.00012+F.sonne.xy/(F.sonne.z+.06)*.95*(1.-p.z*.000126)+F.kam.w*.0014; var s = 0.; var a = .55; var v = u*1.1; for (var i = 0; i < 4; i++) { s += a*rausch(v); v = v*2.03+vec2f(17.,9.); a *= .5; } return 1.-.68*smoothstep(.50-.44*q,.68-.34*q,s)*smoothstep(.03,.2,F.sonne.z);
+}
 fn schattenR(p: vec3f, n: vec3f) -> f32 {
   let anz = i32(F.par.z);
   for (var c = 0; c < anz; c++) { let te = F.schT[c]; let q = F.sch[c]*vec4f(p+n*te*1.6, 1.); let m = max(abs(q.x),abs(q.y));
@@ -82,13 +86,16 @@ fn himmel(d: vec3f) -> vec3f {
   c += F.sonnF.rgb*(pow(s,8.)*.08+pow(s,64.)*.13)*F.sonne.w; if (d.z < 0.) { c = mix(c, vec3f(.20,.24,.17)*(F.ambO.g+.2), smoothstep(0.,-.1,d.z)); } return c;
 }
 fn licht(n: vec3f, sh: f32) -> vec3f { var a = mix(F.ambU.rgb, F.ambO.rgb, n.z*.5+.5); if (tuD > 0.) { let t = exp(-tuD*.16); a = a*t+tunnelLicht(n)*(1.-t); } return a+F.sonnF.rgb*max(dot(n,F.sonne.xyz),0.)*sh; }
-fn kurve(c0: vec3f) -> vec3f { let k = .66; let u = max(c0-k, vec3f(0.)); let c = max(min(c0, vec3f(k))+(1.-k)*(1.-exp(-u/(1.-k))), vec3f(0.)); let g = mix(c*12.92, 1.055*pow(max(c,vec3f(1e-5)), vec3f(1./2.4))-.055, step(vec3f(.0031308), c)); return mix(g, g*g*(3.-2.*g), .28); } // weiche Lichter, dann sRGB
+fn ueber(c: vec3f) -> vec3f { return .25*log2(1.+max(c-1.5, vec3f(0.))); } // was heller als Weiss ist, für den Lichtschein (nach.wgsl). In Bildern mit acht Bit fällt es weg
+fn kurve(c0: vec3f) -> vec3f { let k = .66; let u = max(c0-k, vec3f(0.)); let c = max(min(c0, vec3f(k))+(1.-k)*(1.-exp(-u/(1.-k))), vec3f(0.)); let g = mix(c*12.92, 1.055*pow(max(c,vec3f(1e-5)), vec3f(1./2.4))-.055, step(vec3f(.0031308), c)); return mix(g, g*g*(3.-2.*g), .28)+ueber(c0); } // weiche Lichter, dann sRGB
 fn dunst(p: vec3f) -> vec4f { // rgb: Zuschlag, a: Rest der eigenen Farbe
   let d0 = length(p); let v = p/max(d0,.001); let d = max(d0-max(F.wet[4].w, tuD), 0.); // im Tunnel ist keiner
   let t = nebel(v, d); if (d*F.hor.w < .00134 && t > .999) { return vec4f(0.,0.,0.,1.); } let luftF = mix(F.hor.rgb, himmel(vec3f(v.xy, max(v.z,.02))), .35)*.96; let f = 1.-exp(-pow(d*F.hor.w, 1.15)*exp(-max(p.z,0.)*.00035)); if (t > .999) { return vec4f(luftF*f, 1.-f); }
   let g = 1.-exp(-pow(nbWeit*F.hor.w, 1.15)); return vec4f(luftF*f*t+(F.wet[3].rgb*nbHell*(1.-g)+luftF*g)*(1.-t), (1.-f)*t);
 }
-fn bunt(c: vec3f) -> vec4f { return vec4f(kurve(max(mix(vec3f(dot(c, vec3f(.3,.59,.11))), c, 1.16), vec3f(0.))), 1.); }
+var<private> spK: f32 = 0.; // wie stark diese Stelle spiegelt (Wasser, nasser Belag), geht als Deckkraft über 1 an die Nachbearbeitung
+fn auge() -> f32 { return select(1.+S.blick.x, 1., S.blick.w > .5); } // wie sich das Auge gerade an die Helligkeit gewöhnt (bnBelichtung)
+fn bunt(c: vec3f) -> vec4f { return vec4f(kurve(max(mix(vec3f(dot(c, vec3f(.3,.59,.11))), c, 1.16), vec3f(0.))*auge()), 1.+spK); }
 fn fertig(c: vec3f, p: vec3f) -> vec4f { let d = dunst(p); return bunt(c*d.a+d.rgb); }
 
 /* ---------- Gelände ---------- */
@@ -107,6 +114,21 @@ fn asphalt(w: vec2f, e: f32) -> vec3f {
   c *= 1.+.20*(rausch(w*37.)-.5)*(1.-smoothstep(.008,.03,e))+.16*(rausch(w*6.)-.5)*(1.-smoothstep(.05,.2,e))+.6*(hz(floor(w*85.))-.5)*(1.-smoothstep(.005,.016,e));
   let riss = abs(rausch(w*.9+rausch(w*3.7)*.55)-.5); return c*(1.-.24*(1.-smoothstep(.002,.006+e*.35,riss))*(1.-smoothstep(.01,.035,e))*smoothstep(.60,.72,rausch(w*.05+3.)));
 }
+/* Strasse aus der Nähe: ausgefahrene Rillen, vergossene Risse, Flicken und Schachtdeckel. Alles erfunden, gleicher Ort gleiches Bild. Je Feld höchstens ein Flicken und ein Deckel; ob dort wirklich Fahrbahn ist, sagt die Strassenkarte an seiner Mitte */
+var<private> rille: f32 = 0.; // für naesse: In den Rillen bleibt das Wasser stehen
+fn rissLage(w: vec2f) -> f32 { return rausch(w*.21+vec2f(rausch(w*.8),rausch(w*.8+17.))*.22)-.5; } // null auf dem Riss; durch die Steigung geteilt gibt das Meter, sonst wäre er mal 3, mal 40 cm breit
+fn strassenDetail(s0: vec3f, g: vec4f, p: vec2f, w: vec2f, e: f32) -> vec3f {
+  if (F.ecke[1].w < .5) { return s0; } var s = s0; rille = clamp(select((g.b-.70)/.16, (g.b-.92)/.08, g.b > .9), 0., 1.); let alt = rausch(w*.013+5.); // wie alt der Belag hier ist
+  s *= 1.-rille*(.07+.13*alt)*(.7+.6*rausch(w*vec2f(1.1,1.3)))*(1.-smoothstep(.12,.5,e)); if (e > .16) { return s; } let nah = 1.-smoothstep(.06,.16,e);
+  { let zone = smoothstep(.50,.58,rausch(w*.041+21.))*smoothstep(.35,.6,alt+.15); if (zone > 0.) { let r0 = rissLage(w); let gr = vec2f(rissLage(w+vec2f(.03,0.))-r0, rissLage(w+vec2f(0.,.03))-r0)/.03; let r = abs(r0)/max(length(gr),.05); s *= 1.-.50*(1.-smoothstep(.014,.022+e*.6,r))*min(1.,.05/(.022+e*.6))*zone*nah*step(.09,length(gr)); } // mit Bitumen vergossen, 3 bis 4 cm breit
+    if (e < .03) { let v = w*3.1+vec2f(rausch(w*7.),rausch(w*7.+9.))*.5; let i = floor(v); let f = v-i; var d1 = 9.; var d2 = 9.; for (var k = 0; k < 9; k++) { let o = vec2f(f32(k%3)-1., f32(k/3)-1.); let l = length(o+hz2(i+o)-f); if (l < d1) { d2 = d1; d1 = l; } else if (l < d2) { d2 = l; } } let netz = smoothstep(.60,.72,rausch(w*.19+40.))*smoothstep(.2,.8,rille+.25*alt); s *= 1.-.42*(1.-smoothstep(.02,.05+e*3.,d2-d1))*netz*(1.-smoothstep(.012,.03,e)); } } // Netzrisse, wo die Räder rollen
+  { let z = floor(w/11.); let h = hz2(z+3.7); let h2 = hz2(z+91.3); if (h2.x < .8) { let m = (z+.35+.30*h)*11.; let q = w-m; if (dot(q,q) < 14.) { let c = p-q; let g0 = wegKarte(c, 0.); let r0 = (g0.r-.5)*3.; if (g0.b > .66 && r0 > .35 && r0 < 1.25) { let gr = vec2f(wegKarte(c+vec2f(.4,0.),0.).r-wegKarte(c-vec2f(.4,0.),0.).r, wegKarte(c+vec2f(0.,.4),0.).r-wegKarte(c-vec2f(0.,.4),0.).r); if (length(gr) > .12) {
+    let n = normalize(gr); let a = vec2f(dot(q,vec2f(-n.y,n.x)), dot(q,n)); let quer = h2.y > .6; let hal = select(vec2f(1.+2.6*h.x, .35+.35*h.y), vec2f(.32+.25*h.x, 2.6), quer); let d = min(hal.x-abs(a.x), hal.y-abs(a.y))+(rausch(w*5.)-.5)*.03; let aa = e*.6+.004; let in_ = smoothstep(-aa, aa, d); let ton = mix(.66, 1.16, step(.62, fract(h2.x*37.)))*(.94+.12*rausch(w*2.7)); s = mix(s, s0*ton, in_*.92*nah); s *= 1.-.52*(1.-smoothstep(.012,.022+aa,abs(d)))*nah; } } } } }
+  if (e < .07) { let z = floor(w/9.); let h = hz2(z+51.); let innen = g.b > .9; if (hz(z+7.) < select(.10,.80,innen)) { let m = (z+.1+.8*h)*9.; let q = w-m; let r = length(q); if (r < .56) { let g0 = wegKarte(p-q, 0.); if (g0.b > .66 && (g0.r-.5)*3. > .8 && (g0.g-.5)*.8 < -.2) {
+    let aa = e*.6+.003; let k = 1.-smoothstep(.02,.07,e); let wi = h.x*6.28; let u = vec2f(q.x*cos(wi)+q.y*sin(wi), q.y*cos(wi)-q.x*sin(wi)); let kranz = 1.-smoothstep(.50,.54+aa,r+(rausch(w*9.)-.5)*.03); s = mix(s, s0*.74, kranz*.8*k); let eisen = vec3f(.115,.110,.105)*(.85+.4*rausch(w*21.)); // rundum frischer Belag, Rahmen, Deckel mit Noppen
+    let v = abs(fract(u*13.)-.5); let nop = smoothstep(.16+aa*9.,.30,max(v.x,v.y)*step(r,.285))*(1.-smoothstep(.010,.03,e)); var d = eisen*(.80+.55*nop); d = mix(d, eisen*1.35, smoothstep(.318-aa,.318+aa,r)*(1.-smoothstep(.375-aa,.375+aa,r))); d *= 1.-.75*(1.-smoothstep(.005,.010+aa,abs(r-.312))); d = mix(d, vec3f(.20,.195,.185), .35*rausch(w*3.+9.)); s = mix(s, d, (1.-smoothstep(.375-aa,.375+aa,r))*k); } } } }
+  return s;
+}
 fn welle(q: vec2f) -> f32 { return rausch(q*1.7)*.6+rausch(q*4.3+9.)*.3+rausch(q*9.1)*.12; }
 fn wellen(w: vec2f, di: vec2f, tempo: f32) -> vec3f { // Neigung und Höhe, zwei versetzte Phasen gegen sichtbares Springen
   var s = vec3f(0.); for (var i = 0; i < 2; i++) { let ph = fract(F.kam.w*.32+f32(i)*.5); let q = w-di*tempo*(ph-.5)*3.1+f32(i)*17.; let a = welle(q); let e = .05; s += vec3f(welle(q+vec2f(e,0.))-a, welle(q+vec2f(0.,e))-a, a*e)/e*(1.-abs(ph*2.-1.)); } return s;
@@ -124,7 +146,7 @@ struct Grund { c: vec3f, cov: f32, w: f32, wd: f32, di: vec2f, fall: f32 }
 fn belag(c0: vec3f, g: vec4f, p: vec2f, w: vec2f, e: f32, n: vec3f) -> Grund {
   var o: Grund; o.c = c0; o.cov = 0.; o.w = 0.; o.wd = (g.a-.5)*3.; let aa = e*.6+.004; var rd = (g.r-.5)*3.;
   if (g.r > .02) { let fest = g.b > .66; let bahn = g.b > .43 && g.b < .52; if (!fest) { rd += .12+(rausch(w*2.3)-.5)*.30; } let cov = smoothstep(-aa, aa, rd)*select(1., smoothstep(.72,.88,n.z), bahn); if (cov > 0.) { var s = c0; let f2 = foto(p, vec2f(2.4,0.), vec2f(0.,2.4)); let hell = clamp(dot(f2, vec3f(.3,.59,.11)), .09, .30); let m = (g.g-.5)*.8;
-      if (fest) { s = asphalt(w, e)*mix(1., hell/.19, .38); s *= 1.-.22*(1.-smoothstep(.05,.55,rd));
+      if (fest) { s = strassenDetail(asphalt(w, e)*mix(1., hell/.19, .38), g, p, w, e); s *= 1.-.22*(1.-smoothstep(.05,.55,rd));
         if (g.b > .9) { let k = 1.-smoothstep(.13-aa, .13+aa, rd); let fuge = smoothstep(.0,.02+e*.5,abs(fract((w.x+w.y)*.7)-.5)); s = mix(s, vec3f(.36,.355,.34)*(.8+.25*rausch(w*7.))*mix(1.,.72+.28*fuge,1.-smoothstep(.02,.06,e)), k*(1.-smoothstep(.10,.35,e))); s *= 1.-.35*(1.-smoothstep(0.,.05+aa,abs(rd-.17)))*(1.-smoothstep(.02,.08,e)); }
         s = mix(s, vec3f(.62,.62,.60), smoothstep(-aa, aa, m)*(.55+.4*rausch(w*3.)*(.6+.4*rausch(w*23.)))); }
       else if (bahn) { s = schotter(w, e); s = mix(s, vec3f(.30,.29,.28), smoothstep(-aa,aa,m)*.6); }
@@ -138,6 +160,7 @@ fn wasser(gr: Grund, p: vec3f, n: vec3f, w: vec2f, e: f32, sh: f32) -> vec3f {
   let staerke = .055+.10*clamp(steil*4.,0.,1.); let N = normalize(vec3f(-we.xy*staerke, 1.)); var R = reflect(V, N); R.z = abs(R.z); let fr = .025+.975*pow(1.-max(-dot(V,N),0.), 5.); let tief = smoothstep(0., 1.3, gr.wd);
   let grund = mix(gr.c*1.15, vec3f(.030,.058,.046), .25+.55*tief); let schaum = smoothstep(.50, .78, we.z)*smoothstep(.04,.22,steil)*.75;
   let li = licht(vec3f(0.,0.,1.), sh); let ufer = mix(vec3f(.07,.10,.05)*F.ambO.g, himmel(R), smoothstep(.03,.32,R.z)); let gl = pow(max(dot(R,F.sonne.xyz),0.), 220.)*5.*sh*F.sonne.w;
+  spK = fr*(1.-schaum)*gr.w;
   return mix(grund*li*.84, vec3f(.72)*li*.8, schaum)*(1.-fr)+ufer*fr*(.45+.55*sh)+F.sonnF.rgb*gl*(1.-schaum);
 }
 fn unterFahrzeug(p: vec3f) -> f32 { let r = p.xy-F.fzg.xy; let c = cos(F.fzg.w); let s = sin(F.fzg.w); let q = vec2f(r.x*s+r.y*c, r.x*c-r.y*s)/F.fzg2.xy; return 1.-F.fzg2.z*(1.-smoothstep(.35,1.25,length(q)))*(1.-smoothstep(.2,1.6,abs(p.z-F.fzg.z))); }
@@ -148,8 +171,9 @@ fn wiese(w: vec2f, dx: vec2f, dy: vec2f, e: f32) -> vec3f { // Zeichnung einer W
 }
 fn ringe(w: vec2f) -> vec2f { var g = vec2f(0.); for (var i = 0; i < 3; i++) { let q = w*2.6+f32(i)*vec2f(7.31,3.17); let z = floor(q); let zeit = F.kam.w*1.5+hz(z+f32(i)*13.)*9.; let h = hz2(z+floor(zeit)*3.7+f32(i)*31.); let t = fract(zeit); let r = q-z-.25-.5*h; let l = length(r); let k = l-t*.42; g += r/max(l,.01)*sin(k*52.)*exp(-abs(k)*20.)*(1.-t)*(1.-smoothstep(.2,.28,l)); } return g; } // Ringe der Regentropfen auf nassem Belag
 fn naesse(a: vec3f, p: vec3f, w: vec2f, sh: f32, fest: f32) -> vec3f { // nasse Fahrbahn: dunkler, spiegelt flach betrachtet den Himmel, in Mulden stehen Pfützen
-  let k = F.ecke[2].w*fest; if (k < .01) { return a; } let V = normalize(p); let pf = smoothstep(.56,.70, rausch(w*.33)*.62+rausch(w*1.3+7.)*.38); let nah = 1.-smoothstep(8.,60.,length(p)); let N = normalize(vec3f((vec2f(rausch(w*5.1),rausch(w*5.1+31.))-.5)*mix(.10,.012,pf)*nah+ringe(w)*F.wet[0].y*mix(.10,.42,pf)*(1.-smoothstep(4.,22.,length(p))), 1.)); var R = reflect(V,N); R.z = abs(R.z);
+  let k = F.ecke[2].w*fest; if (k < .01) { return a; } let V = normalize(p); let pf = smoothstep(.56,.70, rausch(w*.33)*.62+rausch(w*1.3+7.)*.38+rille*.09); let nah = 1.-smoothstep(8.,60.,length(p)); let N = normalize(vec3f((vec2f(rausch(w*5.1),rausch(w*5.1+31.))-.5)*mix(.10,.012,pf)*nah+ringe(w)*F.wet[0].y*mix(.10,.42,pf)*(1.-smoothstep(4.,22.,length(p))), 1.)); var R = reflect(V,N); R.z = abs(R.z);
   let fr = (.02+.98*pow(1.-max(-dot(V,N),0.), 5.))*mix(.42,.95,pf); let ufer = mix(vec3f(.07,.10,.05)*F.ambO.g, himmel(R), smoothstep(.02,.22,R.z)); let gl = pow(max(dot(R,F.sonne.xyz),0.), 160.)*3.*sh*F.sonne.w;
+  spK = fr*k;
   return mix(a, a*mix(.56,.40,pf)*(1.-fr)+ufer*fr*(.5+.5*sh)+F.sonnF.rgb*gl*fr*4., k);
 }
 @fragment fn gelF(v: GV) -> @location(0) vec4f { return gelC(v); }
@@ -440,7 +464,7 @@ fn sprung(v: FV) -> f32 { if (v.sd == 0u) { return 0.; } let s = schadenHier(v.l
 @vertex fn fzgV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) c: vec4f, @location(3) m: vec4f, @builtin(instance_index) i: u32) -> FV { // m.w: Gewicht zwischen zwei Gelenken (Beine)
   let g = u32(round(n.w*32767.)); let a = array<u32,6>(0u,1u,2u,0u,4u,5u)[g]; let b = array<u32,6>(1u,2u,3u,4u,5u,6u)[g]; var M = dinge[i+a].m; if (m.w > .004) { let w = min(m.w*255./240., 1.); M = M*(1.-w)+dinge[i+b].m*w; }
   let U = dinge[i].m; let nr = u32(U[3].w*.5+.01); let mit = U[3].w-2.*f32(nr); let be = beule(p, n.xyz, nr); var o: FV; o.p = (M*vec4f(be.p,1.)).xyz; o.o = S.vp*vec4f(o.p,1.); o.n = (M*vec4f(be.n,0.)).xyz; o.c = vec4f(c.rgb*c.rgb, c.a); o.m = vec3f(m.xy, m.z*255.); o.l = p; o.sd = nr;
-  if (o.m.z > 8.5) { o.c = vec4f(o.c.rgb*2.*vec3f(U[0].w,U[1].w,U[2].w), c.a); o.m.z = 1.; } else if (mit < .5 && o.m.z > 4.5 && o.m.z < 6.5) { o.m.z = 0.; } if (mit > .5 && abs(o.m.z-2.) < .1) { o.m.z = 2.25; } // Glas des eigenen Fahrzeugs: darauf liegen Tropfen
+  if (o.m.z > 8.5 && o.m.z < 9.5) { o.c = vec4f(o.c.rgb*2.*vec3f(U[0].w,U[1].w,U[2].w), c.a); o.m.z = 1.; } else if (mit < .5 && o.m.z > 4.5 && o.m.z < 6.5) { o.m.z = 0.; } if (mit > .5 && abs(o.m.z-2.) < .1) { o.m.z = 2.25; } else if (mit < .5 && o.m.z > 16.5) { o.m.z = 0.; } // Glas des eigenen Fahrzeugs: darauf liegen Tropfen
   return o; // Art 9: Lack des einzelnen Autos, steht in der untersten Zeile der Matrix. Abgestellte haben kein Licht
 }
 // Figuren: Platz i trägt die Farben (Jacke, Hose, Haar, Haut), danach je Gelenk eine Matrix
@@ -658,22 +682,28 @@ struct Stoff { c: vec3f, n: vec3f, ra: f32 }
 fn stoffe(v: FV, n0: vec3f, art: i32, e: f32) -> Stoff { // feine Struktur je Werkstoff
   var o: Stoff; o.c = v.c.rgb; o.n = n0; o.ra = v.m.y; let nah = 1.-smoothstep(.0015,.006,e); let l = v.l;
   if (art == 4) { let k = vec3f(rausch(l.xz*17.+l.yy*9.), rausch(l.yx*15.+l.zz*11.+5.), rausch(l.zy*16.+l.xx*7.+9.))-.5; o.n = normalize(o.n+k*.42*(1.-smoothstep(.006,.02,e))); let w = rausch(l.xz*900.)*rausch(l.yz*900.+3.); o.c *= 1.+(w-.25)*.5*nah; o.c *= .93+.14*rausch(l.xy*6.+l.zz*5.); }
+  if (art == 14) { let q = l-vec3f(1.005,0.,.792); let ho = q.x*.36967+q.z*.92916; let w = atan2(ho, q.y); let R1 = length(vec2f(q.y,ho))-.183; let t = atan2(q.x*-.92916+q.z*.36967, R1); let k = vec2f(w*.183, t*.0165)/.0042; let z = vec2f(k.x+.5*(floor(k.y)-2.*floor(floor(k.y)*.5)), k.y); let lo = 1.-smoothstep(.16,.24+e*60.,length(fract(z)-.5)); let na = 1.-smoothstep(.0006,.0022,e); o.c *= 1.-.85*lo*na-.06*(1.-na); o.ra = min(1., o.ra+.25*lo*na); let kk = vec3f(rausch(l.xz*230.), rausch(l.yx*210.+5.), rausch(l.zy*220.+9.))-.5; o.n = normalize(o.n+kk*.10*nah); } // gelochtes Leder am Lenkrad (modelle/lenkrad.mjs)
+  if (art == 15) { let b = rausch(vec2f(l.y*60., (l.x+l.z)*1500.))-.5; o.n = normalize(o.n+vec3f(b,0.,b)*.05*nah); o.c *= 1.+b*.16*nah; } // gebürstetes Metall
+  if (art == 16) { let q = (l.x+l.y+l.z*.35)/.0085; let st = smoothstep(.12,.20,abs(fract(q)-.5)); let na = 1.-smoothstep(.0008,.0026,e); o.c *= mix(.45, .10+.90*st, na); } // Naht auf dem Leder (modelle/innenraum.mjs)
   if (art == 3) { let r = length(l.xz); let w = atan2(l.z,l.x); let ri = md(w*26.+abs(l.y)*r*70., 1.); let pr = smoothstep(.06,.16,ri)*(1.-smoothstep(.84,.94,ri)); o.c *= mix(1., .55+.45*pr, nah*.55*(1.-smoothstep(.55,.8,abs(l.y)*8.)*.6)); o.c = mix(o.c, vec3f(.075,.066,.052), .16+.22*rausch(vec2f(w*7.,l.y*30.))); }
   if (art == 8) { o.c *= .95+.10*rausch(l.xz*220.+l.yy*90.); }
   if (art == 1) { let g = (hz(floor(l.xz*900.)+floor(l.yy*900.))-.5)*nah; o.n = normalize(o.n+vec3f(g,-g,g)*.022); }
   return o;
 }
 fn schattiere(v: FV, V: vec3f, zb: f32) -> vec4f { // zb: Höhe des Bodens unter dem Fahrzeug
-  let e = length(v.p)*F.par.w; let art = i32(round(v.m.z)); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let st = stoffe(v, n, art, e); let ao = v.c.a; let sh = schatten(v.p, n); let td = tuD; let me = v.m.x; let ra = clamp(st.ra, .05, 1.); let nv = max(-dot(st.n,V), .001); let R = reflect(V, st.n); let So = F.sonnF.rgb;
+  let e = length(v.p)*F.par.w; var art = i32(round(v.m.z)); var n = normalize(v.n); if (dot(n,V) > 0.) { n = -n; } let st = stoffe(v, n, art, e); let ao = v.c.a; let sh = schatten(v.p, n); let td = tuD; let me = v.m.x; let ra = clamp(st.ra, .05, 1.); let nv = max(-dot(st.n,V), .001); let R = reflect(V, st.n); let So = F.sonnF.rgb;
   let zuB = max(v.p.z-zb, .02); let bp = v.p+R*vec3f(1.,1.,0.)*(zuB/max(-R.z,.12)); let bsh = select(1., schatten(vec3f(bp.xy,zb+.02), vec3f(0.,0.,1.)), R.z < -.02); let bl = licht(vec3f(0.,0.,1.), bsh); var boden = foto(bp.xy, vec2f(.6,0.), vec2f(0.,.6)); let wk = wegKarte(bp.xy, .3); if ((wk.r > .5 && wk.b > .66) || td > 1.) { boden = vec3f(.15); } let bo = boden*bl*.84;
   var amb = mix(mix(F.ambU.rgb, boden*(F.ambO.rgb*.45+So*.55*max(F.sonne.z,0.)*bsh), .65), F.ambO.rgb, st.n.z*.5+.5)*ao; if (td > 0.) { let t = exp(-td*.16); amb = amb*t+tunnelLicht(st.n)*(1.-t)*ao; } let nl = max(dot(st.n,F.sonne.xyz),0.); var dif = nl; if (art == 8) { dif = (nl*1.0+.12); amb *= vec3f(1.06,.99,.95); } if (art == 4) { dif = nl*.9+.06*pow(1.-nv,3.); amb *= 1.+.35*pow(1.-nv,3.); }
   let f0 = mix(vec3f(.04), st.c, me); let fr = spiegelF(f0, ra, nv); let so = clamp(pow(nv+ao, exp2(-16.*ra-1.))-1.+ao, 0., 1.);
   var c = st.c*(1.-me)*(amb+So*dif*sh)+fr*umgeb(R, ra, v.p, bo)*so+So*nl*sh*glanz(st.n, V, max(ra,.09))*f0;
   if (art == 1) { let N = normalize(v.n)*select(1.,-1.,dot(v.n,V) > 0.); let nk = max(-dot(N,V),0.); var fk = .04+.96*pow(1.-nk,5.); if (v.sd > 0u) { fk *= 1.-.85*smoothstep(.30,.55,v.m.y); } let Rk = reflect(V,N); c = c*(1.-fk)+umgeb(Rk, .02, v.p, bo)*fk*clamp(so*1.3,0.,1.)+So*max(dot(N,F.sonne.xyz),0.)*sh*glanz(N, V, .075)*.04; } // Klarlack
   let nacht = F.par.x; if (art == 5) { c += vec3f(1.,.96,.88)*(.55+3.2*max(nacht,F.fzg2.w)); } if (art == 6) { c += st.c*(.25+1.3*max(nacht,F.fzg2.w)+3.6*F.bk.w)*vec3f(1.15,.9,.9); } if (v.m.z > 6.5 && v.m.z < 7.5) { c += st.c*.18*(1.+nacht); }
+  if (art == 13) { c += st.c*(.30+1.5*nacht); } // Lichtlinie im Innenraum
   return vec4f(c+st.c*lampe(v.p,n)*0., 1.);
 }
-@fragment fn fzgF(v0: FV) -> @location(0) vec4f { let v = kaputt(v0); let V = normalize(v.p); return fertig(schattiere(v, V, F.fzg.z).rgb, v.p); }
+@fragment fn fzgF(v0: FV) -> @location(0) vec4f { var v = kaputt(v0); let V = normalize(v.p);
+  if (abs(v.m.z-17.) < .2) { let k = select(select(1, 2, v.l.y < -abs(F.rueckE.w)), 0, v.l.y > abs(F.rueckE.w)); v.m.z = 0.; if (F.rueckE[k] > .5 && dot(normalize(v.n),V) < 0.) { let q = vec4f(v.p,1.); let w = dot(F.rueck[k*3+2],q); let u = vec2f(dot(F.rueck[k*3],q), dot(F.rueck[k*3+1],q))/w*vec2f(.5,-.5)+.5; let d = .25/vec2f(textureDimensions(rueckT)); return vec4f((textureSampleLevel(rueckT,glatt,u+d,k,0.).rgb+textureSampleLevel(rueckT,glatt,u-d,k,0.).rgb+textureSampleLevel(rueckT,glatt,u+vec2f(d.x,-d.y),k,0.).rgb+textureSampleLevel(rueckT,glatt,u+vec2f(-d.x,d.y),k,0.).rgb)*vec3f(.225,.232,.235), 1.); } } // Rückspiegel: fertiges Bild der Kamera dahinter
+  if ((abs(v.m.z-1.) < .1 || abs(v.m.z-6.) < .1) && dot(normalize(v.n),V) > .06) { v.c = vec4f(.016,.017,.019, v.c.a*.8+.1); v.m = vec3f(0.,.85,4.); } return fertig(schattiere(v, V, F.fzg.z).rgb, v.p); } // Lack von innen gesehen ist verkleidet: sonst leuchtet die Wagenfarbe im Innenraum
 // Geparkte Autos: o Ort zur Kamera, fa Lack (Wurzel), vo vorn, ob oben. Art 9 heisst: hier kommt der Lack hin
 @vertex fn parkV(@location(0) p: vec3f, @location(1) n: vec4f, @location(2) c: vec4f, @location(3) m: vec4f, @location(4) o: vec3f, @location(5) fa: vec4f, @location(6) vo: vec4f, @location(7) ob: vec4f) -> FV {
   let M = mat3x3f(vo.xyz, cross(ob.xyz,vo.xyz), ob.xyz); var a: FV; var P = p; var N = n.xyz; let bits = u32(round(fa.a*255.)); let nr = ((bits>>3u)&1u)|((bits>>4u)&14u); a.sd = 0u;
@@ -705,14 +735,14 @@ fn scheibeNass(v: FV, V: vec3f, nl: vec3f, unten: vec3f) -> vec4f { // Farbe sch
 
 /* ---------- Himmel ---------- */
 struct MV { @builtin(position) o: vec4f, @location(0) d: vec3f }
-@vertex fn himU(@builtin(vertex_index) i: u32) -> MV { let q = vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1.; var a: MV; a.o = vec4f(q, 0., 1.); let M = S.vp; a.d = vec3f(M[0][3],M[1][3],M[2][3])+vec3f(M[0][0],M[1][0],M[2][0])*q.x+vec3f(M[0][1],M[1][1],M[2][1])*q.y; return a; }
+@vertex fn himU(@builtin(vertex_index) i: u32) -> MV { let q = vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1.; var a: MV; a.o = vec4f(q, 0., 1.); let M = S.vp; let X = vec3f(M[0][0],M[1][0],M[2][0]); let Y = vec3f(M[0][1],M[1][1],M[2][1]); let t = vec3f(M[0][3],M[1][3],M[2][3]); let D = cross(Y,t); a.d = (D*q.x+cross(t,X)*q.y+cross(X,Y))/dot(X,D); return a; } // gilt auch für schiefe Ausschnitte (Rückspiegel)
 @vertex fn himV(@builtin(vertex_index) i: u32) -> MV { let q = vec2f(f32((i<<1u)&2u), f32(i&2u))*2.-1.; var a: MV; a.o = vec4f(q, 0., 1.); a.d = F.ecke[0].xyz+F.ecke[1].xyz*q.x+F.ecke[2].xyz*q.y; return a; }
 fn wolke(p: vec2f) -> f32 { var s = 0.; var a = .5; var q = p; for (var i = 0; i < 5; i++) { s += a*rausch(q); q = q*2.03+vec2f(17.,9.); a *= .5; } return s; }
 @fragment fn himF(v: MV) -> @location(0) vec4f {
   let d = normalize(v.d); var c = himmel(d); let s = dot(d,F.sonne.xyz); c += F.sonnF.rgb*smoothstep(.99985,.99995,s)*8.*F.sonne.w; if (F.par.x > .3) { let q = floor(d*420.); c += vec3f(step(.9985,hz(q.xy+q.z*7.)))*F.par.x*.6*smoothstep(.02,.3,d.z); }
-  if (d.z > .015 && F.wald.w > .5) { let p = d.xy/(d.z+.06)*.95+F.kam.xy*.00012+F.kam.w*.0006; let w = wolke(p*1.1); let q = F.wet[0].x; let zu = clamp(q, 0., 1.); let di = smoothstep(.50-.44*q,.74-.34*q,w)*smoothstep(.015,.14,d.z); if (di > .003) { let w2 = wolke(p*1.1+F.sonne.xy*.10); let hell = clamp(mix(.86, 1.02, zu)+(w-w2)*mix(2.6, 1.5+max(q-1.,0.)*7., zu)-di*.10, .5, 1.25); c = mix(c, (F.sonnF.rgb*.53*F.sonne.w+F.ambO.rgb*.55)*hell, di*.92); } }
+  if (d.z > .015 && F.wald.w > .5) { let p = d.xy/(d.z+.06)*.95+F.kam.xy*.00012+F.kam.w*.0014; let w = wolke(p*1.1); let q = F.wet[0].x; let zu = clamp(q, 0., 1.); let di = smoothstep(.50-.44*q,.74-.34*q,w)*smoothstep(.015,.14,d.z); if (di > .003) { let w2 = wolke(p*1.1+F.sonne.xy*.10); let hell = clamp(mix(.86, 1.02, zu)+(w-w2)*mix(2.6, 1.5+max(q-1.,0.)*7., zu)-di*.10, .5, 1.25); c = mix(c, (F.sonnF.rgb*.53*F.sonne.w+F.ambO.rgb*.55)*hell, di*.92); } }
   let t = nebel(d, 60000.); if (t < .999) { let g = 1.-exp(-pow(nbWeit*F.hor.w, 1.15)); c = c*t+mix(F.wet[3].rgb*nbHell, F.hor.rgb, g)*(1.-t); }
-  return vec4f(kurve(c), 1.);
+  return vec4f(kurve(c*auge()), 1.);
 }
 /* ---------- Regen und Schneefall ----------
    Alles entsteht hier, ohne Daten vom Hauptprogramm: Jeder Tropfen fällt in einem Würfel um die Kamera und kommt oben wieder herein. Gezeichnet wird ein Strich in seiner Richtung, von der fahrenden Kamera aus gesehen; darum kommt er einem bei Tempo entgegen.

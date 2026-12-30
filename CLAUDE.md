@@ -21,6 +21,8 @@ FENSTER=-3000,-3000      öffnet die Testfenster ausserhalb des Bildschirms
 npm test -- --baeume     prüft die lokale Variante mit den fremden Autos
 npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, Kurven, Berg), mit -- --pruefen gegen Sollwerte; Manöver (Drift, Sprünge, Beläge, Bildraten) in tests/manoever.mjs
 node modelle/eigenautos.mjs   baut die acht eigenen Autos neu (16 s). Mit Kürzel und --bild=<Ordner> nur Vorschaubilder einzelner Autos
+node modelle/lenkrad.mjs      baut das Lenkrad neu (--bild=<Ordner> nur Vorschau)
+node modelle/innenneu.mjs [stamm] [Kürzel ...]   neuer Innenraum für das eingebaute Auto (stamm) und die fremden ohne eigenen. Nach einem Bau mit Python stamm nochmals laufen lassen
 node modelle/baeume.mjs       lässt die Bäume neu wachsen (Blätter: blaetter.mjs)
 node modelle/gras.mjs         zeichnet die Wiese neu
 node modelle/autos.mjs <Ordner> [Kürzel ...]   wandelt die fremden Automodelle um (nur lokal), vorher einmal cd modelle && npm install
@@ -46,6 +48,7 @@ node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStree
 node modelle/paesse.mjs      holt die sechs Passstrassen neu (OpenStreetMap, Lage und Höhen von swisstopo). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
 node modelle/wetterstationen.mjs   holt Ort und Höhe der Messstationen von MeteoSchweiz neu
 node modelle/autos.mjs --klang   schreibt nur die Motorart in die umgewandelten fremden Autos
+node modelle/autos.mjs --sicht   dasselbe für Auge, Blickwinkel, Anzeige und Bildschirm (Valkyrie, Astro)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
 npm run klang            rechnet alle Geräusche als WAV nach tests/ton (zum Anhören)
 node tests/messen.mjs 2  misst Start, Bildzeit, Ruckler, Speicher und Netz auf Stufe 2 (0 bis 3) in echtem Chrome. --orte=Zuerich,Rheintal, --drossel=4 (langsamer Prozessor), --dauer=30 (Minuten), ZIEL=<Ordner> für einen anderen Bau. Daneben nichts anderes laufen lassen
@@ -57,7 +60,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*NAVI*/`, `/*WEGWEISER*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -110,6 +113,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/wegweiser.js` | Ortstafeln, Wegweiser, Vorwegweiser, Stop und Kein Vortritt: aufstellen, Texte zeichnen, Linien am Boden |
 | `quelle/rennen.js` | Passfahrten auf Zeit: Uhr, Zwischenzeiten, Bestenliste, Geisterauto |
 | `quelle/cockpit.js` | Bildschirm hinter dem Lenkrad: Drehzahl, Tempo, Karte, Limite (`ckMalen`) |
+| `quelle/spiegel.js` | Rückspiegel: drei Kameras nach hinten (`rsPlan`, `rsMalen`) |
+| `quelle/bildnach.js`, `quelle/nach.wgsl` | Nachbearbeitung: Schatten in Ecken, Spiegelungen, Lichtschein, Blendung am Tunnel |
+| `quelle/radio.js` | Schweizer Webradios im Auto: Senderliste `SENDER`, Bedienung auf dem mittleren Bildschirm (`raBild`, `raTipp`) |
 | `quelle/fahrstreifen.js` | Spurzahl, Einbahnen, Bodenlinien an Rampen und Kreiseln, Ecken am Kreisel |
 | `quelle/echtzeit.js` | Echtes Wetter und echte Tageszeit: Messwerte holen, Wetterlage daraus schliessen (`ezLage`), Schneegrenze, Sonnenstand |
 | `quelle/klang.js` | Klangerzeugung im AudioWorklet, Motorarten `MOTOREN` |
@@ -119,6 +125,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/wege.wgsl` | Strassen und Bäche als Abstandskarte von oben zeichnen |
 | `modelle/` | Fahrzeugmodelle, siehe unten |
 | `modelle/eigenautos.mjs` | die acht eigenen Autos: Tabelle `AUTOS`, Karosserie, Räder, Sitze, Cockpit → `modelle/eigenautos.json` |
+| `modelle/lenkrad.mjs` | eigenes Lenkrad für alle Autos ohne eigenes → `modelle/lenkrad.json` |
+| `modelle/innenraum.mjs`, `modelle/innenneu.mjs` | Bauteile für Armaturenbrett, Konsole, Türen, Nähte, Lichtlinie; eingebaut ins eingebaute Auto → `modelle/stamminnen.json` und in die fremden |
 | `modelle/karosserie.mjs` | Werkzeuge dafür: Hülle aus Kurven, Netz, Ausschneiden, Linien auf der Fläche, Drehteile, Vorschau |
 | `modelle/baeume.mjs`, `modelle/blaetter.mjs` | eigene Bäume wachsen lassen und Blätter zeichnen → `modelle/baeume.json` |
 | `modelle/gras.mjs` | eigene Wiese: 256 Halmformen und eine kachelbare Aufsicht → `modelle/gras.json` |
@@ -172,7 +180,7 @@ Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Gelä
 
 ## Schutzregeln
 
-`bau.mjs` schreibt eine CSP in die Seite: Ausgeführt wird nur das eine Programm (Prüfsumme), Verbindungen gehen nur zu swisstopo und zu jsdelivr. **Neue Datenquelle: Adresse in `regeln` eintragen**, sonst blockiert der Browser sie. Kein `eval`, kein `new Function`, kein `innerHTML`. Der Draco-Entpacker läuft nur, wenn seine Prüfsumme (`DRACO.summe`) stimmt; bei einer neuen Fassung neu rechnen. Tests laden ihren Code mit `page.evaluate`, weil `addScriptTag` an der CSP scheitert.
+`bau.mjs` schreibt eine CSP in die Seite: Ausgeführt wird nur das eine Programm (Prüfsumme), Verbindungen gehen nur zu swisstopo, zu jsdelivr und zu den Radiosendern (`media-src`, für den Titel zwei in `connect-src`). **Neue Datenquelle: Adresse in `regeln` eintragen**, sonst blockiert der Browser sie. Kein `eval`, kein `new Function`, kein `innerHTML`. Der Draco-Entpacker läuft nur, wenn seine Prüfsumme (`DRACO.summe`) stimmt; bei einer neuen Fassung neu rechnen. Tests laden ihren Code mit `page.evaluate`, weil `addScriptTag` an der CSP scheitert.
 
 ## Bedienung
 
@@ -189,11 +197,25 @@ Wunsch von Andi (`lenkrad.js`, Namen beginnen mit `lr`). Läuft an Andis Logitec
 
 ## Grafik in Kürze
 
-Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → Hauptbild → Glas und Rotoren zuletzt. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit und geht nur auf «Maximal», wenn die Grafikkarte hochgerechnet unter 8 ms bleibt. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
+Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schatten (2–3 Stufen) → eine von fünf Richtungen des Spiegelbilds (`umgebungsbild`, 160 px, für Lack und Glas) → im Auto ein Rückspiegel → Hauptbild → Glas und Rotoren → ab «Hoch» Nachbearbeitung. Qualitätsstufen in `STUFE`; «Automatisch» regelt nach gemessener Bildzeit und geht nur auf «Maximal», wenn die Grafikkarte hochgerechnet unter 8 ms bleibt. Richtwert auf einem Mac (Apple-GPU, 1440 × 757): 7–9 ms pro Bild auf «Hoch».
 
 **Lage und Inhalt gehören ins selbe Bild:** Die Strassenkarten und die Bodenkarte fürs Gras rücken mit dem Fahrzeug nach. `wegPlan` und `bodenPlan` legen die neue Lage fest, **bevor** `rahmenDaten` sie dem Shader gibt, gezeichnet wird danach. War die Reihenfolge verkehrt, lagen alle 28 m für ein Bild sämtliche Strassen am falschen Ort (kurzes Aufblitzen beim Fahren). `pruefung.karten` in `tests/fahrtests.js` prüft das über `gams.kartenLage()`.
 
-**Schritte verteilen** (Andi: «ruckelt nach längerem Spielen»): `schritteTun` in `haupt.js` ruft alles auf, was mehrmals in der Sekunde nachsieht. `BAUEN` (Umgebung aufstellen) läuft der Reihe nach mit einem Zeitbudget je Bild, `LAUFEN` (Verkehr, Züge, Leute, Tiere) alle 160 ms, jeder Schritt in einem anderen Bild. Vorher liefen alle im selben Bild, das ruckelte fünfmal in der Sekunde und umso stärker, je mehr rundum geladen war. Neue Schritte dort eintragen und selbst begrenzen: nach jedem Stück `bauVoll()` fragen und `true` zurückgeben, wenn noch etwas übrig ist. Dann kommt derselbe Schritt im nächsten Bild nochmals dran (höchstens `SCHRITT.wieder` Mal); Rundenzähler nur weiterstellen, wenn `!bauWieder`. `gams.schrittZeit` zeigt je Schritt Zahl, Summe und längste Dauer. **Bodenhöhe:** `boden` merkt sich je Feld der Stufe 18 die zuletzt gefundene Kachel (`bodFein`, `bodGrob`). Wer Kacheln austauscht oder wegnimmt, muss diese Merker leeren. **Start:** Shader, die erst später gebraucht werden, entstehen nebenher (`rohre`, `satzVon`), das spart rund eine Sekunde. Gemessen bei 160 km/h durchs Rheintal: Bilder über 25 ms von 3,1 je Sekunde auf 0. Speicher: Heap und Grafikteile wachsen nicht. Die Seite selbst belegte im Dauerlauf vor der Optimierung nach 30 Minuten 2,8 statt 1,6 GB. Nach 100 s Fahrt war das zum grossen Teil Abfall, den Chrome spät wegräumt (1535 MB, nach erzwungenem Aufräumen 999); nach längerer Zeit ist das nicht geprüft. Hochgeladene Puffer sofort freizugeben brachte messbar nichts.
+**Schritte verteilen** (Andi: «ruckelt nach längerem Spielen»): `schritteTun` in `haupt.js` ruft alles auf, was mehrmals in der Sekunde nachsieht. `BAUEN` (Umgebung aufstellen) läuft der Reihe nach mit einem Zeitbudget je Bild, `LAUFEN` (Verkehr, Züge, Leute, Tiere) alle 160 ms, jeder Schritt in einem anderen Bild. Vorher liefen alle im selben Bild, das ruckelte fünfmal in der Sekunde und umso stärker, je mehr rundum geladen war. Neue Schritte dort eintragen und selbst begrenzen: nach jedem Stück `bauVoll()` fragen und `true` zurückgeben, wenn noch etwas übrig ist. Dann kommt derselbe Schritt im nächsten Bild nochmals dran (höchstens `SCHRITT.wieder` Mal); Rundenzähler nur weiterstellen, wenn `!bauWieder`. `gams.schrittZeit` zeigt je Schritt Zahl, Summe und längste Dauer. **Bodenhöhe:** `boden` merkt sich je Feld der Stufe 18 die zuletzt gefundene Kachel (`bodFein`, `bodGrob`). Wer Kacheln austauscht oder wegnimmt, muss diese Merker leeren. **Start:** Shader, die erst später gebraucht werden, entstehen nebenher (`rohre`, `satzVon`), das spart rund eine Sekunde. Gemessen bei 160 km/h durchs Rheintal: Bilder über 25 ms von 3,1 je Sekunde auf 0. Speicher: Heap und Grafikteile wachsen nicht. Die Seite selbst belegte im Dauerlauf vor der Optimierung nach 30 Minuten 2,8 statt 1,6 GB. Nach 100 s Fahrt war das zum grossen Teil Abfall, den Chrome spät wegräumt (1535 MB, nach erzwungenem Aufräumen 999). Dauerlauf vom 30.12.2026 (30 Minuten, 80 km, Stufe «Hoch»): Heap um 300 MB, die Seite wächst bis zur 20. Minute auf 2,8 GB und bleibt dann stehen, nach fünf weiten Sprüngen 3,0 GB; Bildrate immer 237 bis 239, höchstens 5 Bilder je Minute über 25 ms. Hochgeladene Puffer sofort freizugeben brachte messbar nichts.
+
+## Licht, Schatten, Spiegelungen
+
+Wunsch von Andi (`bildnach.js`, Namen beginnen mit `bn`, Zahlen in `BN`; Shader in `nach.wgsl`). Schalter `o_ecken`, `o_schein`, `o_spiegelung`, `o_wolken`, `o_detail`.
+
+- **Ab «Hoch»** geht das Hauptbild zuerst in ein Zwischenbild (`BNF`, rgba16float), dann erst auf den Bildschirm. Auf «Niedrig» und «Mittel» wird direkt gezeichnet: Dort fehlen Eckenschatten, Lichtschein und Spiegelungen.
+- **Zwei Abmachungen im Zwischenbild:** Farbe über 1 heisst heller als weiss (`ueber` im Shader), Deckkraft über 1 heisst «spiegelt» (`spK`, Wasser und nasser Belag). Wer im Hauptbild etwas Durchsichtiges zeichnet, darf die Deckkraft nicht überschreiben.
+- **Spiegelungen** sucht `spiegelung` im fertigen Bild. Was nicht im Bild ist, spiegelt sich auch nicht, dann bleibt der gerechnete Himmel. Nachts wird dazugezählt statt ersetzt, sonst verschwindet der Lichtkegel der Scheinwerfer.
+- **Eckenschatten:** Gras bekommt nur wenig davon, es verdeckt sich überall selbst und wurde sonst einfach dunkel.
+- **Blendung** (`bnBelichtung`, ab «Mittel»): Im Tunnel gewöhnt sich das Auge ans Dunkle, der Ausgang ist zuerst zu hell.
+- **Wolkenschatten:** `wolkenSchatten` rechnet dieselben Wolken wie `himF`: immer beide ändern.
+- **Strasse aus der Nähe** (`strassenDetail`, ab «Mittel»): Rillen, Risse, Flicken, Schachtdeckel, alles erfunden, gleicher Ort gleiches Bild. Die Rillen stehen im Blaukanal der Strassenkarte (Asphalt .70 bis .86, innerorts .92 bis 1). Bei Regen steht das Wasser in den Rillen.
+- Gemessen auf Andis PC, Stufe «Hoch»: Licht, Schatten und Spiegelungen zusammen rund 0,3 ms je Bild, Strassendetails bis 0,15 ms.
+- `bodT` ist nie `null`, sondern vor dem ersten Gelände `BODLEER`.
 
 ## Bäume und Wiesen
 
@@ -243,7 +265,7 @@ Wunsch von Andi (`strassenbett.js`, Namen beginnen mit `sb`, Zahlen in `BETT` un
 
 ## Leitplanken
 
-**Man gleitet daran entlang** (Wunsch von Andi): Sie bestehen aus Stücken von höchstens 4 m, die nicht ganz in einer Flucht liegen. `anWandEntlang` in `physik.js` rückt das Fahrzeug am Knick ein paar Zentimeter ab, statt die Bewegung ganz ausfallen zu lassen: Vorher stand es an einer echten Autobahn in 39 % der Bilder still, bei laufendem Tacho. Reibung dort `PRALL.holm`. Geprüft in `tests/manoever.mjs` (`planke`) und im Teil «Leitplanken».
+**Man gleitet daran entlang** (Wunsch von Andi): Sie bestehen aus Stücken von höchstens 4 m, die nicht ganz in einer Flucht liegen. `anWandEntlang` in `physik.js` rückt das Fahrzeug am Knick ein paar Zentimeter ab, statt die Bewegung ganz ausfallen zu lassen: Vorher stand es an einer echten Autobahn in 39 % der Bilder still, bei laufendem Tacho. Steht der Anfang einer Planke vor der Stossstange oder springt sie seitlich, gleitet `anEndeVorbei` zur freien Seite ab; ohne Platz hält es an (vorher stand das Auto an 7 % der Stücke bei laufendem Tacho). Reibung dort `PRALL.holm`. Geprüft in `tests/manoever.mjs` (`planke`) und im Teil «Leitplanken».
 
 An Autobahnen, Autostrassen und ihren Rampen (`mitPlanke`), auch auf Brücken, zwischen Gegenfahrbahnen eine gemeinsame. Die Daten kennen keine: `plankeBei` leitet sie vom gemessenen Fahrbahnrand ab (`PLANKE.rand`, wo es eng ist `eng`). Unterbrochen wird an Einmündungen und wo kein Platz ist, freie Enden laufen in den Boden. Sie halten das Fahrzeug auf (`sperre`, wie Geländer). Gemessen: 88 bis 96 % der Autobahnränder, in Städten mit vielen Rampen weniger (Bern 52 %).
 
@@ -595,6 +617,26 @@ Wunsch von Andi (`cockpit.js`, Namen beginnen mit `ck`, Zahlen in `COCK`). Nur i
 - Strassennamen sucht `hier` in `navirechner.js`, der Ort bleibt auf dem Gerät. Der Verbrauch ist aus der Arbeit des Motors gerechnet, eine Tankanzeige gibt es nicht.
 - Kartenbilder brauchen `crossOrigin = "anonymous"`, sonst darf das Bild nicht auf die Grafikkarte.
 
+## Innenraum, Lenkrad, Rückspiegel
+
+Wunsch von Andi: Lenkrad und Innenraum schöner und ohne Grafikfehler. Alles eigene Formen ohne Marke.
+
+- **Lenkrad** (`modelle/lenkrad.mjs`): in allen Autos ohne eigenes (`eigenesLenkrad` in `info`). `KRANZ` in `zufuss.js` ist der Halbmesser, danach greifen die Hände. Bei vollem Einschlag gleiten sie auf dem Kranz.
+- **Innenraum** (`innenraum.mjs`): Armaturenbrett, Bildschirm, Konsole, Türen, Nähte, Lichtlinie. `eigenautos.mjs` baut ihn in die acht eigenen, `innenneu.mjs` in das eingebaute und zehn fremde.
+- **Werkstoffarten** im Shader dafür: 13 Lichtlinie, 14 gelochtes Leder, 15 gebürstetes Metall, 16 Naht, 17 Glas des eigenen Rückspiegels. 10 bis 12 gehören den geparkten Autos.
+- **Rückspiegel** (`spiegel.js`, Namen beginnen mit `rs`, Zahlen in `RUECK`, Schalter `o_spiegel`): innen und aussen mit echtem Blick nach hinten, je Bild einer davon neu, ab «Mittel», nur aus Sicht des Fahrers. Die Gläser findet `rsEcken` selbst am Modell. Wohin sie schauen, ist eingestellt, nicht aus dem Modell gerechnet. Beim eingebauten Auto und in flachen fehlt darin das eigene Auto wie bei einer Kamera. Gemessen: 0,07 bis 0,16 ms je Bild.
+
+## Radio
+
+Wunsch von Andi (`radio.js`, Namen beginnen mit `ra`, Zahlen in `RADIO`): 38 Schweizer Webradios in Auto und Traktor.
+
+- **Bedienung:** Knopf oben links auf dem mittleren Bildschirm (Sicht des Fahrers), J an und aus, K nächster Sender, Steuerkreuz am Gamepad, Auswahl und Lautstärke in den Einstellungen. `raZiel` schneidet den Strahl durch den Zeiger mit dem Bildschirm; `raKnopf` sammelt beim Zeichnen, wo man tippen kann. Einen Bildschirm haben alle Autos (Wunsch von Andi), der Traktor nicht, dort gehen Tasten und Einstellungen. Unten links auf der Liste nichts zum Tippen hinlegen, dort verdeckt die Hand die Sicht.
+- **Verbunden wird nur, solange es läuft**, direkt mit dem Sender, der dabei die Internetadresse sieht. Darum ist es nach jedem Start aus. Zu Fuss, im Menü, ohne Ton und im Hintergrund wird die Verbindung getrennt. Von aussen gesehen und bei Ansagen der Navigation ist es leiser.
+- **Neuer Sender:** Zeile in `SENDER`, Server in `RADIO` in `bau.mjs` (`einheiten` prüft beides). Nur Namen, keine Zeichen der Sender.
+- **Edge spielt endlose MP3-Ströme nicht** (gemessen mit Edge 159, auch auf einer leeren Seite), AAC schon. Darum AAC, wo es das gibt (sechste Spalte, `raMp3`). Nur in Chrome spielen Energy (drei), Radio 1, Radio Zürisee und Neo1; das Radio sagt es dann. Neue Sender in beiden Browsern anspielen.
+- **Titel** geben nur einzelne Privatsender einer fremden Seite frei (fünfte Spalte). Bei der SRG ginge das nur über ihre Schnittstelle mit Anmeldung.
+- Die Adressen sind öffentlich, aber nicht zugesichert: Sie können sich ändern. Ob jeder Privatsender mit dem Einbinden einverstanden ist, ist nicht abgeklärt.
+
 ## Zu Fuss, ein- und aussteigen
 
 `F` steigt ein und aus, auch in geparkte Autos und in den Verkehr (der Fahrer steigt dann aus und geht weg). Ist die Fahrertür verstellt, geht man zur anderen Tür (`ausweg`). «Zu Fuss» ist ein eigener Eintrag in `FAHRZEUGE` (`fuss: true`). Stehen gelassene Fahrzeuge bleiben für die Sitzung stehen, höchstens 40. Türen gehen nur vorn an Autos auf (`TUEREN` in `modelle/autos.mjs`).
@@ -660,7 +702,7 @@ Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `
 **Zwölf fremde** (`modelle/autos.mjs`, nur lokal): Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin, Astro und Valkyrie (aus BeamNG-Mods, gelesen aus Collada `.dae`). Sie stehen in der Liste nach den eigenen.
 
 - Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr`. Neue auch in `bau.mjs` eintragen.
-- Flache Autos, in denen man liegt (Valkyrie), bringen in `info.liege` Hüfte, Füsse und grösste Rücklage selbst mit. Flügeltüren: `tueren` nennt ihre Teile, `tuer` Angel, Achse und Griff; dann schneidet das Programm nichts aus.
+- Flache Autos, in denen man liegt (Valkyrie), bringen in `info.liege` Hüfte, Füsse und grösste Rücklage selbst mit. Flügeltüren: `tueren` nennt ihre Teile, `tuer` Angel, Achse und Griff; dann schneidet das Programm nichts aus. Beim Valkyrie sass das Auge zu dicht unter dem Dach, man sah nur den Boden: `auge`, `blick` (Öffnungswinkel, Neigung), `tafel` (Anzeige über dem Lenkrad) und `schirm` in `AUTOS` stellen das je Auto ein.
 - Die sieben schlanken Modelle haben keinen Innenraum: Sitze kommen vom eingebauten Auto, Armaturenbrett und Dachhimmel sind selbst gebaut. Der RS6 leiht sich den Innenraum vom A7 (gleicher Radstand). Das Armaturenbrett darf nicht durch die Haube ragen (es war als schwarzes Teil von aussen zu sehen), `autos.mjs` schneidet es unter der Hülle ab.
 
 Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0–100): bei den eigenen passend zur Bauart gewählt, bei den fremden die gerundete Werksangabe.
@@ -678,6 +720,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 - Touren: Eine Linie aus einer ungenauen GPS-Uhr liegt neben dem Weg, sie wird nicht auf Strassen gerückt. Passfahrten: Es fährt normaler Verkehr mit, darum schwanken die Zeiten.
 - Mitfotografierte Schatten im Luftbild werden beim Laden aufgehellt (dunkel und nicht grün, `arbeiter.js`). Ganz weg sind sie nicht: Wo das Bild fast schwarz ist, fehlt die Zeichnung.
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.
+- Spiegelungen zeigen nur, was auch im Bild ist: Am Bildrand und hinter dem eigenen Auto fehlen sie. Auf «Niedrig» und «Mittel» gibt es keine.
 - Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Aufprall, Quietschen und Glocken.
 - Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
 - Der Draco-Entpacker kommt von jsdelivr. Fällt das aus, fehlen Häuser und Brücken. Einbetten kostet 0,3 MB.
