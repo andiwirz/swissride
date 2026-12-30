@@ -16,6 +16,7 @@ npm test -- --kurz       nur Start, Klang, Velo
 node tests/pruefe.mjs --nur=Verkehr,ZuFuss   einzelne Teile; --nur=Fahren und --nur=Welt sind zwei Hälften, die nebeneinander laufen können
 npm run unfall           3 s ohne Browser: Zusammenstösse, Züge, Verkehr nach Unfällen, drehende Räder, Pfosten, Schilder, Lampen, Bäume. Mit Namen dahinter nur ein Teil
 node tests/lose.mjs      3 s ohne Browser: angefahrene Leute als lose Körper (läuft auch in einheiten mit)
+node tests/assistent.mjs 2 s ohne Browser: Tempomat, Spurhalten, Notbremse auf künstlichen Strassen (läuft auch in einheiten mit)
 ZIEL=<Ordner> node bau.mjs   baut anderswohin. Andi öffnet dist/ auch mitten in der Arbeit: Zwischenstände so bauen. Die Tests lesen ZIEL auch
 FENSTER=-3000,-3000      öffnet die Testfenster ausserhalb des Bildschirms
 npm test -- --baeume     prüft die lokale Variante mit den fremden Autos
@@ -23,6 +24,7 @@ npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, K
 node modelle/eigenautos.mjs   baut die acht eigenen Autos neu (16 s). Mit Kürzel und --bild=<Ordner> nur Vorschaubilder einzelner Autos
 node modelle/lenkrad.mjs      baut das Lenkrad neu (--bild=<Ordner> nur Vorschau)
 node modelle/innenneu.mjs [stamm] [Kürzel ...]   neuer Innenraum für das eingebaute Auto (stamm) und die fremden ohne eigenen. Nach einem Bau mit Python stamm nochmals laufen lassen
+node modelle/sitze.mjs <Ordner>   nur ein Vorschaubild der Sitze. Danach eigenautos.mjs und innenneu.mjs laufen lassen
 node modelle/baeume.mjs       lässt die Bäume neu wachsen (Blätter: blaetter.mjs)
 node modelle/gras.mjs         zeichnet die Wiese neu
 node modelle/autos.mjs <Ordner> [Kürzel ...]   wandelt die fremden Automodelle um (nur lokal), vorher einmal cd modelle && npm install
@@ -60,7 +62,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -75,6 +77,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/lose.js` | Angefahrene Leute als lose Körper: Stoss, Flug, Schlittern, liegen bleiben oder aufstehen (`loWirf`, `loTakt`) |
 | `quelle/tiere.js` | Kühe, Schafe, Ziegen: wo welche Herde weidet (`tiWahl`), Verhalten (`tiDenk`, `tiereTakt`), Kuhglocken |
 | `quelle/passanten.js` | Leute zu Fuss: Wegnetz aus Trottoirs, Streifen und Perrons (`psNetz`), Verhalten (`psDenk`, `psTakt`), wann Autos halten (`psFuerAuto`, `psImWeg`) |
+| `quelle/assistent.js` | Tempomat, Spurhalte- und Notbremsassistent, zwischen Eingabe und Fahrphysik (`asHilf`) |
 | `quelle/tasten.js` | Tastenbelegung (`TATEN`) und ihre Liste in den Einstellungen |
 | `quelle/fahrzeug.js` | Modelle auspacken, bewegliche Teile (`haltung`): Räder, Lenkung, Beine, Arme am Lenkrad |
 | `quelle/wischer.js` | Regen auf der Scheibe und Scheibenwischer: Frontscheibe finden (`wiMessen`), Antrieb (`wiTakt`), Blätter (`wiNetz`) |
@@ -127,6 +130,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/eigenautos.mjs` | die acht eigenen Autos: Tabelle `AUTOS`, Karosserie, Räder, Sitze, Cockpit → `modelle/eigenautos.json` |
 | `modelle/lenkrad.mjs` | eigenes Lenkrad für alle Autos ohne eigenes → `modelle/lenkrad.json` |
 | `modelle/innenraum.mjs`, `modelle/innenneu.mjs` | Bauteile für Armaturenbrett, Konsole, Türen, Nähte, Lichtlinie; eingebaut ins eingebaute Auto → `modelle/stamminnen.json` und in die fremden |
+| `modelle/sitze.mjs` | eigene Sitze: Vordersitz mit fester Kopfstütze und Rückbank, für alle Autos ohne eigene |
+| `modelle/aussen.mjs` | rechnet je Dreieck, was man von aussen sieht (37 Richtungen); damit findet der Innenneubau Teile, die durchs Blech stechen |
 | `modelle/karosserie.mjs` | Werkzeuge dafür: Hülle aus Kurven, Netz, Ausschneiden, Linien auf der Fläche, Drehteile, Vorschau |
 | `modelle/baeume.mjs`, `modelle/blaetter.mjs` | eigene Bäume wachsen lassen und Blätter zeichnen → `modelle/baeume.json` |
 | `modelle/gras.mjs` | eigene Wiese: 256 Halmformen und eine kachelbare Aufsicht → `modelle/gras.json` |
@@ -186,6 +191,17 @@ Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Gelä
 
 Einstellungen, Tasten, Fahrzeug, Automodell und Ort stehen in `localStorage` unter `swissride.*` und werden beim Lesen geprüft (`pruefeOrt`, `stelle`). Neue Einstellung: Kennung in `MERKEN` eintragen. Tasten sind umstellbar: Neue Taten in `TATEN` (`tasten.js`) eintragen und in `TUN` oder `eingabe()` auswerten, nie `e.code` fest abfragen. Ist eine Taste vergeben, tauschen die zwei. Ab Werk: F ein- und aussteigen, X Handbremse, V Vollbild. Mit Tab gehören Pfeile und Leertaste dem Element mit Rahmen, nach einem Mausklick wieder dem Fahrzeug (`perTab`, `bedient`). Gamepad: rechter Trigger Gas, linker Bremse, linker Stick lenkt; zu Fuss geht man mit dem linken Stick in alle Richtungen, der rechte schaut. X, L3 oder der rechte Trigger rennt, Y steigt ein und aus. Auf Geräten mit Finger (`pointer: coarse`) kommen Steuerkreis und `#griffe` dazu, Tasten sind dort mindestens 44 px hoch.
 
+## Fahrassistenten
+
+Wunsch von Andi (`assistent.js`, Namen beginnen mit `as`, Zahlen in `ASSIST`). `eingabe()` gibt alles durch `asHilf`: hinein geht, was der Fahrer will, heraus, was das Fahrzeug bekommt. Die Physik weiss nichts davon.
+
+- **Tempomat** (Taste T, LB am Gamepad, Knopf in den Einstellungen; Auto, Töff, Traktor): folgt dem erlaubten Tempo (`l.vt`, sonst Schätzung nach Strassenart), bremst rechtzeitig vor tieferen Limiten und Kurven, hält Abstand und hält hinter anderen an. Gas übersteuert, Bremse oder Handbremse schaltet aus. Schmale Strassen, Nässe, Schnee und Nebel machen ihn langsamer.
+- **Spurhalteassistent** (`o_spurhalt`, Taste L, ab Werk aus; Auto, Traktor): lenkt auf die Mitte der Spur. Eigenes Lenken geht immer vor, danach greift er wieder ein. Auf der Autobahn wechselt Antippen die Spur. Wer zu schräg oder zu weit daneben fährt, lenkt allein.
+- **Notbremsassistent** (`o_notbrems`, ab Werk aus; Auto, Traktor): `asStoss` rechnet voraus, ob der eigene Bogen Fahrzeuge, Leute, Tiere oder Züge trifft. Zuerst Warnton (`hupe: 4`), dann Vollbremsung. Neues Gas übersteuert 3 s lang. Häuser, Bäume und Leitplanken sieht er nicht.
+- **Weg voraus:** `asW` ist aufgebaut wie ein Auto im Verkehr, darum gehen `vkPunkt` und `vkEcke`. An Kreuzungen folgt er der Navigation, sonst geht er geradeaus (`asWeiter`); mündet die Strasse quer ein, endet er. `asSuche` unterscheidet die Strasse auf der Brücke von jener darunter.
+- Gemessen (künstliche Strassen): höchstens 0,6 m neben der Spurmitte in Kurven ab 18 m Radius; Halt vor stehenden Autos aus 15 bis 120 km/h.
+- Grenzen: **Ampeln, Stop und Vortritt kennen sie nicht.** In sehr engen Kurven gibt es vereinzelt eine Warnung wegen Gegenverkehr, aber keine Bremsung.
+
 ## Lenkrad, Pedale, Kraftrückmeldung
 
 Wunsch von Andi (`lenkrad.js`, Namen beginnen mit `lr`). Läuft an Andis Logitech-Lenkrad (Modell nicht bekannt, von Andi bestätigt), sonst nur an einem simulierten geprüft (`npm run bedienung`, Teil «Lenkrad»).
@@ -208,6 +224,8 @@ Pro Bild: Strassenkarten → Bodenkarte fürs Gras → Compute-Auswahl → Schat
 Wunsch von Andi (`bildnach.js`, Namen beginnen mit `bn`, Zahlen in `BN`; Shader in `nach.wgsl`). Schalter `o_ecken`, `o_schein`, `o_spiegelung`, `o_wolken`, `o_detail`.
 
 - **Ab «Hoch»** geht das Hauptbild zuerst in ein Zwischenbild (`BNF`, rgba16float), dann erst auf den Bildschirm. Auf «Niedrig» und «Mittel» wird direkt gezeichnet: Dort fehlen Eckenschatten, Lichtschein und Spiegelungen.
+- **Ungültige Zahlen** (eine Potenz von etwas knapp Negativem) gibt es an Kanten, weil dort Werte über die Ecken hinaus gerechnet werden. Sie erschienen als einzelne weisse Punkte auf Reifen und Schwellern. `gueltig` in `bunt` und in `nach.wgsl` fängt sie ab.
+- **Scharfe Kanten:** `fzgC` vergleicht die geglättete Normale mit der wirklichen Fläche (`gn`). Ohne das gab es schwarze und weisse Zacken an Türfugen.
 - **Zwei Abmachungen im Zwischenbild:** Farbe über 1 heisst heller als weiss (`ueber` im Shader), Deckkraft über 1 heisst «spiegelt» (`spK`, Wasser und nasser Belag). Wer im Hauptbild etwas Durchsichtiges zeichnet, darf die Deckkraft nicht überschreiben.
 - **Spiegelungen** sucht `spiegelung` im fertigen Bild. Was nicht im Bild ist, spiegelt sich auch nicht, dann bleibt der gerechnete Himmel. Nachts wird dazugezählt statt ersetzt, sonst verschwindet der Lichtkegel der Scheinwerfer.
 - **Eckenschatten:** Gras bekommt nur wenig davon, es verdeckt sich überall selbst und wurde sonst einfach dunkel.
@@ -465,6 +483,7 @@ Wer angefahren wird, verlässt seine Linie und rechnet als Körper weiter (`koer
 Die Autos fahren auf den Linien der Vektorkacheln (`darfFahren`: befestigt, keine Wege; Nebenstrassen erst, wenn sie gemessen und breiter als 4,2 m sind, denn Velowege sind in den Kacheln von Quartierstrassen nicht zu unterscheiden; schmalere nur, wo laut OpenStreetMap eine Autostrasse liegt: `l.auto` aus `schmal.json` und den Tempolimiten), rechts, mit Einbahnen, Rampen und Kreiseln. Formen, Zeichnung und Kollision teilen sie mit den geparkten Autos; das oberste Byte von `fest[0]` trägt Fahr- und Bremslicht. Anzahl und Reichweite je Qualitätsstufe: `verkehr`, `verkehrWeit` in `STUFE`.
 
 - `verkehrSchritt` (alle 160 ms) stellt auf, nimmt weg und legt in `vkDenken` die Beschleunigung fest: erlaubtes Tempo (`vkTempo`, aus `l.vt`), Kurven, Vordermann, Vortritt. `verkehrLauf` bewegt in jedem Bild.
+- **Reichweite wächst mit dem Tempo** (`vkReich`, `VERKEHR.flott`, `wachs`): Bei 300 km/h tauchten Autos sonst vor einem auf. Weit entfernte entstehen klein und wachsen auf ihre Grösse (`a.gross`). Gemessen auf «Hoch»: nächstes neues Auto im Bild bei 300 km/h 808 statt 423 m.
 - **Niemand taucht im Blickfeld auf** (Wunsch von Andi): Neue Autos entstehen dort erst ab `VERKEHR.sicht` der Reichweite (auf «Hoch» 420 m), sonst ausserhalb des Bilds. Nur in den ersten 9 s nach einem Sprung dürfen sie nahe stehen. In Fahrt verschwinden Autos hinter dem Fahrzeug früher, damit vorn genug sind. Vorher entstanden sie ab 35 m, sobald wenige unterwegs waren.
 - Jedes Auto beschleunigt nach seinem Motor (`kraft` in m/s², Tabelle `MOTOR` in `parkplatz.js`, fremde Autos nach Leistung). Stärkere fahren auch etwas flotter (`eile`), höchstens 8 % über dem erlaubten Tempo.
 - Ein Weg besteht aus Stücken von Linien. `vkWeiter` hängt das nächste an, `vkZiel` entscheidet über das Abbiegen, `vkEcke` kürzt beide Stücke und legt einen eigenen Bogen dazwischen (`l.bogen`).
@@ -623,6 +642,15 @@ Wunsch von Andi: Lenkrad und Innenraum schöner und ohne Grafikfehler. Alles eig
 
 - **Lenkrad** (`modelle/lenkrad.mjs`): in allen Autos ohne eigenes (`eigenesLenkrad` in `info`). `KRANZ` in `zufuss.js` ist der Halbmesser, danach greifen die Hände. Bei vollem Einschlag gleiten sie auf dem Kranz.
 - **Innenraum** (`innenraum.mjs`): Armaturenbrett, Bildschirm, Konsole, Türen, Nähte, Lichtlinie. `eigenautos.mjs` baut ihn in die acht eigenen, `innenneu.mjs` in das eingebaute und zehn fremde.
+- **Innenspiegel** (`innenspiegel` in `innenraum.mjs`): abgerundet, in allen Autos derselbe. Beim Valkyrie sind die Aussenspiegel Bildschirme (`info.kamera`): Die Kamera steht aussen am Auto, ihr Bild liegt flach auf dem Glas (`rsSchirm`).
+- **Sitze** (Wunsch von Andi, `sitze.mjs`): in den 18 Autos, die keine hatten. Sportwagen, Astro und Valkyrie behalten ihre eigenen. Der Sitz wird niedriger, bis er unter das Dach passt. Werkstoffe beginnen mit `sitz.`: Daran erkennt `tuerLoesen`, dass sie nicht mit der Tür aufgehen.
+- **Wischer** der eigenen Autos zeichnet `wischer.js`. Fest im Modell sind sie nur noch bei den geparkten, sonst lagen abgeschnittene Stücke auf der Haube.
+- **`innenneu.mjs`** geht bei jedem Lauf vom Stand in `modelle/privat/vorher/` aus. Was `autos.mjs` mit `--tueren`, `--klang` oder `--sicht` nachträgt, muss auch dort hinein. Es deckt Lack ab, den man vom Sitz aus sieht, aber nie hinter Glas (Aussenspiegel), und schliesst die Fuge vom Armaturenbrett bis an die Scheibe.
+- **Unterboden:** Bei neun fremden Autos fehlte er unter Motor und Kofferraum. `unterboden` in `innenneu.mjs` legt eine Platte mit Radkästen hinein, wo Strahlen von unten erst über 45 cm etwas treffen (`--boden` nur dieser Schritt). `bisBlech` lässt die Wände am Radkasten nur so hoch werden, wie Blech darum herum ist, sonst stechen schwarze Ecken durch den Kotflügel. Danach `parkautos.mjs`.
+- **Nichts ragt hinaus:** `nachInnen` in `innenneu.mjs` misst mit `vonAussen`, welche Innenteile vor dem Blech liegen, und schiebt sie nach innen oder nimmt sie weg (gezählte Bildpunkte danach: 0 bis 6 je Auto, A7 843 und RS6 1631, auf Bildern nicht zu sehen). `dichtung` legt eine Gummileiste unter die Seitenfenster. Danach erst wird innen abgedeckt.
+- **Dachpfosten:** Bei den fremden Autos ist der Rahmen auch innen lackiert und voller loser Leisten. Platten davor gaben Scherben. Darum zeichnet `imKabine` im Shader aus Sicht des Fahrers alles in 17 cm um den Fensterrahmen als Verkleidung; die Masse dazu (`info.kab`) misst `innenneu.mjs`.
+- **Linker Fuss:** `fussBis` in `zufuss.js` hält den Schuh im Auto, er stach durch den Kotflügel.
+- **Türkante:** `gurtBei` in `innenneu.mjs` hält Verkleidung und Dachhimmel unter bzw. ausserhalb des Seitenfensters.
 - **Werkstoffarten** im Shader dafür: 13 Lichtlinie, 14 gelochtes Leder, 15 gebürstetes Metall, 16 Naht, 17 Glas des eigenen Rückspiegels. 10 bis 12 gehören den geparkten Autos.
 - **Rückspiegel** (`spiegel.js`, Namen beginnen mit `rs`, Zahlen in `RUECK`, Schalter `o_spiegel`): innen und aussen mit echtem Blick nach hinten, je Bild einer davon neu, ab «Mittel», nur aus Sicht des Fahrers. Die Gläser findet `rsEcken` selbst am Modell. Wohin sie schauen, ist eingestellt, nicht aus dem Modell gerechnet. Beim eingebauten Auto und in flachen fehlt darin das eigene Auto wie bei einer Kamera. Gemessen: 0,07 bis 0,16 ms je Bild.
 
@@ -639,7 +667,7 @@ Wunsch von Andi (`radio.js`, Namen beginnen mit `ra`, Zahlen in `RADIO`): 38 Sch
 
 ## Zu Fuss, ein- und aussteigen
 
-`F` steigt ein und aus, auch in geparkte Autos und in den Verkehr (der Fahrer steigt dann aus und geht weg). Ist die Fahrertür verstellt, geht man zur anderen Tür (`ausweg`). «Zu Fuss» ist ein eigener Eintrag in `FAHRZEUGE` (`fuss: true`). Stehen gelassene Fahrzeuge bleiben für die Sitzung stehen, höchstens 40. Türen gehen nur vorn an Autos auf (`TUEREN` in `modelle/autos.mjs`).
+`F` steigt ein und aus, auch in geparkte Autos und in den Verkehr (der Fahrer steigt dann aus und geht weg). Ist die Fahrertür verstellt, geht man zur anderen Tür (`ausweg`). «Zu Fuss» ist ein eigener Eintrag in `FAHRZEUGE` (`fuss: true`). Stehen gelassene Fahrzeuge bleiben für die Sitzung stehen, höchstens 40. Türen gehen nur vorn an Autos auf (`TUEREN` in `modelle/autos.mjs`). `tuerLoesen` in `fahrzeug.js` schneidet nur die Haut bis zur Tiefe `tief` heraus, sonst gingen Boden und Armaturenbrett mit auf. Aus Sicht des Fahrers auf Velo, E-Bike und Töff rückt der Oberkörper zurück (`rumpfWeg` in `FAHRZEUGE`, `amRumpf` in `figur.js`), damit man Lenker und Hände sieht.
 
 **Figuren** (`figur.js`): Die öffentliche Datei hat eine eigene Figur (`modelle/figur.mjs`, MakeHuman CC0). Die lokale Datei spielt einen heruntergeladenen Charakter; ohne seine Waffen. Hände greifen Lenker und Lenkradkranz wirklich (`faust`, `KRANZ`): Wer Lenker oder Lenkrad ändert, lässt den Test «Hände fassen den Lenker» laufen.
 
@@ -695,13 +723,14 @@ Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `
 
 - Tabelle `AUTOS`: Masse, Linien und Umrisse (Leuchten, Grill, Fugen) und `fahr` (p in W je kg, a, vmax in m/s, haft, cw). Entwurfsraum: x von der vorderen Stossstange nach hinten, y zur Seite, z hoch.
 - `entwurf(c).glatt` ist die Hülle als Abstandsfunktion, `netz` macht Dreiecke daraus, `schneiden` trennt Scheiben, Leuchten und Öffnungen randscharf. Vertiefungen nie in die Hülle rechnen (gibt ausgefranste Kanten), sondern ausschneiden und mit eigenen Wänden versehen.
-- `zier` (Fugen, Griffe, Spiegel, Leuchtbänder, Schilder) wird getrennt von der Hülle ausgedünnt, sonst zerfallen die schmalen Teile. Räder werden nicht ausgedünnt. `fertig` bricht ab, wenn eine Zahl ungültig ist.
+- `zier` (Fugen, Griffe, Spiegel, Leuchtbänder, Schilder) wird getrennt von der Hülle ausgedünnt, sonst zerfallen die schmalen Teile. Räder werden nicht ausgedünnt, und ihre Aussenseite bleibt ganz (sonst Zacken an den Speichen, rechts zeigt aussen nach −y). Lack wird feiner ausgedünnt als der Rest, sonst knicken die Spiegelungen; die Fugen liegen auf dem ausgedünnten Blech. Wie breit das Blech an einer Stelle ist, sagt `haut`, nicht `wand` (das sind nur die Seitenfenster). `fertig` bricht ab, wenn eine Zahl ungültig ist.
 - Innenteile müssen innerhalb der Hülle bleiben: mit `frei(x, y, h, abstand)` prüfen.
 - Danach `node modelle/parkautos.mjs`: Dieselben Formen fahren im Verkehr und stehen auf Parkplätzen (`menge` = Häufigkeit, `MOTOR` in `parkplatz.js`).
 
 **Zwölf fremde** (`modelle/autos.mjs`, nur lokal): Mini, Porsche, BMW, R34, R35, Supra, Pickup, Audi A7, Audi RS6, Aston Martin, Astro und Valkyrie (aus BeamNG-Mods, gelesen aus Collada `.dae`). Sie stehen in der Liste nach den eigenen.
 
 - Tabelle `AUTOS` in `modelle/autos.mjs`: Länge, Lack, Zuordnung der Werkstoffe, `fahr`. Neue auch in `bau.mjs` eintragen.
+- `raeder` in `AUTOS` macht die Räder grösser und setzt sie im Radkasten zurecht (`groessereRaeder`, Mini). Lack wird beim Ausdünnen genauer behandelt als der Rest (`mitLack`), sonst sah das Blech verbeult aus.
 - Flache Autos, in denen man liegt (Valkyrie), bringen in `info.liege` Hüfte, Füsse und grösste Rücklage selbst mit. Flügeltüren: `tueren` nennt ihre Teile, `tuer` Angel, Achse und Griff; dann schneidet das Programm nichts aus. Beim Valkyrie sass das Auge zu dicht unter dem Dach, man sah nur den Boden: `auge`, `blick` (Öffnungswinkel, Neigung), `tafel` (Anzeige über dem Lenkrad) und `schirm` in `AUTOS` stellen das je Auto ein.
 - Die sieben schlanken Modelle haben keinen Innenraum: Sitze kommen vom eingebauten Auto, Armaturenbrett und Dachhimmel sind selbst gebaut. Der RS6 leiht sich den Innenraum vom A7 (gleicher Radstand). Das Armaturenbrett darf nicht durch die Haube ragen (es war als schwarzes Teil von aussen zu sehen), `autos.mjs` schneidet es unter der Hülle ab.
 
@@ -709,6 +738,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 
 ## Offene Punkte
 
+- Chrome 159 stürzt unter Testlast gelegentlich ab (Seite weg oder Verbindung zur Grafikkarte verloren), auch bei älteren Ständen: Absturz in `chrome.dll`, genug Speicher frei, Ursache unbekannt. `bedienung` öffnet darum nur zwei Seiten zugleich.
 - Werbetafeln, Schriften, Vordächer und Fensterteilung der gefärbten Häuser stimmen nicht mit dem Foto überein, nur die Farben.
 - In manchen Kantonen (gesehen in Zermatt) fehlen die Angaben je Gebäude. Der Stil kommt dort aus Form und Lage (`h.geo` in `hausstil`, Anbauten folgen dem Haus: `h.mutter`): glaubhaft, aber geraten.
 - Zäune haben keine Tore, Trams keinen Fahrplan. Sie enden an Tunneln. Kinder gibt es absichtlich keine.

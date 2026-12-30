@@ -165,6 +165,9 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Blockierschutz (ABS) <input id="o_abs" type="checkbox" checked autocomplete="off"></label>
     <label>Traktionskontrolle (ASR) <input id="o_tc" type="checkbox" checked autocomplete="off"></label>
     <label>Schleuderschutz (ESP) <input id="o_esp" type="checkbox" checked autocomplete="off"></label>
+    <label>Spurhalteassistent (Auto, Traktor) <input id="o_spurhalt" type="checkbox" autocomplete="off"></label>
+    <label>Notbremsassistent (Auto, Traktor) <input id="o_notbrems" type="checkbox" autocomplete="off"></label>
+    <p class="mess">Tempomat: <span class="nurtaste">Taste T, am Gamepad LB</span><button id="as_tempo" type="button" class="nurtipp">an, aus</button>. Er folgt dem erlaubten Tempo und hält Abstand. Ampeln und Vortritt kennt er nicht.</p>
     <label>Nasse Fahrbahn, auch ohne Regen <input id="o_nass" type="checkbox" autocomplete="off"></label>
     <h2>Bild</h2>
     <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
@@ -194,7 +197,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
       <dt>1–6</dt><dd>Fahrzeug wechseln</dd>
       <dt id="autotaste" hidden>3, 3</dt><dd id="autotext" hidden>Nächstes Auto</dd>
       <dt>Maus</dt><dd>Ziehen: umsehen, Rad: Abstand. Zu Fuss ins Bild klicken, dann folgt die Kamera der Maus (Escape: loslassen)</dd>
-      <dt>Gamepad</dt><dd>Linker Stick: lenken, zu Fuss gehen. Rechter Stick: umsehen. RT und LT: Gas und zurück. A: Bremse, springen. B: Handbremse. X: Vollgas, rennen (auch linker Stick gedrückt oder RT). Y: ein- und aussteigen</dd>
+      <dt>Gamepad</dt><dd>Linker Stick: lenken, zu Fuss gehen. Rechter Stick: umsehen. RT und LT: Gas und zurück. A: Bremse, springen. B: Handbremse. X: Vollgas, rennen (auch linker Stick gedrückt oder RT). Y: ein- und aussteigen. LB: Tempomat</dd>
     </dl><button id="t_werk" type="button">Tasten zurücksetzen</button></details>
     <details id="lenkrad"><summary>Lenkrad und Gamepad</summary><p class="mess" id="lr_text" role="status"></p><button id="lr_los" type="button">Lenkrad einrichten</button> <button id="lr_weiter" type="button" hidden>Überspringen</button> <button id="lr_weg" type="button" hidden>Entfernen</button>
       <label>Drehwinkel des Lenkrads <select id="lr_grad" autocomplete="off"><option value="270">270°</option><option value="540">540°</option><option value="900" selected>900°</option></select></label>

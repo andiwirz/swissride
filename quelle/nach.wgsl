@@ -50,7 +50,7 @@ fn spiegelung(c: vec3f, px: vec2i, st: f32) -> vec3f {
   return pow(pow(max(c,vec3f(0.)),vec3f(2.2))*(1.-k*(1.-dunkel))+pow(max(h,vec3f(0.)),vec3f(2.2))*.94*k, vec3f(1./2.2)); // c enthält schon das Spiegelbild des Himmels und wird darum ersetzt. Nachts ist der Himmel schwarz: dort nur dazuzählen, sonst verschwindet der Lichtkegel der Scheinwerfer
 }
 @fragment fn fertig(a: A) -> @location(0) vec4f {
-  let p = vec2i(a.o.xy); let b = textureLoad(bild, p, 0); var c = b.rgb; if (N.an.z > .5 && b.a > 1.012) { c = spiegelung(c, p, b.a-1.); }
+  let p = vec2i(a.o.xy); let b = textureLoad(bild, p, 0); var c = select(b.rgb, vec3f(0.), (bitcast<vec3u>(b.rgb) & vec3u(0x7f800000u)) == vec3u(0x7f800000u)); /* keine Zahl: gäbe Weiss */ if (N.an.z > .5 && b.a > 1.012) { c = spiegelung(c, p, b.a-1.); }
   if (N.an.x > .5) { let z = weit(p); if (z < 420.) { let g = a.o.xy*.5-.5; let i = floor(g); let f = g-i; let m = vec2i(textureDimensions(eck))-1; var s = 0.; var w = 0.; for (var k = 0; k < 4; k++) { let o = vec2f(f32(k&1), f32(k>>1)); let q = textureLoad(eck, clamp(vec2i(i+o), vec2i(0), m), 0); let l = mix(1.-f, f, o); let v = (l.x*l.y+.02)*(max(1.-abs(q.g-z)/(.06*z+.04), 0.)+.0005); s += q.r*v; w += v; }
       let fern = (1.-smoothstep(120.,420.,z))*exp(-z*N.an.w); /* Gras verdeckt sich überall selbst und würde sonst nur dunkel */ let he = dot(min(c,vec3f(1.)), vec3f(.3,.59,.11)); c *= mix(1., s/w, fern*mix(1., .55, smoothstep(.45,.95,he))*(1.-.68*smoothstep(1.02,1.25,c.g/max(max(c.r,c.b*1.1),.01)))); } }
   c = min(c, vec3f(1.)); if (N.an.y > .5) { let s = textureSampleLevel(schein, glatt, a.u, 0.).rgb; c = 1.-(1.-c)*exp(-s*N.mass.z); }
