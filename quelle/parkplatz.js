@@ -30,7 +30,7 @@
   }
   function parkStrassen(l) { const W = []; for (const e of netzK.values()) if (e.st === 2) for (const w of e.linien) if (w.art !== 3 && w.box[0] < l.box[2]+6 && w.box[2] > l.box[0]-6 && w.box[1] < l.box[3]+6 && w.box[3] > l.box[1]-6) W.push(w); return W; }
   function parkFrei(a, W) { // nicht auf einer Fahrbahn, unter einer Brücke oder in einem Haus
-    if (deckHoehe(a.x, a.y, 1e9) !== undefined) return false; const S = Math.sin(a.kurs), C = Math.cos(a.kurs);
+    if (deckHoehe(a.x, a.y, 1e9) !== undefined || taBesetzt(a.x, a.y)) return false; const S = Math.sin(a.kurs), C = Math.cos(a.kurs);
     for (const [v, luft] of [[0, .8], [1.9, .1], [-1.9, .1]]) { const x = a.x+S*v, y = a.y+C*v; if (ueberdacht(x, y)) return false; for (const w of W) { if (boxAbst(w.box, x, y) > 9) continue; const p = w.p, b = w.b; for (let i = 0; i+3 < p.length; i += 2) { const dx = p[i+2]-p[i], dy = p[i+3]-p[i+1], t = klemm(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy || 1), 0, 1), qx = x-p[i]-dx*t, qy = y-p[i+1]-dy*t, o = dx*qy-dy*qx > 0 ? 0 : 1; if (Math.hypot(qx, qy) < b[i+o]+(b[i+2+o]-b[i+o])*t+luft) return false; } } }
     return true;
   }

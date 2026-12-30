@@ -54,7 +54,7 @@
     if (U.fertig) { const [k, n, r] = ubWinkel(U.R), W = [s.v, s.vq, s.gier, s.vz]; s.kipp = null; fahrNeu(); s.kurs = k; s.P = Math.tan(n); s.W = klemm(Math.tan(r)/Math.cos(n), -.95, .95); [s.v, s.vq, s.gier, s.vz] = W; s.Pv = s.Wv = 0; vEnde = s.v; RU.fill(s.v); for (let i = 0; i < nR; i++) GA[i] = s.h+RX[i]*s.P+RY[i]*s.W; s.gAlt = GA; s.luft = 0; } } // steht wieder auf den Rädern und rollt weiter
   function helfen() { // Taste: aufrichten, sonst reparieren
     const f = FAHRZEUGE[fz]; if (ubAuf || f.fuss || f.flug || !s.bereit) return; if (s.kipp) { const U = s.kipp; if (!U.liegt && Math.hypot(...U.v) > 1.5) { melde("Zuerst muss es liegen bleiben."); return; } const k = ubWinkel(U.R)[0], x = s.x+U.mx-Math.sin(k)*U.F.xs, y = s.y+U.my-Math.cos(k)*U.F.xs, z = s.h+U.unten; ubAuf = { t: 0, R: U.R, Z: ubLage(k, 0, 0), x0: s.x, y0: s.y, z0: s.h, x, y, z }; return; }
-    if (!s.schad) { melde("Nichts zu reparieren"); return; } if (Math.hypot(s.v, s.vq) > 1.5) { melde("Zum Reparieren zuerst anhalten."); return; } sdHeil(s); melde("Fahrzeug repariert"); krachTon(7, .18, s.x, s.y); }
+    if (taPanne()) return; if (!s.schad) { melde("Nichts zu reparieren"); return; } if (Math.hypot(s.v, s.vq) > 1.5) { melde("Zum Reparieren zuerst anhalten."); return; } sdHeil(s); melde("Fahrzeug repariert"); krachTon(7, .18, s.x, s.y); }
   function ubZwischen() { const U = s.kipp; if (!U) return; const [k, n, r] = ubWinkel(ubMisch(U, klemm(rest/TAKT, 0, 1))); s.kurs = k; s.nick = n; s.roll = r; } // Zwischenbild: Winkel einzeln zu mischen, ginge beim Überschlagen schief
 
   /* Alle anderen Fahrzeuge (koerper.js) */

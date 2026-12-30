@@ -13,7 +13,7 @@ export function stand({ haus = null, hoehe = () => 0, belag = "asphalt", wand = 
     ${lies(path.join(W, "quelle/dach.js"))}
     ${lies(D)}
 ${lies(Q).replace("function untergrund(x, y) {", "function untergrund(x, y) { return BODEN[typeof welt.belag === 'function' ? welt.belag(x, y) : welt.belag];")}
-    const tastenName = { helfen: "U" }, spurZufall = (a, b) => a, stehendEinfach_ = 0; let brZahl = 0, brNr = 0; const brT = {};
+    const taPanne = () => false, tastenName = { helfen: "U" }, spurZufall = (a, b) => a, stehendEinfach_ = 0; let brZahl = 0, brNr = 0; const brT = {};
 ${lies(path.join(W, "quelle/schaden.js")).replace("$(\"o_schaden\").checked", "welt.schaden !== false")}
 ${lies(path.join(W, "quelle/ueberschlag.js"))}
     ${LINIE}

@@ -47,6 +47,8 @@ node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<O
 node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s). Mit --bild=<Ordner> dazu Vorschaubilder
 node modelle/perrons.mjs     holt alle Perrons der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
+node modelle/tankstellen.mjs holt alle Tankstellen und Ladestationen neu aus OpenStreetMap (eine Abfrage). Mit gespeicherter Antwort dahinter ohne Netz
+node modelle/saeulen.mjs     baut Zapfsäulen, Ladesäulen, Zapfhahn und Stecker neu. Mit --bild=<Ordner> nur Vorschaubilder
 node modelle/paesse.mjs      holt die sechs Passstrassen neu (OpenStreetMap, Lage und Höhen von swisstopo). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
 node modelle/wetterstationen.mjs   holt Ort und Höhe der Messstationen von MeteoSchweiz neu
 node modelle/autos.mjs --klang   schreibt nur die Motorart in die umgewandelten fremden Autos
@@ -62,7 +64,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -117,6 +119,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/rennen.js` | Passfahrten auf Zeit: Uhr, Zwischenzeiten, Bestenliste, Geisterauto |
 | `quelle/cockpit.js` | Bildschirm hinter dem Lenkrad: Drehzahl, Tempo, Karte, Limite (`ckMalen`) |
 | `quelle/spiegel.js` | Rückspiegel: drei Kameras nach hinten (`rsPlan`, `rsMalen`) |
+| `quelle/tanken.js` | Tank und Batterie, Verbrauch, Zapfsäulen und Ladesäulen aufstellen, Ablauf beim Tanken und Laden |
 | `quelle/bildnach.js`, `quelle/nach.wgsl` | Nachbearbeitung: Schatten in Ecken, Spiegelungen, Lichtschein, Blendung am Tunnel |
 | `quelle/radio.js` | Schweizer Webradios im Auto: Senderliste `SENDER`, Bedienung auf dem mittleren Bildschirm (`raBild`, `raTipp`) |
 | `quelle/fahrstreifen.js` | Spurzahl, Einbahnen, Bodenlinien an Rampen und Kreiseln, Ecken am Kreisel |
@@ -144,6 +147,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/basisfigur.mjs`, `modelle/passanten.mjs` | Figuren von Quaternius (CC0) lesen und umformen; vier Leute mit Kleidern zur Auswahl → `modelle/passanten.json` |
 | `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
+| `modelle/tankstellen.mjs` | Tankstellen (Lage, Dach) und Ladestationen (Zahl, Leistung) → `modelle/tankstellen.json` (ODbL) |
+| `modelle/saeulen.mjs` | eigene Zapfsäulen, Ladesäulen, Zapfhahn, Stecker → `modelle/saeulen.json` |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/wegnetz.mjs`, `modelle/schilder.mjs` | Strassennetz mit Namen, Einbahnen und Abbiegeverboten → `modelle/wegnetz.json`; Tafeln mit Ortsnamen → `modelle/schilder.json` (beide ODbL) |
 | `modelle/fahrstreifen.mjs` | Spurzahl und Einbahnen → `modelle/fahrstreifen.json` (ODbL) |
@@ -172,9 +177,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Messwerte, Schneehöhen und nachts die Wärmestrahlung des Himmels von MeteoSchweiz: `data.geo.admin.ch`, nur wenn «Wetter und Uhrzeit wie gerade am Ort» an ist.
 - Höhen für GPX-Dateien ohne Höhenangaben: Profildienst `api3.geo.admin.ch` (höchstens 200 Punkte).
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons, Zäune, schmale Autostrassen: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons, Zäune, schmale Autostrassen, Tankstellen und Ladestationen: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln.
+Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln, Zahl und genauer Platz der Zapfsäulen, Tankdeckel, Preise, Tankstand am Anfang.
 
 ## Abrufe und Störungen
 
@@ -633,8 +638,21 @@ Wunsch von Andi (`lose.js`, Namen beginnen mit `lo`, Zahlen in `LOSE`). Niemand 
 Wunsch von Andi (`cockpit.js`, Namen beginnen mit `ck`, Zahlen in `COCK`). Nur im Auto aus Sicht des Fahrers (Taste C), Schalter `o_cockpit`. Ersetzt dort Tacho und Karte. **Eigener Entwurf, keine Zeichen einer Marke.**
 
 - Links Drehzahl mit Gang (Elektroauto: Leistung), rechts Tempo, dazwischen Luftbild mit Strassen, Route und Lage, dazu Limite, Uhr, Temperatur, Höhe. Gezeichnet auf `ckC` alle 70 ms, dann als Bild ins Auto gelegt (`cockV`, `cockF`).
-- Strassennamen sucht `hier` in `navirechner.js`, der Ort bleibt auf dem Gerät. Der Verbrauch ist aus der Arbeit des Motors gerechnet, eine Tankanzeige gibt es nicht.
+- Strassennamen sucht `hier` in `navirechner.js`, der Ort bleibt auf dem Gerät. Der Verbrauch ist aus der Arbeit des Motors gerechnet, Tank oder Batterie stehen oben zwischen den zwei Anzeigen (unten verdeckt sie das Lenkrad) und auf dem mittleren Bildschirm, siehe «Tanken und Laden».
 - Kartenbilder brauchen `crossOrigin = "anonymous"`, sonst darf das Bild nicht auf die Grafikkarte.
+
+## Tanken und Laden
+
+Wunsch von Andi (`tanken.js`, Namen beginnen mit `ta`, Zahlen in `TANKE`). Auto, Töff und Traktor haben einen Tank, das Elektroauto eine Batterie. Taste G neben einer Säule tankt oder lädt, sonst nennt sie die nächste Station, nochmals G führt hin.
+
+- **Bekannt** sind aus OpenStreetMap 3633 Tankstellen und 3799 Ladestationen, oft auch das Dach und die Leistung. **Gerechnet** ist, wo die Säulen stehen: `taTankstelle` und `taLadestation` suchen eben, frei von Fahrbahn, Wand und Stütze, Ladeplätze zuerst auf Belag. Die Suche hält nach jedem Versuch an (`yield`) und geht im nächsten Bild weiter. Namen und Marken der Betreiber sind absichtlich nicht in den Daten.
+- **Verbrauch** (`taBedarf`): aus der Arbeit des Motors. `s.aL` enthält Luft und Hang schon, nur das Rollen kommt dazu; vorher zählte die Luft im Cockpit doppelt. Kompaktwagen auf ebener Strasse: 3,4 l bei 50, 5,9 l bei 120. Der Elektromotor lädt beim Bremsen. Einstellung `verbrauch`: aus, echt, 5- oder 20-mal schneller.
+- **Stand** je Fahrzeug in `swissride.tank`, bei stehen gelassenen unter `voll.tank`. Leer: `taSperr` nimmt das Gas weg, Taste U ruft den Pannendienst (10 %).
+- **Ablauf** (`taAkt`): ein `akt` wie Ein- und Aussteigen, Phasen hin1, nimm, hin2, auf, ein, laeuft, raus, hin3, haeng, heim. Wer aus dem Fahrzeug begonnen hat, steigt danach wieder ein. Abbrechen mit G, F oder Loslaufen. Hand und Schlauch folgen dem Hahn (`taDuese`), der Schlauch wird je Bild neu gerechnet. `taWegRechnen` führt um Autos, Säulen und Stützen herum; wo es zu eng ist, zwängt sich die Figur hindurch (`a.eng`).
+- **Tankdeckel** misst `taPort` am Modell (hinten links und rechts, Elektroauto auch vorn, Töff oben, Traktor am Tank), die nähere Seite gilt. Es braucht die Ecken des Modells und muss darum vor `wiMessen` laufen, das sie wegwirft.
+- Voll in 13 s (Schnelllader 20 s, gewöhnlicher 24 s), der Bildschirm zeigt die Dauer, die es wirklich bräuchte.
+- Tests: `einheiten` (Daten, Verbrauch, leer, Weg), `bedienung --nur=Tank`, `pruefe --nur=Tanken` (ganzer Ablauf an zwei echten Orten).
+- Grenzen: keine Kasse, kein Geld, kein Shop, andere Autos tanken nicht. Velo, E-Bike und Drohne brauchen nichts. Säulen lassen sich nicht umfahren. Der Motor läuft beim Tanken nicht, Fahrzeuge wegfahren geht erst nach dem Einsteigen.
 
 ## Innenraum, Lenkrad, Rückspiegel
 
