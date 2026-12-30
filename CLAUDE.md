@@ -21,7 +21,7 @@ ZIEL=<Ordner> node bau.mjs   baut anderswohin. Andi öffnet dist/ auch mitten in
 FENSTER=-3000,-3000      öffnet die Testfenster ausserhalb des Bildschirms
 npm test -- --baeume     prüft die lokale Variante mit den fremden Autos
 npm run fahrwerk         misst die Fahrphysik ohne Browser (Anfahren, Bremsen, Kurven, Berg), mit -- --pruefen gegen Sollwerte; Manöver (Drift, Sprünge, Beläge, Bildraten) in tests/manoever.mjs
-node modelle/eigenautos.mjs   baut die acht eigenen Autos neu (16 s). Mit Kürzel und --bild=<Ordner> nur Vorschaubilder einzelner Autos
+node modelle/eigenautos.mjs   baut die neun eigenen Autos neu (16 s). Mit Kürzel und --bild=<Ordner> nur Vorschaubilder einzelner Autos
 node modelle/lenkrad.mjs      baut das Lenkrad neu (--bild=<Ordner> nur Vorschau)
 node modelle/innenneu.mjs [stamm] [Kürzel ...]   neuer Innenraum für das eingebaute Auto (stamm) und die fremden ohne eigenen. Nach einem Bau mit Python stamm nochmals laufen lassen
 node modelle/sitze.mjs <Ordner>   nur ein Vorschaubild der Sitze. Danach eigenautos.mjs und innenneu.mjs laufen lassen
@@ -130,7 +130,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/rechnen.wgsl` | Compute: Bäume und Gras auswählen |
 | `quelle/wege.wgsl` | Strassen und Bäche als Abstandskarte von oben zeichnen |
 | `modelle/` | Fahrzeugmodelle, siehe unten |
-| `modelle/eigenautos.mjs` | die acht eigenen Autos: Tabelle `AUTOS`, Karosserie, Räder, Sitze, Cockpit → `modelle/eigenautos.json` |
+| `modelle/eigenautos.mjs` | die neun eigenen Autos: Tabelle `AUTOS`, Karosserie, Räder, Sitze, Cockpit → `modelle/eigenautos.json` |
 | `modelle/lenkrad.mjs` | eigenes Lenkrad für alle Autos ohne eigenes → `modelle/lenkrad.json` |
 | `modelle/innenraum.mjs`, `modelle/innenneu.mjs` | Bauteile für Armaturenbrett, Konsole, Türen, Nähte, Lichtlinie; eingebaut ins eingebaute Auto → `modelle/stamminnen.json` und in die fremden |
 | `modelle/sitze.mjs` | eigene Sitze: Vordersitz mit fester Kopfstütze und Rückbank, für alle Autos ohne eigene |
@@ -139,7 +139,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/baeume.mjs`, `modelle/blaetter.mjs` | eigene Bäume wachsen lassen und Blätter zeichnen → `modelle/baeume.json` |
 | `modelle/gras.mjs` | eigene Wiese: 256 Halmformen und eine kachelbare Aufsicht → `modelle/gras.json` |
 | `modelle/autos.mjs` | fremde Autos (heruntergeladen): Werkstoffe, Räder, Innenraum, Verdeckung, ausdünnen, packen nach `modelle/privat/auto_<Kürzel>.json` |
-| `modelle/parkautos.mjs` | geparkte Autos: die acht eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
+| `modelle/parkautos.mjs` | geparkte Autos: die neun eigenen vereinfacht nach `modelle/parkautos.json`, die fremden nach `modelle/privat/parkautos.json` |
 | `modelle/figur.mjs`, `modelle/figurpack.mjs`, `modelle/charakter.mjs` | eigene Figur → `modelle/figur.json`; Packen für beide; fremder Charakter → `modelle/privat/figur.json` |
 | `modelle/zug.mjs` | eigene Züge: Doppelstockzug, Schmalspurzug, Tram, Lokomotive und vier Güterwagen → `modelle/zug.json` |
 | `modelle/zaeune.mjs`, `modelle/schmal.mjs` | Verlauf der Zäune; schmale Strassen für Autos → `modelle/zaeune.json`, `modelle/schmal.json` (ODbL) |
@@ -242,7 +242,7 @@ Wunsch von Andi (`bildnach.js`, Namen beginnen mit `bn`, Zahlen in `BN`; Shader 
 
 ## Bäume und Wiesen
 
-Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). **Bäume, Wiese, Strassenlampen, Hecken und acht Autos sind selbst gebaut**, ohne etwas aus fremden Modellen zu übernehmen, und dürfen weitergegeben werden (Wunsch von Andi). `npm run bauen` erzeugt zwei Dateien:
+Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader). **Bäume, Wiese, Strassenlampen, Hecken und neun Autos sind selbst gebaut**, ohne etwas aus fremden Modellen zu übernehmen, und dürfen weitergegeben werden (Wunsch von Andi). `npm run bauen` erzeugt zwei Dateien:
 
 - `dist/swissride.html`: alles Eigene. Diese Datei darf veröffentlicht werden.
 - `dist/swissride-full.html`: dasselbe und dazu zwölf fremde Autos und der fremde Charakter, siehe «Automodelle». Entsteht nur, wenn in `modelle/privat/` `auto_*.json` oder `parkautos.json` liegt.
@@ -659,7 +659,7 @@ Wunsch von Andi (`tanken.js`, Namen beginnen mit `ta`, Zahlen in `TANKE`). Auto,
 Wunsch von Andi: Lenkrad und Innenraum schöner und ohne Grafikfehler. Alles eigene Formen ohne Marke.
 
 - **Lenkrad** (`modelle/lenkrad.mjs`): in allen Autos ohne eigenes (`eigenesLenkrad` in `info`). `KRANZ` in `zufuss.js` ist der Halbmesser, danach greifen die Hände. Bei vollem Einschlag gleiten sie auf dem Kranz.
-- **Innenraum** (`innenraum.mjs`): Armaturenbrett, Bildschirm, Konsole, Türen, Nähte, Lichtlinie. `eigenautos.mjs` baut ihn in die acht eigenen, `innenneu.mjs` in das eingebaute und zehn fremde.
+- **Innenraum** (`innenraum.mjs`): Armaturenbrett, Bildschirm, Konsole, Türen, Nähte, Lichtlinie. `eigenautos.mjs` baut ihn in die neun eigenen, `innenneu.mjs` in das eingebaute und zehn fremde.
 - **Innenspiegel** (`innenspiegel` in `innenraum.mjs`): abgerundet, in allen Autos derselbe. Beim Valkyrie sind die Aussenspiegel Bildschirme (`info.kamera`): Die Kamera steht aussen am Auto, ihr Bild liegt flach auf dem Glas (`rsSchirm`).
 - **Sitze** (Wunsch von Andi, `sitze.mjs`): in den 18 Autos, die keine hatten. Sportwagen, Astro und Valkyrie behalten ihre eigenen. Der Sitz wird niedriger, bis er unter das Dach passt. Werkstoffe beginnen mit `sitz.`: Daran erkennt `tuerLoesen`, dass sie nicht mit der Tür aufgehen.
 - **Wischer** der eigenen Autos zeichnet `wischer.js`. Fest im Modell sind sie nur noch bei den geparkten, sonst lagen abgeschnittene Stücke auf der Haube.
@@ -737,9 +737,10 @@ Schnelles E-Bike mit gelbem Schild: Der Motor (`motor` in `FW`, W je kg) hilft b
 
 Varianten des Fahrzeugs «Auto» (Nummer 2 in `FAHRZEUGE`): `waehleAuto(i)` in `fahrzeug.js` tauscht Modell, Masse, Kamera und Fahrwerk aus, 0 ist das eingebaute. Im Spiel: Taste 3 nochmals drücken oder «Automodell» in den Einstellungen. Beim Wechsel zeigt eine Meldung 0–100 und Höchsttempo; `fahrwerte` in `physik.js` rechnet sie mit demselben Antrieb wie beim Fahren aus. Fahrer und Lenkrad zeichnet das Programm vom eingebauten Auto, verschoben um `info.sitz` (x, y, z, Massstab).
 
-**Acht eigene** (`modelle/eigenautos.mjs`, in beiden Dateien): Kleinwagen, Kompakt, Kombi, Elektro, SUV, Coupé, Geländewagen, Bus. **Keine Marken, keine Formen echter Autos nachbauen**; Zeichen ist ein Berg, Kontrollschilder beginnen mit «SR».
+**Neun eigene** (`modelle/eigenautos.mjs`, in beiden Dateien): Kleinwagen, Kompakt, Kombi, Elektro, Taiban, SUV, Coupé, Geländewagen, Bus. **Keine Marken, keine Formen echter Autos nachbauen**; Zeichen ist ein Berg, Kontrollschilder beginnen mit «SR».
 
 - Tabelle `AUTOS`: Masse, Linien und Umrisse (Leuchten, Grill, Fugen) und `fahr` (p in W je kg, a, vmax in m/s, haft, cw). Entwurfsraum: x von der vorderen Stossstange nach hinten, y zur Seite, z hoch.
+- **Taiban** (Wunsch von Andi): als einziger nach Bildern eines echten Elektroautos gezeichnet, ohne Wappen, Schrift und Markennamen. 900 PS, 0–100 in 2,0 s, 250 km/h, 93 kWh (`akku` in `fahr`), dunkelgrau matt. Dafür kamen Angaben dazu, die andere Autos nicht brauchen: `kuppen` (Kotflügel über der Haube), `kniffe` (Falten im Blech entlang einer Linie), `felder` (andersfarbige Flächen), `vertieft` (gewölbte Fläche am Heck mit scharfem Rand; `kantig` setzt das Netz genau auf die Kante, sonst wird sie zackig), `hoehle` (Öffnung um die Rohre), `kanteH` (scharfe Heckkante), `kehleH` (Dach und Kofferdeckel sind hinten eine Fläche: gerade 21° bis zur Abrisskante, Wunsch von Andi), Felge `schliff` (Doppelspeichen mit eigener Normale je Fläche; blankes Metall spiegelt die dunkle Strasse, darum helles Silber), Schweller in Wagenfarbe (Wunsch von Andi), `laden` (Klappe am Kotflügel, dort steckt auch das Kabel), `fensterRund`, dritte Zahl in `lack` = Rauheit (ab .5 matt, der Shader lässt den Klarlack weg).
 - `entwurf(c).glatt` ist die Hülle als Abstandsfunktion, `netz` macht Dreiecke daraus, `schneiden` trennt Scheiben, Leuchten und Öffnungen randscharf. Vertiefungen nie in die Hülle rechnen (gibt ausgefranste Kanten), sondern ausschneiden und mit eigenen Wänden versehen.
 - `zier` (Fugen, Griffe, Spiegel, Leuchtbänder, Schilder) wird getrennt von der Hülle ausgedünnt, sonst zerfallen die schmalen Teile. Räder werden nicht ausgedünnt, und ihre Aussenseite bleibt ganz (sonst Zacken an den Speichen, rechts zeigt aussen nach −y). Lack wird feiner ausgedünnt als der Rest, sonst knicken die Spiegelungen; die Fugen liegen auf dem ausgedünnten Blech. Wie breit das Blech an einer Stelle ist, sagt `haut`, nicht `wand` (das sind nur die Seitenfenster). `fertig` bricht ab, wenn eine Zahl ungültig ist.
 - Innenteile müssen innerhalb der Hülle bleiben: mit `frei(x, y, h, abstand)` prüfen.

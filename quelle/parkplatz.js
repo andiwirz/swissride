@@ -1,9 +1,9 @@
   /* ---------- Geparkte Autos ----------
      Die Flächen kommen aus den Kartenkacheln (landuse, class parking). Der Arbeiter sucht im Luftbild, wo Autos stehen (parkplatz in arbeiter.js), hier werden sie aufgestellt:
      Höhe und Neigung vom Gelände, nicht auf Fahrbahnen, unter Brücken oder in Häusern. Die Farbe stammt aus dem Bild, die Form ist gewürfelt.
-     parkdaten: die acht eigenen Autos vereinfacht, parkdatenplus: dasselbe von den fremden Autos (nur lokal). */
+     parkdaten: die neun eigenen Autos vereinfacht, parkdatenplus: dasselbe von den fremden Autos (nur lokal). */
   const parkT = [], parkL = []; let parkNah = [], parkRunde = 0, parkNr = 0, parkB = null, parkF = null, parkU = null;
-  const MOTOR = { klein: 1.4, kompakt: 1.7, kombi: 1.9, suv: 1.9, limousine: 2.4, coupe: 2.7, pickup: 1.4, bus: 1.2 }; // Beschleunigung im Verkehr (m/s²); fremde Autos nach ihrer Leistung
+  const MOTOR = { klein: 1.4, kompakt: 1.7, kombi: 1.9, suv: 1.9, limousine: 2.4, taiban: 2.9, coupe: 2.7, pickup: 1.4, bus: 1.2 }; // Beschleunigung im Verkehr (m/s²); fremde Autos nach ihrer Leistung
   /* Räder der vereinfachten Autos: Beim Laden wird gesucht, was ganz in einem der vier Radzylinder liegt (die Reifen geben Nabe und Radius). Diese Ecken bekommen ihre Nabe mit:
      n.w = Abstand der Achse von der Mitte / 4, m.w = Höhe der Nabe über dem Boden (0.2 m + 0.3 m * m.w, 0 heisst: kein Rad). parkV dreht sie, der Winkel steht je Auto in fest (festige) */
   function parkRaeder(FD, F, S, U, I) {
