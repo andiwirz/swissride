@@ -255,7 +255,7 @@ fn hausC(v: HV) -> vec4f {
   if (typ==3.) { cw = 4.; fm = vec2f(1.75,.5); br = max(fh-1.8,.8); }
   if (typ==4.) { cw = 5.2; fm = vec2f(.4,.3); br = 1.5; }
   if (typ==5.) { cw = 3.1; fm = vec2f(.35,.3); br = 1.45; }
-  if (typ==6.) { cw = 3.6; fm = vec2f(.55,1.9); fh = max(tr,6.); br = 1.6; }
+  let spitz = typ==6. && H.trim.r < 0.; if (typ==6.) { cw = 3.6; fm = vec2f(.55,1.9); fh = max(tr,6.); br = 1.6; if (fh > 9.) { cw = 5.2; fm = vec2f(.72,min(fh*.24,3.1)); br = fh*.30; } } // hohe Kirchen: hohe Fenster, weit über dem Boden
   if (typ==7.) { cw = 3.2; fm = vec2f(1.05,.72); br = .85; }
   fm.y = min(fm.y, (fh-br)*.5-.12);
   let ver = md(saat,2.)*.5; let c = vec2f(floor(u/cw+ver), floor(y/fh)); let f = vec2f((fract(u/cw+ver)-.5)*cw, y-c.y*fh);
@@ -271,17 +271,18 @@ fn hausC(v: HV) -> vec4f {
     hh = mix(hh, vec3f(dot(hh,vec3f(.34)))*1.25, .35*alt); if (typ==1.&&unten>0.&&md(saat,4.)<2.8) { putz = vec3f(.62,.58,.5)*(.93+.1*rausch(q*2.)); } else { putz = hh; } }
   if (typ==3.) { putz = w*(.84+.2*mix(.5,smoothstep(.25,.5,abs(fract(u/.28)-.5)),1.-smoothstep(.03,.14,aa.x)))*(.95+.05*step(.02,fract(y/3.2))); }
   if (typ==2.&&md(saat,5.)<1.&&c.y>=nSt-1.) { putz = vec3f(.198,.087,.03)*(.8+.35*hz(vec2f(floor(u/.12),saat)))*mix(1.,smoothstep(0.,.12,fract(u/.12)),fein); }
-  if (H.b.w > 0. && unten > 0.) { putz = farbeAus(H.b.w)*(.93+.09*rausch(q*2.3)); } // Erdgeschoss in eigener Farbe
+  if (H.b.w > 0. && y < min(fh, select(3.1, fh, nSt > 1.5))) { putz = farbeAus(H.b.w)*(.93+.09*rausch(q*2.3)); } // Erdgeschoss in eigener Farbe, auch wo das Dach bis zum ersten Stock herunterreicht
   putz *= 1.-.13*alt*smoothstep(1.,4.,y);
   if (typ!=4.) { putz = mix(putz, vec3f(.24,.235,.225)*(.9+.2*rausch(q*4.)), (1.-smoothstep(.38,.38+aa.y,y))*select(.9,.4,typ==5.)); }
   var dunkel = (1.-.42*smoothstep(tr-1.1,tr,y)*(1.-giebel))*(.72+.28*smoothstep(-.1,.7,y)); var farbe = putz; var glas = 0.;
   if (laeden && da > 0.) { let lb = fm.x*.52; let l = max(rk(f,vec2f(-fm.x-lb-.03,br+fm.y),vec2f(lb,fm.y+.02),aa), rk(f,vec2f(fm.x+lb+.03,br+fm.y),vec2f(lb,fm.y+.02),aa));
     farbe = mix(farbe, trim*(.8+.3*mix(.6,smoothstep(.2,.5,abs(fract(y/.055)-.5)),1.-smoothstep(.012,.04,aa.y))), l*da*step(cw*.5-fm.x-lb*2.,3.)); }
   let m = vec2f(0.,br+fm.y); let par = .13*vec2f(dot(V.xy,t), V.z)/max(-dot(V,n),.25); var offen = rk(f, m, fm, aa)*da;
-  if (typ==6. && f.y > m.y+fm.y-fm.x) { offen *= 1.-smoothstep(fm.x-aa.x,fm.x+aa.x,length(f-vec2f(0.,m.y+fm.y-fm.x))); }
+  if (spitz) { let bo = m.y+fm.y-fm.x*1.732; if (f.y > bo) { offen *= 1.-smoothstep(fm.x*2.-aa.x,fm.x*2.+aa.x,length(vec2f(abs(f.x)+fm.x,f.y-bo))); } } else if (typ==6. && f.y > m.y+fm.y-fm.x) { offen *= 1.-smoothstep(fm.x-aa.x,fm.x+aa.x,length(f-vec2f(0.,m.y+fm.y-fm.x))); } // Spitzbogen oder Rundbogen
   farbe = mix(farbe, vec3f(.55,.54,.52), rk(f, vec2f(0.,br-.05), vec2f(fm.x+.07,.045), aa)*da*select(1.,0.,typ==3.));
   let fi = f+par; let rs = select(.065,.045,typ==2.||typ==7.); let innen = rk(fi, m, fm, aa); var scheibe = rk(fi, m, fm-rs, aa);
   if (typ<=1.) { scheibe *= smoothstep(.028,.028+aa.x,abs(fi.x)); if (md(saat,3.)<2.) { scheibe *= smoothstep(.013,.013+aa.y,abs(fi.y-m.y-fm.y*.35)); } }
+  if (spitz) { let bo = m.y+fm.y-fm.x*1.732; scheibe *= smoothstep(.045,.045+aa.x,abs(fi.x))*smoothstep(.03,.03+aa.y,abs(md(fi.y-br,1.1)-.55)); if (fi.y > bo) { scheibe *= 1.-smoothstep(fm.x*2.-rs-aa.x,fm.x*2.-rs+aa.x,length(vec2f(abs(fi.x)+fm.x,fi.y-bo))); } } // Stab in der Mitte und Quersprossen aus Stein
   if (typ==2.||typ==7.||typ==3.) { scheibe *= smoothstep(.03,.03+aa.x,abs(abs(fi.x)-select(0.,.6,typ==3.))); }
   var rahmen = vec3f(.74,.73,.7); if (typ==2.||typ==7.||H.trim.r<0.) { rahmen = trim; } if (typ==3.) { rahmen = vec3f(.12); }
   farbe = mix(farbe, putz*.5, offen); farbe = mix(farbe, rahmen, offen*innen);
@@ -289,7 +290,7 @@ fn hausC(v: HV) -> vec4f {
   if (zu > .86 && typ != 6.) { raum = mix(raum, vec3f(.55,.54,.5), step(m.y, fi.y)); }
   var zug = 0.; if (H.wand.w > 0. && zu > .42 && typ != 6.) { zug = 1.; raum = farbeAus(H.wand.w)*mix(.85, .55+.55*smoothstep(0.,.35,fract(y/.06)), 1.-smoothstep(.015,.05,aa.y)); } // farbige Storen, ganz unten
   farbe = mix(farbe, raum, gl); glas = gl*(1.-.85*zug);
-  var tm = vec2f(.5,1.05); if (typ==5.) { tm = vec2f(1.25,1.08); } if (typ==4.) { tm = vec2f(1.7,1.6); } if (typ==3.) { tm = vec2f(1.9,1.9); }
+  var tm = vec2f(.5,1.05); if (typ==5.) { tm = vec2f(1.25,1.08); } if (typ==4.) { tm = vec2f(1.7,1.6); } if (typ==3.) { tm = vec2f(1.9,1.9); } if (typ==6.&&fh>9.) { tm = vec2f(.95,1.65); }
   let to = rk(q, vec2f(tx,tm.y+.02), tm, aa)*tuer*uf*(1.-step(7.5,typ));
   if (to > 0.) { var tf = trim*.8*(.85+.25*step(.12,abs(fract((q.x-tx)*1.6)-.5))); if (typ==5.) { tf = mix(vec3f(.62),trim,step(.5,fract(saat*.37)))*(.78+.25*smoothstep(0.,.08,fract(y/.42))); } if (typ==3.) { tf = vec3f(.42,.44,.45)*(.75+.3*fract(y/.3)); } if (typ==4.) { tf = w*.6*(.8+.3*step(.06,fract(u/.24))); }
     if (H.trim.w > 0.) { tf = farbeAus(H.trim.w)*select(.92+.08*step(.12,abs(fract((q.x-tx)*1.6)-.5)), .8+.2*smoothstep(0.,.08,fract(y/.42)), typ==5.); }

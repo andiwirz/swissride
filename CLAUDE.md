@@ -50,6 +50,7 @@ node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStree
 node modelle/tankstellen.mjs holt alle Tankstellen und Ladestationen neu aus OpenStreetMap (eine Abfrage). Mit gespeicherter Antwort dahinter ohne Netz
 node modelle/saeulen.mjs     baut Zapfsäulen, Ladesäulen, Zapfhahn und Stecker neu. Mit --bild=<Ordner> nur Vorschaubilder
 node modelle/paesse.mjs      holt die sechs Passstrassen neu (OpenStreetMap, Lage und Höhen von swisstopo). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
+node modelle/hausfarben.mjs <osm.json> <fotos.json>   verpackt die echten Hausfarben (Listen in modelle/privat/fassaden, nur lokal)
 node modelle/wetterstationen.mjs   holt Ort und Höhe der Messstationen von MeteoSchweiz neu
 node modelle/autos.mjs --klang   schreibt nur die Motorart in die umgewandelten fremden Autos
 node modelle/autos.mjs --sicht   dasselbe für Auge, Blickwinkel, Anzeige und Bildschirm (Valkyrie, Astro)
@@ -88,7 +89,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/ueberschlag.js` | Überschläge: freier Körper (`ubTakt`), wann etwas kippt (`ubPruef`, `ubStossIch`), aufrichten und reparieren (`helfen`) |
 | `quelle/naturton.js` | Vögel, Bäche, Laub im Wind, Grillen, Rufe der Weidetiere: was wo zu hören ist (`ntSchritt`), Strophen (`VOGEL`) |
 | `quelle/ebike.js` | E-Bike: beim Laden aus dem Velo abgeleitet |
-| `quelle/eigenhaus.js` | Einzelne Häuser genau nachgebaut oder in ihren echten Farben, siehe «Eigene Häuser» |
+| `quelle/eigenhaus.js` | Einzelne Häuser genau nachgebaut oder in ihren echten Farben, siehe «Eigene Häuser»; Farben im ganzen Land (`landFarbe`) |
 | `quelle/netz.js` | Strassen und Gewässer aus Vektorkacheln, Abstandskarten, Brückengeländer |
 | `quelle/leitpfosten.js` | Leitpfosten: Standorte, Form, umfahren; gemeinsame Rechnung für alles, was wegfliegt (`stabTakt`, `stabStoss`), und Aufprallgeräusche (`aufprall`, `krachTon`) |
 | `quelle/schilder.js` | Tempotafeln, Strassenlampen und Ampeln umfahren: knicken, abreissen, kippen (`schildTakt`) |
@@ -153,6 +154,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/wegnetz.mjs`, `modelle/schilder.mjs` | Strassennetz mit Namen, Einbahnen und Abbiegeverboten → `modelle/wegnetz.json`; Tafeln mit Ortsnamen → `modelle/schilder.json` (beide ODbL) |
 | `modelle/fahrstreifen.mjs` | Spurzahl und Einbahnen → `modelle/fahrstreifen.json` (ODbL) |
 | `modelle/paesse.mjs` | Verlauf der Passstrassen → `modelle/paesse.json` (ODbL) |
+| `modelle/hausfarben.mjs` | echte Hausfarben aus OpenStreetMap und freien Strassenfotos → `modelle/hausfarben.json` (ODbL und CC BY-SA 4.0) |
 | `modelle/wetterstationen.mjs` | Ort und Höhe der Messstationen, dazu welche die Wärmestrahlung des Himmels messen → `modelle/wetterstationen.json` (MeteoSchweiz) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
@@ -178,8 +180,9 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Höhen für GPX-Dateien ohne Höhenangaben: Profildienst `api3.geo.admin.ch` (höchstens 200 Punkte).
 - Draco-Entpacker: `cdn.jsdelivr.net`.
 - Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons, Zäune, schmale Autostrassen, Tankstellen und Ladestationen: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Farben einzelner Häuser: OpenStreetMap und freie Strassenfotos (Panoramax, KartaView), einmal ausgewertet und eingepackt, siehe «Hausfarben im ganzen Land».
 
-Erfunden (nicht in den Daten): Fassaden, Farben, Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln, Zahl und genauer Platz der Zapfsäulen, Tankdeckel, Preise, Tankstand am Anfang.
+Erfunden (nicht in den Daten): Fassaden, Farben (ausser bei den Häusern in `hausfarben.json`), Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln, Zahl und genauer Platz der Zapfsäulen, Tankdeckel, Preise, Tankstand am Anfang.
 
 ## Abrufe und Störungen
 
@@ -317,14 +320,26 @@ Leitpfosten, Tempotafeln, Strassenlampen und Ampeln geben nach (Wunsch von Andi)
 
 Tankstellen, Perrondächer und Unterstände sind bei swisstopo nur eine schwebende Platte. `vordaecher` im Arbeiter erkennt Dachflächen ohne Wand darunter (ab 1,8 m über dem Boden) und schlägt Stellen für Stützen vor, `stuetzenSchritt` in `netz.js` stellt sie auf den Boden, wo keine Fahrbahn und kein Gleis ist. Die Unterseite mit Trägern zeichnet `vordach` im Shader. Die Gebäudeart aus den Daten (`OBJEKTART`) entscheidet, was keine Fenster bekommt (Flugdach, Tank, Kamin, Mauer: Typ 8 in `natur.js`).
 
+## Hausfarben im ganzen Land
+
+Wunsch von Andi: Farben in der ganzen Schweiz und in Liechtenstein nach frei verfügbaren Bildern. `modelle/hausfarben.json` hat 6813 Gebäude aus OpenStreetMap (`building:colour`, `building:material`) und 5235 aus freien Strassenfotos. **Das ist nur ein kleiner Teil aller Häuser**, die übrigen bleiben erfunden. Gespeichert sind Lage und Farbe, keine Bilder und keine Adressen.
+
+- **Im Spiel:** `landFarbe` sucht das Haus über seinen Punkt aus den Gebäudekacheln (10 Byte je Haus, sortiert). Vorrang: eigene Häuser (nur lokal), OpenStreetMap, Fotos, erfunden. `LAND` steht in `eigenhaus.js` und in `hausfarben.mjs`: immer beide ändern.
+- **Quellen:** KartaView (Bedingungen erlauben die Nutzung mit Nennung) und Panoramax, beide CC BY-SA 4.0. Der grösste Server von Panoramax (OpenStreetMap France, 292 000 der 363 000 Schweizer Fotos) sperrt KI-Programme und ist darum nicht dabei. Google Street View und Mapillary scheiden aus.
+- **So wurde gelesen** (Skripte in `modelle/privat/fassaden`): Standort und Richtung des Fotos, dazu die Hausformen von swisstopo; die Dachlinie im Bild richtet beides aufeinander aus. Himmel, Laub, Strasse und Schatten fallen weg, der Farbstich wird je Fahrt aus allen hellen Wänden geschätzt. Fahrten, deren Kompass der Fahrtrichtung widerspricht, sind weggelassen.
+- **Genauigkeit:** Zufallsbögen von Auge geprüft: rund drei von vier Farben aus Fotos stimmen (37 von 48). Dasselbe Haus aus zwei unabhängigen Fahrten liegt im Mittel 5,6 auseinander (Farbton in Lab, 396 Häuser), zufällig vertauschte 11,0. Helligkeit ist unsicherer als der Farbton. Blaue Ablesungen sind ganz weggelassen: Sie waren fast immer weisse Wände im Schatten. Die Angaben in OpenStreetMap stimmen auch nicht immer.
+- Neue Bilder: Listen neu erzeugen, `node modelle/hausfarben.mjs`, bauen, `npm run einheiten`.
+
 ## Eigene Häuser
 
 Fassaden sind sonst erfunden. `quelle/eigenhaus.js` kann einzelne Gebäude genau nachbauen (`nachbau`: Wände mit Öffnungen, Klötze, Beläge) oder nur umfärben (`farben`: Fassade, Erdgeschoss, Rahmen, Storen, Türen). Das Format steht oben in der Datei, die Werkstoffe (Art ab 20) zeichnet `stoff` im Shader.
 
 - **Die Beschreibungen bleiben lokal** (`modelle/privat/haus.json`, nur in `dist/swissride-full.html`): Sie zeigen, wo jemand wohnt. Nie eine Adresse in eine Datei des Repos schreiben, auch nicht in Tests oder Commit-Nachrichten (geprüft in `tests/einheiten.mjs`). Fotos und Baupläne sind nur Vorlage und werden nie eingebaut.
 - Neues Haus färben: in `modelle/privat/hausfarben.json` eine Zeile «Strasse Nummer» mit der Farbe vom Foto eintragen, `node modelle/privat/haus.mjs`, bauen. Das Skript findet das Gebäude ohne Netz (`hausquartier.json`, rund 900 m) und rechnet zurück, dass die Bildabstimmung Farben kräftiger macht. Steht dieselbe Nummer mehrmals in der Nähe, hilft `ort`; nennen die Daten nur das Dach der Garage, hilft `traufe` (sonst fehlen oben die Fenster).
+- Aus freien Fotos abgelesene Farben (Panoramax und Wikimedia Commons, CC BY-SA, nur angesehen, nie eingebaut) stehen in `modelle/privat/hausfotos.json`, nach Lage statt Adresse. Was in `hausfarben.json` steht, geht vor. Google Street View scheidet aus.
 - Neue Gegend: `node modelle/privat/quartier.mjs <Breite> <Länge>` holt rund 700 m im Umkreis nach `hausquartier.json`, danach wie oben. Steht eine Nummer nicht in den Kacheln, genügt `ort`.
 - `boeden` kann als sechsten Wert eine Höhe über dem Gelände haben (sonst 2 cm). Das Gelände kommt in Stufen und wird dabei höher oder tiefer: `belagSchritt` legt die Beläge jedes Mal neu aus, die Kante reicht 20 cm in den Boden. Vorher lagen sie auf der ersten groben Stufe und schwebten. Feste Platten (`kloetze`) brauchen oben 9 cm, sonst stösst das Gelände hindurch. `flecken` legt ein Stück Luftbild von nebenan über einen Bereich, wo das Bild noch die Baustelle zeigt: So wächst dort echtes Gras.
+- Die Traufhöhe in den Daten gehört oft zum Anbau: `traufe` und `stock` (Zahl der Stockwerke bis zur Traufe) stellen Fenster und Türen richtig, `saat` wählt die Seite mit der Tür, `laeden: false` lässt die Läden weg. Hohe Kirchen (Typ 6 ab 9 m Wand) bekommen hohe Fenster weit über dem Boden, mit einer Rahmenfarbe dazu Spitzbogen mit Masswerk (`spitz` im Shader). Werbung, Schaufenster und Figuren vom Foto gibt es nicht.
 - Der Nachbau ersetzt das Gebäude von swisstopo auch für Zusammenstösse.
 - Bilder von einer festen Stelle: `gams.blick = [x, y, z, zielX, zielY, zielZ, Öffnungswinkel]`.
 
@@ -649,7 +664,8 @@ Wunsch von Andi (`cockpit.js`, Namen beginnen mit `ck`, Zahlen in `COCK`). Nur i
 
 Wunsch von Andi (`tanken.js`, Namen beginnen mit `ta`, Zahlen in `TANKE`). Auto, Töff und Traktor haben einen Tank, das Elektroauto eine Batterie. Taste G neben einer Säule tankt oder lädt, sonst nennt sie die nächste Station, nochmals G führt hin.
 
-- **Bekannt** sind aus OpenStreetMap 3633 Tankstellen und 3799 Ladestationen, oft auch das Dach und die Leistung. **Gerechnet** ist, wo die Säulen stehen: `taTankstelle` und `taLadestation` suchen eben, frei von Fahrbahn, Wand und Stütze, Ladeplätze zuerst auf Belag. Die Suche hält nach jedem Versuch an (`yield`) und geht im nächsten Bild weiter. Namen und Marken der Betreiber sind absichtlich nicht in den Daten.
+- **Bekannt** sind aus OpenStreetMap 3633 Tankstellen und 3799 Ladestationen, oft auch das Dach und die Leistung. **Gerechnet** ist, wo die Säulen stehen: `taTankstelle` und `taLadestation` suchen eben, frei von Fahrbahn, Wand und Stütze, Ladeplätze zuerst auf Belag. Die Suche hält nach jedem Versuch an (`yield`) und geht im nächsten Bild weiter. Tankstellen kommen zuerst dran, man sieht sie von weitem. Namen und Marken der Betreiber sind absichtlich nicht in den Daten.
+- **Gerade stehen** (Wunsch von Andi): Zapfsäulen richten sich nach Dachkante oder Hauswand (`taKanten`), nicht nach der Strasse. Ladesäulen stehen zwischen zwei Parkfeldern, die das Luftbild zeigt: `taRaster` holt die Helligkeit rundum, `taStrich` misst, wie gut links, zwischen und rechts der zwei Felder gemalte Linien liegen, `taQuer` zieht ab, was quer hindurchläuft. Dazu zählen erkannte Autos, Hecke oder Wand im Rücken und der Abstand zum bekannten Punkt. Ohne Linien gilt die Richtung von Wand, Autos oder Strasse. Die Säule wartet, bis Luftbild und Autos da sind. Gemessen: rund 80 ms Rechenzeit je Station, höchstens gut 2 ms am Stück.
 - **Verbrauch** (`taBedarf`): aus der Arbeit des Motors. `s.aL` enthält Luft und Hang schon, nur das Rollen kommt dazu; vorher zählte die Luft im Cockpit doppelt. Kompaktwagen auf ebener Strasse: 3,4 l bei 50, 5,9 l bei 120. Der Elektromotor lädt beim Bremsen. Einstellung `verbrauch`: aus, echt, 5- oder 20-mal schneller.
 - **Stand** je Fahrzeug in `swissride.tank`, bei stehen gelassenen unter `voll.tank`. Leer: `taSperr` nimmt das Gas weg, Taste U ruft den Pannendienst (10 %).
 - **Ablauf** (`taAkt`): ein `akt` wie Ein- und Aussteigen, Phasen hin1, nimm, hin2, auf, ein, laeuft, raus, hin3, haeng, heim. Wer aus dem Fahrzeug begonnen hat, steigt danach wieder ein. Abbrechen mit G, F oder Loslaufen. Hand und Schlauch folgen dem Hahn (`taDuese`), der Schlauch wird je Bild neu gerechnet. `taWegRechnen` führt um Autos, Säulen und Stützen herum; wo es zu eng ist, zwängt sich die Figur hindurch (`a.eng`).
