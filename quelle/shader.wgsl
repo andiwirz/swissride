@@ -314,7 +314,7 @@ fn holzbau(p: vec3f, n: vec3f, w: f32, e: f32) -> vec3f {
 if (v.h == 2u) { let R = reflect(V, n); return fertig(vec3f(.20,.205,.21)*licht(n, schatten(v.p,n))+himmel(normalize(vec3f(R.xy,max(R.z,.02))))*.16, v.p); } // Geländer
   if (v.h == 3u) { return fertig(vec3f(.43,.44,.45)*(licht(n, schatten(v.p,n))+lampe(v.p,n)), v.p); } // Stützen: gestrichener Stahl
   var oben = asphalt(p.xy, w)*mix(1., clamp(dot(foto(v.p.xy, vec2f(2.4,0.), vec2f(0.,2.4)), vec3f(.3,.59,.11)), .09, .30)/.19, .38); var seite = vec3f(.36,.35,.33)*(.78+.38*rausch(vec2f(p.x+p.y,p.z*3.)*1.7)); seite *= 1.-.25*smoothstep(.55,.8,rausch(vec2f((p.x+p.y)*3.,p.z*.4))); if (v.h == 1u) { return fertig(seite*1.12*licht(n, schatten(v.p,n)), v.p); }
-  var g = deckKarte(v.p.xy, w); if (v.h == 4u) { let b = wegKarte(v.p.xy, w); if (b.r > .5) { g = b; } } // Stück am Ufer: dort liegt die Strasse in der Karte des Bodens
+  var g = deckKarte(v.p.xy, w); if (v.h == 4u) { let b = wegKarte(v.p.xy, w); if (b.r > .5 && abs(b.b-.475) > .04) { g = b; } } // Stück am Ufer: dort liegt die Strasse in der Karte des Bodens. .475 ist ein Gleis: Es führt unten hindurch und gehört nicht auf die Platte
   if (g.r > .02 && n.z > .6) { oben = belag(oben, vec4f(g.rgb,0.), v.p.xy, p.xy, w, vec3f(0.,0.,1.)).c; }
   if (n.z > .6) { oben *= 1.-spurKarte(v.p.xy, w).a*(.62+.30*rausch(p.xy*7.)); } // Gummispuren auch auf Brücken
   var ws = 0.; if (n.z > .6) { let sp = spurKarte(v.p.xy, w); ws = schneeStrasse(p.xy, p.z, select(0., (g.r-.5)*3., g.r > .02))*(1.-min(sp.r*.45+sp.g*.8, .9)); oben = mix(oben, schneeFarbe(p.xy, w)*vec3f(.90,.91,.93)*mix(vec3f(1.), vec3f(.72,.77,.84), min(sp.r,1.)), ws); }

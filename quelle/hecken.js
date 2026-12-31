@@ -28,7 +28,8 @@
     for (let r = 0; r < 2; r++) for (let j = 1; j < n; j++) { const i = r ? n-1-j : j, a = r ? i+1 : i-1, soll = Math.abs(v[a])-.3; if (v[a]*v[i] >= 0 && soll > Math.abs(v[i])) v[i] = soll*Math.sign(v[a]); }
     const P = []; for (let i = 0; i < n; i++) { const x = p[i*2]+N[i*2]*v[i], y = p[i*2+1]+N[i*2+1]*v[i], z = boden(x, y); if (z === undefined) return null; if (!weg[i] && W.length) { heckeAbst(x, y, W, halb+HECKE.luft-.12, () => weg[i] = 1, true); if (inEcke(x, y, .3)) weg[i] = 1; } if (!weg[i] && (deckHoehe(x, y, 1e9) !== undefined || ueberdacht(x, y))) weg[i] = 1; P.push([x, y, z, N[i*2], N[i*2+1]]); }
     if (h.flaeche) return weg.reduce((a, b) => a+b, 0) > n*.12 ? [] : [P]; // eine Fläche ist ganz da oder gar nicht
-    const L = []; let a = []; for (let i = 0; i < n; i++) { if (!weg[i]) a.push(P[i]); if (weg[i] || i === n-1) { if (a.length > 1) L.push(a); a = []; } } if (L.length && L[0].length === n && h.zu) L[0].ring = true; return L;
+    const quer = i => { let q = false; if (i && !weg[i] && !weg[i-1] && v[i]*v[i-1] <= 0 && (v[i] || v[i-1])) for (const t of [.25, .5, .75]) heckeAbst(P[i-1][0]+(P[i][0]-P[i-1][0])*t, P[i-1][1]+(P[i][1]-P[i-1][1])*t, W, -.2, () => q = true); return q; }; // ein Punkt links, der nächste rechts der Strasse: dazwischen bleibt sie frei
+    const L = []; let a = []; for (let i = 0; i < n; i++) { if (quer(i)) { if (a.length > 1) L.push(a); a = []; } if (!weg[i]) a.push(P[i]); if (weg[i] || i === n-1) { if (a.length > 1) L.push(a); a = []; } } if (L.length && L[0].length === n && h.zu) L[0].ring = true; return L;
   }
   function ohren(P) { // Fläche in Dreiecke zerlegen, Punkte im Gegenuhrzeigersinn
     const I = P.map((_, i) => i), T = [], K = (a, b, c) => (P[b][0]-P[a][0])*(P[c][1]-P[a][1])-(P[b][1]-P[a][1])*(P[c][0]-P[a][0]); let i = 0, halt = 0;

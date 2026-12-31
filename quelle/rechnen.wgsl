@@ -14,7 +14,7 @@ struct Liste { start: u32, platz: u32, ecken: u32, erste: u32 }
 fn rein(l: u32, nr: u32) { let k = atomicAdd(&zahl.n[l], 1u); if (k < liste[l].platz) { sicht[liste[l].start+k] = nr; } }
 fn sichtbar(p: vec3f, r: f32) -> bool { for (var i = 0; i < 4; i++) { if (dot(F.eb[i].xyz, p) < -r) { return false; } } return true; }
 @compute @workgroup_size(64) fn waldC(@builtin(global_invocation_id) g: vec3u) {
-  let nr = g.x; if (nr >= u32(F.gras.w)) { return; } let t = baeume[nr]; if (t.w <= 0.) { return; }
+  let nr = g.x; if (nr >= u32(F.gras.w)) { return; } let t = baeume[nr]; if (t.w <= 0. || baeume[nr+BMAX].y < 0.) { return; }
   let p = t.xyz-F.kam.xyz; let m = p+vec3f(0,0,t.w*.5); let d = length(m); let r = zuf(t.xyz); let a = art(r); let dj = d*(.88+.24*r.y); let weit = F.wald.y;
   if (d < weit && !(dj > weit*.55 && F.wald.z > 0. && r.x*7.-floor(r.x*7.) < .4*F.wald.z) && sichtbar(m, t.w*.62)) { if (dj < F.grasF.z) { var st = 2u; if (dj < F.grasF.w) { st = 1u; } if (dj < F.grasF.w*.45) { st = 0u; } rein(st*K+a, nr); } else { rein(3u*K, nr); } }
   let anz = i32(F.par.z);

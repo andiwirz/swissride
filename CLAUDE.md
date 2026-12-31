@@ -14,6 +14,7 @@ npm run einheiten        ohne Browser, 30 s: gemerkte Werte, Wiederholen, besch�
 npm run bedienung        20 s im Browser: Tastatur, Suche, Handy, Ausfälle der Dienste. KANAL=msedge für Edge, --nur=Handy für einen Teil
 npm test -- --kurz       nur Start, Klang, Velo
 node tests/pruefe.mjs --nur=Verkehr,ZuFuss   einzelne Teile; --nur=Fahren und --nur=Welt sind zwei Hälften, die nebeneinander laufen können
+node tests/strassen.mjs [--normal] <orte.json> <ergebnis.jsonl>   geht Orte in echtem Chrome ab und meldet Kanten, Löcher, Buckel, fehlende Geländer und Hindernisse auf Autobahnen, mit --normal auf den übrigen Strassen. Orte: [[Breite, Länge, Kurs, Name], …]
 npm run unfall           3 s ohne Browser: Zusammenstösse, Züge, Verkehr nach Unfällen, drehende Räder, Pfosten, Schilder, Lampen, Bäume. Mit Namen dahinter nur ein Teil
 node tests/lose.mjs      3 s ohne Browser: angefahrene Leute als lose Körper (läuft auch in einheiten mit)
 node tests/assistent.mjs 2 s ohne Browser: Tempomat, Spurhalten, Notbremse auf künstlichen Strassen (läuft auch in einheiten mit)
@@ -67,7 +68,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -105,6 +106,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen, dazu an Bergstrassen am Hang |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
 | `quelle/stege.js` | Bäche unter Strassen und Wegen: Stege, Durchlässe, Öffnungen eingedolter Bäche; gedeckte Brücken öffnen |
+| `quelle/durchfahrt.js` | Durchfahrten: Häuser, die quer über einer Strasse stehen, bekommen eine Öffnung mit Wänden und Decke (`dfSuche`, `dfForm`) |
 | `quelle/gleise.js` | Bahngleise und Tramschienen: Schotterbett, Schwellen, Schienen; `gleisLage` = Höhe der Schienen, auch für die Züge |
 | `quelle/fahrleitung.js` | Fahrleitungen: Masten, Ausleger, Joche, Drähte, Tram, Stromschiene im Tunnel |
 | `quelle/zuege.js` | Züge, Güterzüge und Trams: Weg auf den Gleisen, Tempo und Ankunftszeiten, Halte, Vortritt unter Zügen, Wagen aufstellen, Klang |
@@ -165,7 +167,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
-`haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»). Ebenso ein vergessenes `const`: Es überschreibt still eine Variable des Hauptprogramms (ein `offen` im Verkehr setzte so laufend das Tempo auf null). Der Verkehrstest läuft darum im strengen Modus.
+`haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»). Ebenso ein vergessenes `const`: Es überschreibt still eine Variable des Hauptprogramms (ein `offen` im Verkehr setzte so laufend das Tempo auf null). Der Verkehrstest läuft darum im strengen Modus. **Lader, die früh beginnen** (gepackte Daten auspacken), dürfen nie eine Variable setzen, die erst später im Programm steht: Auf Andis PC war die grosse Datei schneller fertig als das Programm, dann fehlten Markierungen, Leitplanken, Brücken und Tunnel im ganzen Land (geprüft in `bedienung`, Teil «Daten»).
 
 ## Koordinaten
 
@@ -263,6 +265,8 @@ Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader
 
 **Freie Strassen** (Wunsch von Andi): Über Fahrbahnen bleiben 4,5 m frei, über Wegen 2,5 m (`SCHNITT` in `baumschnitt.js`). swisstopo kennt nur Ort und Höhe des Baums, die erfundene Krone hing sonst bis auf die Autos. `schnittSchritt` rechnet je Baum den Abstand zur Fahrbahn, die nötige Höhe über dem Stammfuss (am Hang mehr oder weniger) und die Richtung zur Strasse aus und legt sie in den zweiten Teil von `baumB` (ab `BMAX`). `schnitt` im Shader hebt Äste und Laub auf dieser Seite an; zu kleine Bäume werden dort schmaler. Wie tief eine Art hängt, steht als `krone` in `baeume.json` (rechnet `baeume.mjs` aus). Gilt für die Modelle, nicht für die Fernbilder. Stamm und Wurzelanläufe bleiben stehen (`ast` und `fuss` in `schnitt`): Ohne `fuss` hielt der Shader die Anläufe für Äste und zog sie als Zacken in die Höhe.
 
+**Bäume auf der Strasse:** Die Baumdaten sind oft älter als die Strasse. Steht ein Stamm mehr als 80 cm innerhalb des Fahrbahnrands oder ragt er durch eine Brücke, fällt der Baum weg (freie Höhe −1, `waldC` übergeht ihn).
+
 **Platz für Bäume:** `BMAX` (524 288) reicht auf «Maximal» in waldreichen Gegenden nicht für 6 km im Umkreis. `baumPlatz` gibt dann die fernsten Kacheln frei und verkürzt die Sichtweite (`eng` am `Satz`), bis wieder Luft ist. Vorher galten Kacheln ohne Platz als geladen: Wer nach einigen Kilometern dort ankam, fuhr durch kahlen Wald.
 
 **Stämme sind fest** (Wunsch von Andi): `stammSchritt` legt die Bäume ab 1,8 m Höhe im Umkreis von 50 m in `baumNah`, `anSaeule` in `netz.js` hält Fahrzeuge daran auf und dreht sie um den Berührungspunkt. Steht ein Stamm laut Daten auf einer Fahrbahn, bleibt er durchlässig, sonst wären Strassen gesperrt. Bäume fallen nie um.
@@ -305,7 +309,11 @@ Wunsch von Andi (`strassenbett.js`, Namen beginnen mit `sb`, Zahlen in `BETT` un
 - Es wird **ins Gelände selbst gerechnet**, in die Kacheln der Stufe 18. `boden()` liefert danach von selbst die neue Höhe. Das unveränderte Gelände gibt `sbRoh`, es bleibt in `t.roh`.
 - Eine Kachel erscheint erst mit ihrem Bett, spätestens nach 5 s ohne. Ändert sich das Bett später (Strasse neu gemessen), steigt `t.z` um 1/64: Daran merken Pfosten, Tafeln und Lampen, dass sie neu zu stellen sind. Darum immer `bodT.z >= 18` schreiben, nie `=== 18`.
 - Höhe: der mittlere von fünf Werten quer zur Strasse, dann `sbGlatt`. Abgetragen werden höchstens 60 cm, sonst lägen Dorfstrassen im Graben. Tiefe Mulden bleiben, dort baut `stege.js`. Einmal gerechnete Höhen ändern sich nicht mehr, sonst passen Nachbarkacheln nicht zusammen.
+- **Autobahn** (`BETT.autobahn`): füllt auch tiefe Mulden, trägt bis 4 m ab und verteilt Absätze zwischen alter und neuer Vermessung auf 6 % Steigung, und zwar zuletzt (`nachher`): Vorher würden Mulden breitgezogen statt gefüllt. Auf Hauptstrassen geschieht das zuerst (`steil`, `hub`). Was zu einer anderen Strasse gehört (`fremd`, `anders`), zählt nicht zur Höhe.
+- **Nebenstrassen** (`stufe`): Nur wirkliche Absätze zwischen zwei Höhen werden verteilt (über 24 %), etwa wo die Linie neben der Stützmauer liegt. Gräben und steile Gassen bleiben. Neben Tunnelportalen wirkt das nicht, dort gibt es weiter Stufen.
+- **Verschüttete Unterführungen** (`sbFrei`): Liegt das Gelände unter einer Brücke auf deren Höhe (Wildegg), gilt die Höhe der Strasse davor und dahinter.
 - An Brücken und Tunnelportalen läuft das Bett aus, unter Gleisen bleibt der Boden. Bäume daneben rücken mit (`baumschnitt.js`). Fehlt beim Rechnen noch eine Strassenkachel der Umgebung (`t.sbFehlt`), wird das Bett nachgeholt, sobald sie da ist: Sonst blieben an Kachelrändern Löcher.
+- `sbPlan` hört auf, wenn die Zeit im Bild um ist, und rechnet im nächsten weiter (`tat`: mindestens ein Stück). Vorher bis 41 ms am Stück.
 - Gemessen an elf Orten: Querneigung im Mittel 0,1 bis 0,3 % statt 2 bis 6,5 %. Fusswege haben kein Bett, ebenso das gröbere Gelände in der Ferne.
 
 ## Leitplanken
@@ -368,6 +376,12 @@ Rund jede zwölfte Brücke der Karte fehlt bei swisstopo, meist Stege. `eigenePl
 
 **Übergang zum Ufer:** Liegt das Ufer über der Brücke, baut `uferRampe` eine Rampe hinauf, liegt es darunter, verlängert `uferStueck` die Platte entlang der Strasse (`folge`), bis sie eben ausläuft.
 
+**Ohne Absatz** (Wunsch von Andi): `uebergang` legt an jedem Brückenende eine Platte darüber, die Strasse und Brücke glatt verbindet, mit Halbmessern nach Strassenklasse (`GLATT`). Quer gilt die Neigung der Brücke. Höher als 4,5 m über dem Boden darf sie nur auf 16 m sein (`kluft`). Ist die Brücke neuer als das Gelände, liegen beide Ufer Meter zu tief: Führt dort keine andere Brücke durch, gehört ihr die einzige Platte trotzdem (`einzig`, `andereBruecke`).
+
+Folgt gleich die nächste Brücke, führt der Übergang zu ihr hinüber (`kette`, `deck`). Passt kein Bogen in ein kurzes Stück, deckt eine gerade Platte das Loch zu. `einmuenden` (`SEITE`) baut Rampen für Seitenstrassen, die auf eine Brücke münden.
+
+**Lange Viadukte** teilt `stuecke` im Arbeiter in Stücke von rund 400 m, auch bei der Bahn. Geländer entstehen in Abschnitten von rund 80 m (`l.randT`), ein fernes Ende wartet, bis man in die Nähe kommt (`U.fern`). Pfeiler stehen nie auf einer Brücke darunter. Auf den Platten am Ufer zeichnet der Shader kein Gleis.
+
 **Fehlen Brücken, Geländer und Pfosten erst nach ein bis zwei Minuten**, sind die Plätze für Objekte je Bild ausgegangen (`OMAX` in `haupt.js`, `gams.zustand().plaetze` und `.voll`). So geschehen bei 2048 auf Stufe «Maximal».
 
 Im Luftbild liegt jede Brücke flach auf Wasser und Boden. `ohneBruecke` im Shader ersetzt das durch die Farben daneben; wo, steht im Alphakanal der Brückenebene der Strassenkarte.
@@ -405,6 +419,10 @@ Wunsch von Andi (`tunnel.js`, alle Namen beginnen mit `tu`, die Zahlen stehen in
 - Licht (`tuD`, `tunnelLicht`), Scheinwerfer, Nachhall (`hall` in `klang.js`), Kamera, Drohne, Verkehr und Züge richten sich nach der Röhre. Fahrspuren gibt es darin nicht.
 
 Grenzen: Gelüftet wird nicht, Ausstellbuchten, Notausgänge und Signale fehlen. In grosser Entfernung ist das Gelände zu grob, dort erscheinen Portale erst beim Näherkommen. Von aussen steht vor manchen Galerien noch etwas Gelände im Weg.
+
+## Durchfahrten
+
+Wo ein Haus quer über einer Strasse steht (Tore, Unterführungen von Bauten, Überbauungen), ist es bei swisstopo ein geschlossener Klotz. `durchfahrt.js` (Namen beginnen mit `df`, Zahlen in `DURCH`) sucht solche Stellen entlang der Strassenlinie: eine Wand quer, ein Dach darüber, höchstens 60 m lang und dahinter geht die Strasse weiter. Der Arbeiter schneidet die Öffnung heraus (`durchfahrt`), dazu kommen Seitenwände und Decke. Ist das Haus zu niedrig, bleibt sie oben offen. `dfRest` zählt, was noch wartet. Breite und Höhe der Öffnung sind gerechnet, nicht bekannt.
 
 ## Bahngleise
 
@@ -811,7 +829,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 - Zäune haben keine Tore, Trams keinen Fahrplan. Sie enden an Tunneln. Kinder gibt es absichtlich keine.
 - An Ampeln stossen noch äusserst selten zwei Autos zusammen (künstlicher Test: 1 Fall in 8 Stunden mit unnatürlich dichtem Verkehr, 0 in 8 Stunden mit gewöhnlichem). Trams streifen in engen Gassen selten ein Auto (Basel: 2 in 75 Sekunden, Zürich, Bern und Genf 0).
 - Einzelne Unterführungen fehlen noch: An 16 Bahnhöfen sind rund drei Viertel aller Gangstücke gebaut (vorher zwei Drittel). Es bleiben Stellen, wo die Karte nur Bruchstücke ohne Ausgang zeigt (Lugano), Anlagen auf mehreren Ebenen (Bern) und Ausgänge, denen eine Strasse oder Hauswand im Weg steht (Zürich, Zug). Rampe, Treppe und ihre Richtung sind gerechnet, nicht bekannt.
-- An wenigen Brückenenden bleibt eine kleine Stufe (170 Enden gemessen).
+- Mehrstöckige Knoten, bei denen Karte, Gelände und Bauwerke nicht zusammenpassen, bleiben fehlerhaft: Bahnhof Bern, Doppelstockbrücke in Basel (ein Rand ohne Geländer), Yverdon (Bahndamm quer über einer Quartierstrasse), Kreisel in Zürich-Seebach, Flughafen Genf, Morges.
 - Schmale Quartierstrassen ohne erfasstes Tempolimit haben keinen Verkehr, sie sind nicht von Velowegen zu unterscheiden.
 - Echtes Wetter: Bewölkung, Nebel und Gewitter sind geschlossen, nicht gemessen; nachts fehlt die Bewölkung, wenn MeteoSchweiz die Wärmestrahlung zu spät liefert. Schneefall der letzten Stunden erscheint erst, wenn es weiterschneit, die Schneehöhen kommen einmal am Tag.
 - Touren: Eine Linie aus einer ungenauen GPS-Uhr liegt neben dem Weg, sie wird nicht auf Strassen gerückt. Passfahrten: Es fährt normaler Verkehr mit, darum schwanken die Zeiten.

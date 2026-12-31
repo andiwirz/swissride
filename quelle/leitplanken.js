@@ -38,7 +38,7 @@
       const c = o.q.tx*P.tx+o.q.ty*P.ty; if (o.innen && mitPlanke(m) && Math.abs(c) > .94) { const k = quer(m, ...ort(0)), platz = k ? k.luft : 0, gegen = c*l.ein*m.ein < 0 && !l.rampe && !m.rampe; if (gegen && platz > PLANKE.mitte[0] && platz < PLANKE.mitte[1]) { r = Math.min(r, platz/2); mitte = true; continue; } if (platz < .7) return null; }
       if (o.luft < (m.art < 3 ? .35 : .1)) return null; }
     const [x, y] = ort(r); if (hang) { const o = lotAuf(l, x, y), q = aufLinie(l, o.s); if (Math.abs(o.s-d) > 6 && o.d < Math.max(q.l, q.r)+.35 || strahl(ex, ey, g+1.2, ...ort(3.5), g+1.2) <= 1) return null; } // enge Kehre oder Haus am Strassenrand
-    if (!l.bruecke) { const f = boden(x, y) ?? g; z = r > 1.2 ? klemm(f, g-.8, g+.3) : klemm(f, g-.15, g+.15); const h = strasse3(ex, ey, g+1.9); if (h !== undefined && h > g+.04) z = h; } // am Ende einer Brücke steigt die Fahrbahn über den Boden
+    if (!l.bruecke) { const f = boden(x, y) ?? g; z = r > 1.2 ? klemm(f, g-.8, g+.3) : klemm(f, g-.15, g+.15); const h = strasse3(ex, ey, g+3); if (h !== undefined && h > g+.04) z = h; } // am Ende einer Brücke steigt die Fahrbahn über den Boden
     return { d, r, mitte, x, y, z, zoll, tx: P.tx, ty: P.ty, b, px: P.x, py: P.y };
   }
   const plankeDa = (l, x, y, tx, ty, weit) => { for (const N of plankeK) if (N.l !== l && boxAbst(N.flach, x, y) < weit) for (const [ax, ay, bx, by] of N.sperre) { const dx = bx-ax, dy = by-ay, n = dx*dx+dy*dy || 1, t = ((x-ax)*dx+(y-ay)*dy)/n; if (t > -.05 && t < 1.05 && Math.hypot(x-ax-dx*t, y-ay-dy*t) < weit && Math.abs(dx*tx+dy*ty) > .8*Math.sqrt(n)) return true; } return false; };
