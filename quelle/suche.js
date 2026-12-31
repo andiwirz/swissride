@@ -24,13 +24,13 @@
   suchfeld($("startfeld"), $("starttreffer"), waehleOrt);
   for (const o of [[HEIMAT, ...ORTE[0].slice(1, 4), HEIMAT], ...AUSFLUG]) { const b = document.createElement("button"); b.type = "button"; b.textContent = o[0]; b.onclick = () => waehleOrt(o); $("startorte").append(b); }
   FAHRZEUGE.forEach((f, i) => { if (f.fuss) return; const b = document.createElement("button"); b.type = "button"; b.textContent = f.name; b.onclick = () => { waehle(i); merke("fz", i); }; $("startwahl").append(b); });
-  const geladen = () => !offen && s.bereit && !nachSprung && !luftGrob && !saetze[0].nah;
-  function losfahren() { will = true; if ($("o_ton").checked) ton(); if (geladen()) schliesse(); }
+  const geladen = () => !offen && s.bereit && !nachSprung && !ldAn; // ldAn: Der Ladebalken steht noch (ladebalken.js)
+  function losfahren() { if (will && ldDarf(performance.now())) ldEnde(); will = true; if ($("o_ton").checked) ton(); if (geladen()) schliesse(); }
   function schliesse() { menue = will = false; document.body.classList.remove("menue"); $("laden").classList.add("weg"); orbit = orbitHoch = 0; orbitZeit = 0; camH = null; document.activeElement.blur(); tasten.clear(); }
   function oeffne() { menue = true; will = false; tasten.clear(); zeigePanel(false); document.body.classList.add("menue"); $("laden").classList.remove("weg"); $("los").textContent = "Weiterfahren"; $("startfeld").value = gewaehltText = ""; ansicht = 0; if (matchMedia("(pointer:fine)").matches) setTimeout(() => $("startfeld").focus(), 60); }
   $("los").onclick = losfahren; $("startknopf").onclick = oeffne;
   let menueZeit = 0; function menueSchritt(jetzt, dt) { if (!menue) return; if (!$("neuladen").hidden && $("fehler").hidden) $("neuladen").hidden = true; if (!ruhig.matches) orbit = wickel(orbit+dt*.07); orbitHoch = .03; orbitZeit = performance.now(); if (jetzt-menueZeit < 200) return; menueZeit = jetzt; [...$("startwahl").children].forEach((b, i) => b.setAttribute("aria-pressed", i === fz)); const da = geladen(), was = Object.entries(statusZeilen).filter(([, z]) => z.textContent !== "bereit").map(([n]) => n); if (!$("fehler").hidden) { $("ladezeile").textContent = ""; return; }
-    $("ladezeile").textContent = da ? `Bereit: ${startOrt[4] || HEIMAT}` : offen && was.length ? `Lädt ${was.join(", ")} …` : `Lädt ${startOrt[4] || HEIMAT} …`; $("los").toggleAttribute("data-wartet", will && !da); if (will && da) schliesse(); }
+    $("ladezeile").textContent = da ? `Bereit: ${startOrt[4] || HEIMAT}` : offen && was.length ? `Lädt ${was.join(", ")} …` : `${startOrt[4] || HEIMAT}: lädt ${ldText} … ${ldAn ? Math.round(ldAn.stand*100) : 0} %`; { const t = will && ldDarf(performance.now()) ? "Losfahren, ohne zu warten" : will ? "Losfahren, sobald alles da ist" : null; if (t && !da) $("los").textContent = t; } $("los").toggleAttribute("data-wartet", will && !da); if (will && da) schliesse(); }
 
   /* ---------- Startplatz: auf der nächsten Strasse, Haus auf der rechten Seite ---------- */
   let nachSprung = 0;

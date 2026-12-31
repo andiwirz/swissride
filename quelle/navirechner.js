@@ -1,9 +1,10 @@
 /* Navigation: rechnet Routen auf dem eingepackten Strassennetz (modelle/wegnetz.json), in einem eigenen Arbeiter, damit das Bild nicht stockt. Alles geschieht auf dem Gerät.
    Gesucht wird über Strassenstücke mit Fahrtrichtung, nicht über Kreuzungen: Nur so lassen sich Abbiegeverbote, Wenden und Zeit fürs Abbiegen berücksichtigen. Ein Zustand ist 2·Stück + (0 vorwärts, 1 rückwärts) */
+Uint8Array.fromBase64 ??= t => { const r = atob(t), o = new Uint8Array(r.length); for (let i = 0; i < o.length; i++) o[i] = r.charCodeAt(i); return o; };
 const KL = { AUTOBAHN: 0, AUTOSTRASSE: 1 }, EIN = 1, RAMPE = 2, KREISEL = 4, GESPERRT = 8, GEGEN = 16, G = 1e-5, RAD = Math.PI/180, FELD = 500; // FELD: Raster von 0.005 Grad
 const ART = { auto: { v: 33, mal: [1, 1, 1, 1, 1, 1.05, 1.25, 2] }, traktor: { v: 11, hoechst: 11, mal: [0, 0, 1, 1, 1, 1, 1.2, 1.6] }, velo: { v: 7, fest: 6, velo: true, mal: [0, 0, 1.7, 1.35, 1.12, 1, 1, 1.05] }, fuss: { v: 1.6, fest: 1.4, velo: true, frei: true, mal: [0, 0, 1.4, 1.2, 1.05, 1, 1, 1] } }; // mal: um wie viel eine Klasse gemieden wird, 0 = verboten
 let D = null;
-async function auspacken(t) { return new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
+async function auspacken(t) { return new Uint8Array(await new Response(new Blob([Uint8Array.fromBase64(t)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
 async function laden(j) {
   const [n, e, a, p, v, namen] = await Promise.all(["n", "e", "a", "p", "v", "namen"].map(k => auspacken(j[k]))), leser = R => { let i = 0; const z = () => { let n = 0, f = 1, b; do { b = R[i++]; n += (b & 127)*f; f *= 128; } while (b > 127); return n; }; return { z, vz: () => { const n = z(); return n%2 ? -(n+1)/2 : n/2; }, eins: () => R[i++], wo: () => i }; };
   const N = j.knoten, M = j.stuecke, la = new Int32Array(N), lo = new Int32Array(N); { const r = leser(n); let x = 0, y = 0; for (let i = 0; i < N; i++) { la[i] = x += r.vz(); lo[i] = y += r.vz(); } }

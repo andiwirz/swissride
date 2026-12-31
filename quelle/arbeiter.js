@@ -6,7 +6,7 @@ function holeDraco() {
   return draco || (draco = (async () => { const [js, wasmBinary] = await Promise.all([holeGeprueft("draco_wasm_wrapper.js").then(a => a.text()), holeGeprueft("draco_decoder.wasm").then(a => a.arrayBuffer())]), u = URL.createObjectURL(new Blob([js], { type: "text/javascript" })); importScripts(u); URL.revokeObjectURL(u); return await new Promise((ok, nein) => { const m = DracoDecoderModule({ wasmBinary, onModuleLoaded: d => ok({ d }) }); if (m && m.then) m.then(d => ok({ d }), nein); }); })().catch(f => { draco = null; throw f; }));
 }
 const holeGeprueft = n => fetch(DRACO.adresse+n, { integrity: DRACO.summe[n], signal: AbortSignal.timeout(FRIST) }).then(a => { if (!a.ok) throw new Error("Draco: HTTP "+a.status); return a; }), FRIST = 60000; // eine hängende Verbindung darf den Nachschub nicht aufhalten
-const hole = async (u, kopf) => { const a = await fetch(u, { headers: kopf || {}, signal: AbortSignal.timeout(FRIST) }); if (!a.ok) { const e = new Error("HTTP " + a.status); e.status = a.status; throw e; } return a; };
+const hole = async (u, kopf) => { const a = await fetch(u, { headers: kopf || {}, signal: AbortSignal.timeout(25000) }); if (!a.ok) { const e = new Error("HTTP " + a.status); e.status = a.status; throw e; } return a; };
 
 /* ---- Luftbild: Kachel samt drei Verkleinerungen ---- */
 let lw = null;
@@ -391,5 +391,5 @@ async function weide({ x, y, ort }) {
   const rand = new Uint8Array(N); for (let q = 0; q < N; q++) rand[q] = Math.min(255, D[q]); return [{ n, x0, y0, dx, dy, m: px/3, id, rand, orte }, [id.buffer, rand.buffer]];
 }
 
-const ARBEIT = { durchfahrt: async a => durchfahrt(a), karte, breite, parkplatz, weide, bild, gelaende, viertel: async a => viertel(a), bett: async a => bett(a), b3dm, i3dm, platte: async a => platte(a), eigenhaus: async a => koerper(a.P, a.B, a.B.length, a.w, {}, 0, {}) };
+const ARBEIT = { blatt, durchfahrt: async a => durchfahrt(a), karte, breite, parkplatz, weide, bild, gelaende, viertel: async a => viertel(a), bett: async a => bett(a), b3dm, i3dm, platte: async a => platte(a), eigenhaus: async a => koerper(a.P, a.B, a.B.length, a.w, {}, 0, {}) };
 onmessage = async ({ data: a }) => { try { const [e, t] = await ARBEIT[a.art](a); postMessage({ nr: a.nr, e }, t); } catch (f) { postMessage({ nr: a.nr, fehler: String(f && f.message || f), status: f && f.status || 0 }); } };

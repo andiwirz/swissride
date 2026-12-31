@@ -83,6 +83,8 @@ button{cursor:pointer;touch-action:manipulation}
 #los:hover{background:#ffe9e9}#los[data-wartet]{opacity:.72}
 #ladezeile{margin-top:10px!important;min-height:21px;font-size:14px}
 #status{display:none}
+.balken{height:8px;margin-top:14px;border-radius:4px;background:rgba(0,0,0,.28);overflow:hidden}.balken i{display:block;width:0;height:100%;border-radius:4px;background:#fff;transition:width .2s linear}
+#sprungladen{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(12,18,15,.45)}#sprungladen[hidden]{display:none}#sprungladen>div{width:min(420px,calc(100vw - 38px));padding:18px 22px 16px;border-radius:10px;background:var(--rot);border:3px solid #fff;box-shadow:0 0 0 3px var(--rot)}#sprungort{font-size:22px}#sprungtext{display:block;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}#sprungjetzt{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:7px;background:#fff;color:var(--rot);font-weight:700}
 #fehler{margin:14px 0 0;user-select:text;-webkit-user-select:text}
 #meldung{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 #meldung.an{opacity:1}
@@ -228,6 +230,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 <div id="quelle"><span>© swisstopo</span><span>Spuren, Ampeln, Tempo, Hecken, Hausfarben und mehr: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</span><span>Weiden: © BLW, Kantone</span><span class="nurecht">Wetter: MeteoSchweiz</span><span>Verkehrsmenge: © ARE</span><span>Hausfarben: © Panoramax, KartaView, CC BY-SA 4.0</span><span>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0</span><span>Fahrer: MakeHuman, Leute: Quaternius, CC0</span></div>
 
 <input id="gpxdatei" type="file" aria-label="GPX-Datei" accept=".gpx,application/gpx+xml" hidden>
+<div id="sprungladen" hidden><div><b id="sprungort"></b><div class="balken" id="sprungbalken" role="progressbar" aria-label="Lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="sprungtext"></span><button id="sprungjetzt" type="button" hidden>Losfahren, ohne zu warten</button></div></div>
 <div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
   <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>
   <label for="startfeld">Wo willst du starten?</label>
@@ -238,6 +241,6 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
   <div class="fahrzeuge" id="startwahl" role="group" aria-label="Fahrzeug"></div>
   <label class="echtwahl"><input id="o_echt2" type="checkbox" autocomplete="off"> Wetter und Uhrzeit wie gerade am Ort</label><p id="echtstart"></p>
   <button id="los" type="button">Losfahren</button>
-  <p id="ladezeile" role="status"></p><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button>
+  <div class="balken" id="ladebalken" role="progressbar" aria-label="Lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="ladezeile" role="status"></p><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button>
 </div></div>
 

@@ -56,7 +56,7 @@
   function pfostenSchritt() {
     if (!netzK.size || [...netzK.values()].some(e => e.st === 1)) return; let frei = 30, mehr = false; pfNah = []; if (!bauWieder) pfRunde++;
     for (const e of netzK.values()) { if (e.st !== 2) continue; e.pf ??= { plan: pfostenPlan(e), da: [], netz: null }; let neu = false;
-      for (const q of e.pf.plan) { if (frei <= 0) break; if (q.fertig || q.l.st !== 2 || Math.hypot(q.x-s.x, q.y-s.y) > PFOSTEN.weit || zgD && !q.l.vt || boden(q.x, q.y) === undefined || !(bodT.z >= 16 || bodT.kunst) || (q.mal = (q.mal || 0)+1) < 60 && pfostenWartet(q)) continue; frei--; q.fertig = true; if (q.l.hauptstrasse === 1 && q.l.vt && q.l.vt[q.i] > 0 && q.l.vt[q.i] <= 50) continue; // höchstens 50 erlaubt: innerorts
+      for (const q of e.pf.plan) { if (frei <= 0) break; if (q.fertig || q.l.st !== 2 || Math.hypot(q.x-s.x, q.y-s.y) > PFOSTEN.weit || zgD && !q.l.vt || boden(q.x, q.y) === undefined || !(bodT.z >= 16 || bodT.kunst) || performance.now()-(q.seit ??= performance.now()) < 9600 && pfostenWartet(q)) continue; frei--; q.fertig = true; if (q.l.hauptstrasse === 1 && q.l.vt && q.l.vt[q.i] > 0 && q.l.vt[q.i] <= 50) continue; // höchstens 50 erlaubt: innerorts
         for (const v of [1, -1]) { const p = pfostenSetzen(q, v); if (p) { e.pf.da.push(p); neu = true; } } if (bauVoll()) { frei = 0; mehr = true; } } // Zeit um: der Rest im nächsten Bild
       for (const p of e.pf.da) { const d = Math.hypot(p.x-s.x, p.y-s.y); if (d < 40) pfNah.push([e, p]); if (!p.bew && (d < 60 || (p.nr+pfRunde)%6 === 0) && boden(p.x, p.y) !== undefined && bodT.z !== p.zoll && pfostenHoehe(p)) neu = true; } // dort gilt jetzt anderes Gelände: nachsetzen
       if (neu) pfostenNetz(e); }

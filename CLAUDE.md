@@ -68,7 +68,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -133,6 +133,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/echtzeit.js` | Echtes Wetter und echte Tageszeit: Messwerte holen, Wetterlage daraus schliessen (`ezLage`), Schneegrenze, Sonnenstand |
 | `quelle/klang.js` | Klangerzeugung im AudioWorklet, Motorarten `MOTOREN` |
 | `quelle/arbeiter.js` | Web Worker: lädt und entpackt Bilder, Gelände, Häuser, Bäume, Vektorkacheln; misst Strassenbreiten; sucht geparkte Autos im Luftbild (`parkplatz`) |
+| `quelle/blattbilder.js` | Bilder für Bäume, Hecken und kahle Zweige samt Verkleinerungen; `bau.mjs` hängt die Datei an den Arbeiter an |
+| `quelle/ladebalken.js` | Ladebalken bei Start und neuem Standort: was noch fehlt (`ldOffen`), wann alles da ist (`ldRechne`) |
 | `quelle/shader.wgsl` | alle Hauptshader (Boden, Strasse, Wasser, Haus, Baum, Gras, Fahrzeug, Glas, Himmel) |
 | `quelle/rechnen.wgsl` | Compute: Bäume und Gras auswählen |
 | `quelle/wege.wgsl` | Strassen und Bäche als Abstandskarte von oben zeichnen |
@@ -199,6 +201,19 @@ Erfunden (nicht in den Daten): Fassaden, Farben (ausser bei den Häusern in `hau
 - Nach einem Fehler entscheidet `nochmal(objekt, fehler, tun)`: 4xx ist endgültig (ausser 408 und 429), alles andere wird mit wachsendem Abstand bis zu achtmal wiederholt. Kommt das Internet zurück (`online`), beginnen aufgegebene Dateien von vorn.
 - Stürzt ein Arbeiter ab, ersetzt ihn `neuerArbeiter` und seine Aufträge kommen als Fehler zurück.
 - **Gebäuderegister sparsam fragen:** `identify` ist laut swisstopo für einzelne Klicks gedacht, viele kleine Abfragen werden gesperrt. `amtSchritt` fragt darum nur bis 900 m ums Fahrzeug, in Feldern von rund 450 m, mit Vorrat 12 und danach 40 je Minute. 403 heisst zehn Minuten Pause.
+
+## Laden und Ladebalken
+
+Wunsch von Andi: Alles soll da sein, bevor man losfährt, dafür darf ein Balken kommen (`ladebalken.js`, Namen beginnen mit `ld`, Zahlen in `LDB`).
+
+- **Wann:** beim Start im Menü, danach bei jedem Sprung über 400 m (`springe`). Solange `ldAn` gesetzt ist, steht das Fahrzeug. Der neue Nullpunkt mitten in der Fahrt (`springe(o, true)`) zeigt keinen.
+- **Fertig** heisst: Gelände, Luftbild, Häuser, Bäume und Strassenbreiten sind da, und 1,3 s lang ist nichts Neues entstanden. `bauTaten` zählt dafür jeden `puffer`, den ein Bauschritt anlegt; ein Schritt, der ohne Ende neu baut, hielte den Balken auf. Hängt eine Datei, geht es nach 12 s ohne Fortschritt los, und nach 12 s kommt der Knopf «Losfahren, ohne zu warten».
+- **Solange der Balken steht,** haben die Bauschritte 14 ms je Bild statt höchstens 7, laufen ohne Pause und mehrmals hintereinander, und 16 statt 2 Strassen werden zugleich vermessen. Brücken warten kürzer auf ihre Nachbarn, sobald alles geladen ist (`nochWarten`). Beim Fahren gilt das nicht, sonst ruckelt es.
+- **Nachschub** (`Satz.nachschub`): Kommt eine Kachel an, geht sofort die nächste weg. Vorher geschah das nur alle 160 ms, 25 Häuserkacheln in der Sekunde. `einbauen` stellt sie mit Zeitbudget je Bild auf. Bis der Boden unter dem Fahrzeug da ist, bekommen Häuser und Luftbild nur wenige Plätze.
+- **Nach acht Fehlern** gibt `nochmal` auf, `spaeter` versucht es nach rund einer Minute nochmals. Vorher blieb die Lücke für immer.
+- Tests springen mit `gams.springe` ohne Balken, mit Balken geht `gams.ladebalken.springe`.
+- Gemessen auf Andis PC, Stufe «Hoch», leerer Zwischenspeicher, je ein Lauf: Start rund 10 s ab Aufruf bis im Spiel, Balken in Buchs 6 s, Klausen 5 s, Lugano 10 s, Zürich Bahnhof 15 s; danach kam in 6 s nichts oder fast nichts mehr dazu. Hat der Kartendienst die Vermessung einer Gegend noch nicht vorbereitet, dauert es deutlich länger (Zürich beim ersten Mal 26 bis 34 s). In der alten Fassung fehlten in Buchs nach 32 s noch 311 Häuserkacheln, in Zürich nach 48 s noch 724.
+- Grenzen: Der erste Start übersetzt die Shader, das dauert rund 2 s. Geländekacheln, die achtmal scheitern, bleiben aus der gröberen Stufe gerechnet.
 
 ## Schutzregeln
 

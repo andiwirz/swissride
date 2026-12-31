@@ -1,3 +1,4 @@
+Uint8Array.fromBase64 ??= t => { const r = atob(t), o = new Uint8Array(r.length); for (let i = 0; i < o.length; i++) o[i] = r.charCodeAt(i); return o; }; // für ältere Browser. Zeichen für Zeichen durch eine Funktion (Uint8Array.from) brauchte beim Start 0,3 s
 const $ = id => document.getElementById(id);
 const TILES = "https://3d.geo.admin.ch/", WMTS = "https://wmts.geo.admin.ch/1.0.0/", API = "https://api3.geo.admin.ch/rest/services/";
 const ORTE = [
@@ -19,6 +20,7 @@ const endgueltig = f => f.status >= 400 && f.status < 500 && f.status !== 408 &&
 function nochmal(o, f, tun) { // nach einem Fehler mit wachsendem Abstand wiederholen; false: aufgeben
   if (endgueltig(f)) return false; if (++o.mal > 8) return false; setTimeout(tun, Math.min(30000, 700*2**o.mal)*(.75+Math.random()*.5)); return true;
 }
+const spaeter = (f, tun) => { if (!endgueltig(f)) setTimeout(tun, 45000+Math.random()*20000); }; // aufgegeben, aber nicht für immer: Nach einer Störung von einigen Minuten blieb sonst alles leer, was in dieser Zeit gefehlt hat
 // Ein gemerkter Ort kann beschädigt sein: nur mit gültigen Koordinaten in der Schweiz und nahe der Grenze verwenden
 function pruefeOrt(o) {
   if (!Array.isArray(o) || typeof o[0] !== "string") return null; const [la, lo, k] = [o[1], o[2], o[3]].map(v => typeof v === "number" ? v : NaN); if (!(la > 45.7 && la < 47.95 && lo > 5.8 && lo < 10.65)) return null;
