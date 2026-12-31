@@ -55,6 +55,7 @@ node modelle/saeulen.mjs     baut Zapfsäulen, Ladesäulen, Zapfhahn und Stecker
 node modelle/paesse.mjs      holt die sechs Passstrassen neu (OpenStreetMap, Lage und Höhen von swisstopo). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
 node modelle/hausfarben.mjs <osm.json> <fotos.json>   verpackt die echten Hausfarben (Listen in modelle/privat/fassaden, nur lokal)
 node modelle/wetterstationen.mjs   holt Ort und Höhe der Messstationen von MeteoSchweiz neu
+node modelle/menubilder.mjs [Ordner]   zeichnet die Bilder im Startmenü neu (1 Minute, echter Chrome, nimmt die öffentliche Fassung). Mit Ordner werden die Aufnahmen gespeichert und wiederverwendet, --nur=pass,frei für einzelne
 node modelle/autos.mjs --klang   schreibt nur die Motorart in die umgewandelten fremden Autos
 node modelle/autos.mjs --sicht   dasselbe für Auge, Blickwinkel, Anzeige und Bildschirm (Valkyrie, Astro)
 node modelle/parkautos.mjs   baut die geparkten Autos neu (16 s, mit --eigene ohne die fremden). Nach jeder Änderung an eigenautos.mjs nötig
@@ -68,7 +69,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/` in `haupt.js` und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/`, `/*MENUE*/` in `haupt.js` (und `/*MENUE*/` für die Stile im Kopf von `rahmen.html`) und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -117,7 +118,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/ampeln.js` | Ampeln: Schaltung (`ampelBild`), Haltelinie, Standort, Formen, was ein Auto vor sich hat (`ampelnVoraus`) |
 | `quelle/parkplatz.js` | Geparkte Autos: aufstellen, zeichnen, Kollision |
 | `quelle/verkehr.js` | Fahrende Autos: Weg suchen, vorausschauen, bewegen |
-| `quelle/suche.js` | Adresssuche, Startmenü, Startplatz auf der Strasse |
+| `quelle/suche.js` | Adresssuche, Losfahren und Pause, Startplatz auf der Strasse |
+| `quelle/menue.js`, `quelle/menue.css` | Startmenü: Bereiche, Garage, Karten der Pässe, Bedienung mit Pfeilen und Gamepad |
 | `quelle/touren.js` | Eigene Touren: GPX lesen, Linie am Boden, Höhenprofil, letzte Touren |
 | `quelle/navi.js`, `quelle/navirechner.js` | Navigation: Anzeige, Ansagen, neu rechnen; Routensuche in einem eigenen Arbeiter |
 | `quelle/wegweiser.js` | Ortstafeln, Wegweiser, Vorwegweiser, Stop und Kein Vortritt: aufstellen, Texte zeichnen, Linien am Boden |
@@ -167,6 +169,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/hausfarben.mjs` | echte Hausfarben aus OpenStreetMap und freien Strassenfotos → `modelle/hausfarben.json` (ODbL und CC BY-SA 4.0) |
 | `modelle/wetterstationen.mjs` | Ort und Höhe der Messstationen, dazu welche die Wärmestrahlung des Himmels messen → `modelle/wetterstationen.json` (MeteoSchweiz) |
 | `modelle/formate.mjs` | liest FBX (binär) und .blend (ab Blender 2.8, Netze bis Blender 3 über `alt`) ohne fremde Programme |
+| `modelle/menubilder.mjs` | macht aus Aufnahmen im Spiel gezeichnete Bilder → `modelle/menubilder.json` |
 | `modelle/bild.mjs` | gemeinsame Bildhelfer für Bäume, Gras und Autos |
 
 `haupt.js` ist eine grosse `async function start()`. Die eingesetzten Dateien teilen sich deren Variablen. **Reihenfolge beachten:** `const`/`let` aus einem späteren Teil sind beim Start eines früheren noch nicht da (führte schon zu «Cannot access … before initialization»). Ebenso ein vergessenes `const`: Es überschreibt still eine Variable des Hauptprogramms (ein `offen` im Verkehr setzte so laufend das Tempo auf null). Der Verkehrstest läuft darum im strengen Modus. **Lader, die früh beginnen** (gepackte Daten auspacken), dürfen nie eine Variable setzen, die erst später im Programm steht: Auf Andis PC war die grosse Datei schneller fertig als das Programm, dann fehlten Markierungen, Leitplanken, Brücken und Tunnel im ganzen Land (geprüft in `bedienung`, Teil «Daten»).
@@ -214,6 +217,17 @@ Wunsch von Andi: Alles soll da sein, bevor man losfährt, dafür darf ein Balken
 - Tests springen mit `gams.springe` ohne Balken, mit Balken geht `gams.ladebalken.springe`.
 - Gemessen auf Andis PC, Stufe «Hoch», leerer Zwischenspeicher, je ein Lauf: Start rund 10 s ab Aufruf bis im Spiel, Balken in Buchs 6 s, Klausen 5 s, Lugano 10 s, Zürich Bahnhof 15 s; danach kam in 6 s nichts oder fast nichts mehr dazu. Hat der Kartendienst die Vermessung einer Gegend noch nicht vorbereitet, dauert es deutlich länger (Zürich beim ersten Mal 26 bis 34 s). In der alten Fassung fehlten in Buchs nach 32 s noch 311 Häuserkacheln, in Zürich nach 48 s noch 724.
 - Grenzen: Der erste Start übersetzt die Shader, das dauert rund 2 s. Geländekacheln, die achtmal scheitern, bleiben aus der gröberen Stufe gerechnet.
+
+## Startmenü
+
+Wunsch von Andi: im Stil von GTA (`menue.js`, Namen beginnen mit `mn`). **Nur der Stil, keine Schrift, kein Zeichen und kein Bild daraus.** Die Bilder sind eigene: Aufnahmen aus dem Spiel mit eigenen Fahrzeugen, von `menubilder.mjs` in eine Zeichnung verwandelt. Sie stehen als Stile im Kopf der Seite und sind darum da, bevor der Rest geladen ist.
+
+- **Bereiche:** Freie Fahrt, Passrennen, Touren, Garage, Einstellungen (`mnSeite`, `#laden[data-seite]`). «Losfahren», Ladebalken und Fahrzeug stehen immer unten. Solange geladen wird, darf man alles schon wählen (`mnFrueh` merkt sich sogar Klicks vor dem Start des Programms).
+- **Einstellungen gibt es nur einmal:** `#panel` wandert ins Menü und beim Schliessen zurück. Jede Einstellung gehört in eine `.gruppe` in `rahmen.html`; im Menü zeigt `mnGruppe` eine davon, im Spiel stehen alle untereinander. Was nur im Spiel Sinn hat, bekommt die Klasse `nurspiel`.
+- **Garage:** Das Fahrzeug ist das echte 3D-Bild dahinter, `kamera` rückt es neben die Liste. Die Werte rechnet `fahrwerte`.
+- **Pause:** Escape, M oder Start am Gamepad. Dahinter sieht man die Landschaft statt der Bilder (Klasse `pause`).
+- **Pfeile und Gamepad:** `mnGeh` springt zum nächsten Feld in dieser Richtung, links und rechts verstellen Regler und Auswahlen.
+- Ein neuer Ort beendet Tour und Passrennen.
 
 ## Schutzregeln
 

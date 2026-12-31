@@ -58,30 +58,10 @@ button{cursor:pointer;touch-action:manipulation}
 .panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:6px 0 0}.panel details p{margin:6px 0}
 .panel dt{font-weight:600}.panel dd{margin:0}
 [hidden]{display:none!important}
-#laden{position:fixed;inset:0;z-index:10;background:linear-gradient(#6f97ad,#c9d8d3 62%,#5e7d52 62.2%,#40603b);display:grid;align-items:center;justify-items:start;padding:16px clamp(16px,6vw,96px);overflow:auto;transition:opacity .5s,visibility .5s}
-#laden.da{background:linear-gradient(90deg,rgba(12,18,15,.62),rgba(12,18,15,.12) 62%,transparent)}
 #laden.weg{opacity:0;visibility:hidden;pointer-events:none}
 .menue .schild,.menue .wahl,.menue .tacho,.menue #karte,.menue .oben,.menue #stick,.menue #griffe{visibility:hidden}
-.karte{background:var(--rot);border:3px solid #fff;box-shadow:0 0 0 3px var(--rot);border-radius:10px;padding:24px 28px 20px;width:min(440px,calc(100vw - 38px))}
-.karte h1{margin:0 0 4px;font-size:46px;line-height:1}
-.karte p{margin:0}
-.karte label{display:block;margin:20px 0 6px;font-weight:600}
-.karte input{width:100%;padding:12px 13px;border-radius:6px;border:0;background:#fff;color:var(--tinte);font-size:17px;user-select:text;-webkit-user-select:text}
-.karte input::placeholder{color:#5d6a63}
-#starttreffer{margin-top:4px;background:#fff;color:var(--tinte);border-radius:6px;max-height:232px;overflow-y:auto}
-#starttreffer button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 13px;border-bottom:1px solid #dde3df}
-#starttreffer button:last-child{border-bottom:0}#starttreffer button:hover,#starttreffer button:focus{background:#eef2ef}#starttreffer p{padding:9px 13px}
-.orte{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.orte button{border:1px solid rgba(255,255,255,.55);background:none;border-radius:5px;padding:5px 10px}
-.orte button:hover{background:rgba(255,255,255,.16)}
-.fahrzeuge{display:flex;margin-top:18px;background:rgba(0,0,0,.22);border-radius:7px;padding:4px}
-.fahrzeuge button{flex:1;border:0;background:none;padding:9px 4px;border-radius:5px}
-.fahrzeuge button[aria-pressed=true]{background:#fff;color:var(--tinte);font-weight:600}
-#los{width:100%;margin-top:14px;padding:13px;border:0;border-radius:7px;background:#fff;color:var(--rot);font-size:19px;font-weight:700}
 #neuladen{margin-top:14px;padding:12px 18px;border:0;border-radius:7px;background:#fff;color:var(--rot);font-weight:700}
 #netzlos{position:fixed;left:50%;top:var(--o);transform:translateX(-50%);z-index:11;background:#ffd84a;color:var(--tinte);padding:8px 16px;border-radius:6px;font-weight:600;text-align:center;max-width:calc(100vw - 32px)}
-#los:hover{background:#ffe9e9}#los[data-wartet]{opacity:.72}
-#ladezeile{margin-top:10px!important;min-height:21px;font-size:14px}
 #status{display:none}
 .balken{height:8px;margin-top:14px;border-radius:4px;background:rgba(0,0,0,.28);overflow:hidden}.balken i{display:block;width:0;height:100%;border-radius:4px;background:#fff;transition:width .2s linear}
 #sprungladen{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(12,18,15,.45)}#sprungladen[hidden]{display:none}#sprungladen>div{width:min(420px,calc(100vw - 38px));padding:18px 22px 16px;border-radius:10px;background:var(--rot);border:3px solid #fff;box-shadow:0 0 0 3px var(--rot)}#sprungort{font-size:22px}#sprungtext{display:block;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}#sprungjetzt{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:7px;background:#fff;color:var(--rot);font-weight:700}
@@ -95,7 +75,7 @@ button{cursor:pointer;touch-action:manipulation}
 #tour button{background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:3px 9px;white-space:nowrap}#tour button:hover{background:#33423a}#rang{margin:6px 0 0;padding:7px 0 0 26px;border-top:1px solid var(--linie);font-size:13.5px;font-variant-numeric:tabular-nums}#rang .ich{color:#ffd84a}#rang .leer{list-style:none;margin-left:-26px}
 .tourt #meldung{top:calc(var(--o) + 190px)}
 body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z-index:20;display:grid;place-items:center;border:4px dashed #fff;border-radius:14px;background:rgba(16,24,20,.6);font-size:28px;font-weight:700;pointer-events:none}
-.orte select{border:1px solid rgba(255,255,255,.55);background:var(--rot);border-radius:5px;padding:5px 8px;flex:1;min-width:0}#tourtext{margin-top:6px;font-size:14px}#tourtext:empty,#echttext:empty,#echtstart:empty,.echt .vonhand{display:none}.karte .echtwahl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:400;cursor:pointer}.echtwahl input{width:18px;height:18px;margin:0;flex:none}#echtstart{margin-top:4px;font-size:13px}.reihe select{flex:1;min-width:0}
+#tourtext:empty,#echttext:empty,#echtstart:empty,.echt .vonhand{display:none}.reihe select{flex:1;min-width:0}
 .panel .taste{min-width:84px}.panel .taste.an{background:#fff;color:var(--tinte)}
 #quelle{position:fixed;left:0;right:0;bottom:0;padding:3px 10px;font-size:12px;background:rgba(16,24,20,.6);z-index:2;display:flex;gap:10px;align-items:center;height:22px;overflow:hidden;white-space:nowrap}
 #quelle a,details a{color:inherit}
@@ -116,20 +96,20 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 @media (max-width:900px){.tourt .suche{display:none}.tourt #ort{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tourt #tour{top:calc(var(--o) + 76px)}}
 @media (max-width:1100px){#tour{left:8px;right:8px;top:calc(var(--o) + 104px);transform:none;width:auto;max-width:430px;padding:6px 9px}#rang li:nth-child(n+4){display:none}.einst #tour{visibility:hidden}}
 @media (max-height:480px){#tour{max-width:300px}#tour #rang{display:none}}
-@media (pointer:coarse){#tour button,.orte select,.reihe select{min-height:44px}#tour button{min-width:44px}
+@media (pointer:coarse){#tour button,.reihe select{min-height:44px}#tour button{min-width:44px}
  #stick{display:block}#griffe{display:grid}.wahl kbd,.nurtaste{display:none!important}
- .wahl button,.knoepfe button,.orte button,.fahrzeuge button,.panel button,.panel select,.panel label,.panel summary,#treffer button,#starttreffer button{min-height:44px}
- .orte button{padding:5px 14px}.panel input[type=checkbox]{width:24px;height:24px}.panel input[type=range]{height:30px}
+ .wahl button,.knoepfe button,#mnwand button,.panel button,.panel select,.panel label,.panel summary,#treffer button,#starttreffer button{min-height:44px}
+ .panel input[type=checkbox]{width:24px;height:24px}.panel input[type=range]{height:30px}
 }
 @media (pointer:fine){.nurtipp{display:none!important}}
 @media (pointer:coarse) and (max-width:900px){.tacho,#karte{bottom:94px}}
 @media (min-width:561px) and (max-width:900px){.wahl{left:50%;right:auto;transform:translateX(-50%)}.wahl button{padding:9px 14px}}
 @media (max-height:480px){
- .karte{width:min(620px,calc(100vw - 38px));padding:12px 20px 10px}.karte h1{font-size:28px}.karte h1+p{display:none}.karte label{margin:6px 0 4px}.karte input{padding:9px 13px}.orte{margin-top:8px}.fahrzeuge{margin-top:8px}#los{margin-top:8px;padding:9px}#ladezeile{margin-top:4px!important}#laden{padding-top:10px;padding-bottom:10px}
  .panel{max-height:calc(100dvh - 76px)}
 }
 @media (max-height:480px) and (pointer:coarse){#stick{bottom:92px;width:120px;height:120px}#stick i{left:35px;top:35px}.tacho{left:calc(var(--l) + 148px)}#karte{width:120px;height:120px;bottom:92px}#griffe{right:calc(var(--r) + 130px);bottom:90px;grid-template-columns:repeat(3,62px)}#hinweis{bottom:236px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/*MENUE*/
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="menue">
@@ -144,27 +124,30 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 </div>
 
 <div class="oben">
-  <div class="knoepfe"><button id="startknopf">Neuer Start</button><button id="menuknopf" aria-expanded="false" aria-controls="panel">Einstellungen</button></div>
+  <div class="knoepfe"><button id="startknopf">Menü</button><button id="menuknopf" aria-expanded="false" aria-controls="panel">Einstellungen</button></div>
   <div class="panel" id="panel" role="region" aria-label="Einstellungen" hidden>
-    <div class="reihe"><button id="p_start" type="button">Neuer Start</button><button id="p_zurueck" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
+    <div class="reihe"><button id="p_start" type="button">Menü</button><button id="p_zurueck" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
+    <div class="gruppe" data-g="Spiel">
     <label>Wetter und Uhrzeit wie gerade am Ort <input id="o_echt" type="checkbox" autocomplete="off"></label><p class="mess" id="echttext" role="status"></p>
     <label class="vonhand">Tageszeit <span class="wert"><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11" autocomplete="off"><output id="zeitwert" for="zeit"></output></span></label>
     <label class="vonhand">Wetter <select id="wetter" autocomplete="off"><option value="klar">Wolkenlos</option><option value="heiter" selected>Heiter</option><option value="bedeckt">Bedeckt</option><option value="regen">Regen</option><option value="gewitter">Gewitter</option><option value="schnee">Schneefall</option><option value="nebel">Nebel</option><option value="meer">Hochnebel, Nebelmeer</option></select></label>
     <label class="vonhand">Jahreszeit <select id="jahr" autocomplete="off"><option value="fruehling">Frühling</option><option value="sommer" selected>Sommer</option><option value="herbst">Herbst</option><option value="winter">Winter</option></select></label>
     <label id="autozeile" hidden>Automodell <select id="automodell" autocomplete="off"></select></label>
     <label>Orte in {{HEIMAT}} <select id="sprung" autocomplete="off"></select></label>
+    </div>
+    <div class="gruppe" data-g="Ton"><h2>Ton</h2>
     <label>Ton <input id="o_ton" type="checkbox" checked autocomplete="off"></label>
     <label>Kirchenglocken nach echter Uhrzeit, Kuhglocken <input id="o_glocken" type="checkbox" checked autocomplete="off"></label>
     <label>Naturgeräusche: Vögel, Bäche, Wind, Tiere <input id="o_natur" type="checkbox" checked autocomplete="off"></label>
     <label>Radio im Auto <select id="radio" autocomplete="off"></select></label>
     <label>Lautstärke des Radios <input id="radiolaut" type="range" min="0" max="100" step="5" autocomplete="off"></label>
     <label>Ansagen der Navigation <input id="o_ansage" type="checkbox" checked autocomplete="off"></label>
-    <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
-    <label>Schäden und Überschläge <input id="o_schaden" type="checkbox" checked autocomplete="off"></label>
-    <h2>Touren</h2>
+    </div>
+    <div class="gruppe" data-g="Touren"><h2>Touren</h2>
     <div class="reihe"><button id="to_datei2" type="button">GPX-Tour öffnen</button><select id="to_liste2" aria-label="Pass auf Zeit oder letzte Tour" autocomplete="off"></select></div>
     <p class="mess nurtaste">Eine GPX-Datei lässt sich auch ins Fenster ziehen. Sie bleibt auf deinem Gerät.</p>
-    <h2>Fahren</h2>
+    </div>
+    <div class="gruppe" data-g="Fahren"><h2>Fahren</h2>
     <label>Fahrprofil <select id="profil" autocomplete="off"><option value="arcade">Arcade</option><option value="balanced" selected>Ausgewogen</option><option value="simulation">Simulation</option></select></label>
     <label>Blockierschutz (ABS) <input id="o_abs" type="checkbox" checked autocomplete="off"></label>
     <label>Traktionskontrolle (ASR) <input id="o_tc" type="checkbox" checked autocomplete="off"></label>
@@ -173,9 +156,12 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Notbremsassistent (Auto, Traktor) <input id="o_notbrems" type="checkbox" autocomplete="off"></label>
     <p class="mess">Tempomat: <span class="nurtaste">Taste T, am Gamepad LB</span><button id="as_tempo" type="button" class="nurtipp">an, aus</button>. Er folgt dem erlaubten Tempo und hält Abstand. Ampeln und Vortritt kennt er nicht.</p>
     <label>Verbrauch <select id="verbrauch" autocomplete="off"><option value="0">aus, nie leer</option><option value="1" selected>wie echt</option><option value="5">5-mal schneller</option><option value="20">20-mal schneller</option></select></label>
-    <p class="mess">Tanken und laden: dicht neben eine Säule fahren, anhalten<span class="nurtaste"> und die Taste für «Tanken» drücken</span>. <button id="tanksuche" type="button">Nächste Tankstelle</button></p>
+    <p class="mess nurspiel">Tanken und laden: dicht neben eine Säule fahren, anhalten<span class="nurtaste"> und die Taste für «Tanken» drücken</span>. <button id="tanksuche" type="button">Nächste Tankstelle</button></p>
     <label>Nasse Fahrbahn, auch ohne Regen <input id="o_nass" type="checkbox" autocomplete="off"></label>
-    <h2>Bild</h2>
+    <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
+    <label>Schäden und Überschläge <input id="o_schaden" type="checkbox" checked autocomplete="off"></label>
+    </div>
+    <div class="gruppe" data-g="Bild"><h2>Bild</h2>
     <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
     <p class="mess" id="gpuwarnung" hidden></p>
     <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
@@ -198,6 +184,8 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Rückspiegel im Auto <input id="o_spiegel" type="checkbox" checked autocomplete="off"></label>
     <label>Fenster an Fassaden <input id="o_fassade" type="checkbox" checked></label>
     <label>Strassen und Wasser zeichnen <input id="o_weg" type="checkbox" checked></label>
+    </div>
+    <div class="gruppe" data-g="Steuerung"><h2>Steuerung</h2>
     <details id="tastenhilfe" class="nurtaste"><summary>Tasten</summary><p class="mess">Zum Ändern auf die Taste klicken.</p><div id="tastenliste"></div><dl>
       <dt>Pfeile</dt><dd>Fahren, lenken, gehen</dd>
       <dt>1–6</dt><dd>Fahrzeug wechseln</dd>
@@ -211,9 +199,12 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
       <label hidden>Stärke der Kraft <input id="lr_stark" type="range" min="0" max="100" step="5" value="60" autocomplete="off"></label>
       <label>Gamepad vibriert <input id="o_ruettel" type="checkbox" checked autocomplete="off"></label></details>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. «Drift» zieht beim Auto die Handbremse. Mit «Aussteigen» gehst du zu Fuss weiter und kannst in andere Fahrzeuge einsteigen. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
+    </div>
+    <div class="gruppe" data-g="Info"><h2>Info</h2>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
     <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Radio: Webradios der genannten Sender. Nur wenn es läuft, verbindet sich der Browser direkt mit dem Sender.<br>Fassadenfarben einzelner Häuser: aus freien Strassenfotos abgelesen, © <a href="https://panoramax.fr" target="_blank" rel="noopener">Panoramax</a>-Mitwirkende und © Grab, <a href="https://kartaview.org" target="_blank" rel="noopener">KartaView</a>-Mitwirkende, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Die übrigen Farben sind erfunden.<br>Verkehrsmenge je Strasse: Verkehrsmodell 2023, © Bundesamt für Raumentwicklung (ARE). Verlauf über den Tag: aus Zählungen des ASTRA (Kanton St. Gallen) und des Kantons Basel-Stadt, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, zusammengefasst.<br>Abbiegespuren, Ausweichstellen, Busbuchten, Fassadenfarben, Tankstellen, Ladestationen, Hecken, Zäune, schmale Strassen, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
+    </div>
   </div>
 </div>
 
@@ -231,16 +222,21 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 
 <input id="gpxdatei" type="file" aria-label="GPX-Datei" accept=".gpx,application/gpx+xml" hidden>
 <div id="sprungladen" hidden><div><b id="sprungort"></b><div class="balken" id="sprungbalken" role="progressbar" aria-label="Lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="sprungtext"></span><button id="sprungjetzt" type="button" hidden>Losfahren, ohne zu warten</button></div></div>
-<div id="laden"><div class="karte" role="dialog" aria-modal="true" aria-label="Startmenü">
-  <h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p>
-  <label for="startfeld">Wo willst du starten?</label>
-  <input id="startfeld" type="search" placeholder="Adresse, Ort oder PLZ" aria-controls="starttreffer" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search">
-  <div id="starttreffer" hidden></div>
-  <div class="orte" id="startorte" role="group" aria-label="Vorschläge"></div>
-  <div class="orte" role="group" aria-label="Touren"><button id="to_datei" type="button">GPX-Tour öffnen</button><select id="to_liste" aria-label="Pass auf Zeit oder letzte Tour" autocomplete="off"></select></div><p id="tourtext" role="status"></p>
-  <div class="fahrzeuge" id="startwahl" role="group" aria-label="Fahrzeug"></div>
-  <label class="echtwahl"><input id="o_echt2" type="checkbox" autocomplete="off"> Wetter und Uhrzeit wie gerade am Ort</label><p id="echtstart"></p>
-  <button id="los" type="button">Losfahren</button>
-  <div class="balken" id="ladebalken" role="progressbar" aria-label="Lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="ladezeile" role="status"></p><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button>
+<div id="laden" data-seite="">
+<div class="mbild" aria-hidden="true"><div class="collage"><i class="p-berg"><b class="b-berg"></b></i><i class="p-pass"><b class="b-pass"></b></i><i class="p-frei"><b class="b-frei"></b></i><i class="p-toeff"><b class="b-toeff"></b></i><i class="p-touren"><b class="b-touren"></b></i></div><b class="voll" id="mnvollbild"></b></div>
+<div id="mnwand" role="dialog" aria-modal="true" aria-label="Startmenü">
+  <header><h1>{{NAME}}</h1><p>{{UNTERTITEL}}</p></header>
+  <nav id="mnav" aria-label="Hauptmenü"><button id="mn_frei" data-zu="frei" type="button">Freie Fahrt</button><button id="mn_pass" data-zu="pass" type="button">Passrennen</button><button id="mn_touren" data-zu="touren" type="button">Touren</button><button id="mn_garage" data-zu="garage" type="button">Garage</button><button id="mn_einst" data-zu="einst" type="button">Einstellungen</button><button id="mnvoll" type="button">Vollbild</button></nav>
+  <section class="mseite" id="ms_frei" aria-label="Freie Fahrt" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Freie Fahrt</h2><div class="mrolle">
+    <label for="startfeld">Wo willst du starten?</label>
+    <input id="startfeld" type="search" placeholder="Adresse, Ort oder PLZ" aria-controls="starttreffer" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="search">
+    <div id="starttreffer" hidden></div>
+    <div id="startorte" role="group" aria-label="Vorschläge"><div id="mnorte"></div><div id="mnmehr"></div></div>
+    <label class="echtwahl"><input id="o_echt2" type="checkbox" autocomplete="off"> Wetter und Uhrzeit wie gerade am Ort</label><p id="echtstart"></p></div></section>
+  <section class="mseite" id="ms_pass" aria-label="Passrennen" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Passrennen</h2><div class="mrolle"><p>Vom Tal auf die Passhöhe, gegen die Uhr und deine schnellste Fahrt.</p><div id="mnpass"></div></div></section>
+  <section class="mseite" id="ms_touren" aria-label="Touren" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Touren</h2><div class="mrolle"><p>Fahr deine eigene Tour nach, Velo oder Wanderung. Die GPX-Datei bleibt auf deinem Gerät.</p><button id="to_datei" class="haupt" type="button">GPX-Tour öffnen</button><p id="tourtext" role="status"></p><h3>Letzte Touren</h3><div id="mntouren"></div><p id="mnleer">Noch keine. Geöffnete Touren erscheinen hier.</p></div></section>
+  <section class="mseite" id="ms_garage" aria-label="Garage" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Garage</h2><div class="mrolle"><div id="startwahl" role="group" aria-label="Fahrzeug"></div><h3>Automodelle</h3><div id="mnautos" role="group" aria-label="Automodell"></div></div><h3 id="mnname"></h3><div id="mnwerte"></div></section>
+  <section class="mseite" id="ms_einst" aria-label="Einstellungen" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Einstellungen</h2><div id="mnreiter" role="group" aria-label="Bereich"></div><div id="mnpanel"></div></section>
+  <footer id="mnfuss"><div class="mlade"><p id="ladezeile" role="status"></p><div class="balken" id="ladebalken" role="progressbar" aria-label="Lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button></div><button id="mnfz" type="button" title="Fahrzeug wählen">Auto</button><button id="los" type="button">Losfahren</button></footer>
 </div></div>
 
