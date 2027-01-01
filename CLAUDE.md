@@ -134,6 +134,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/verkehrsmenge.js` | Wie viele Autos je Strasse, Stunde, Wochentag und Jahreszeit (`mgAutos`) |
 | `quelle/echtzeit.js` | Echtes Wetter und echte Tageszeit: Messwerte holen, Wetterlage daraus schliessen (`ezLage`), Schneegrenze, Sonnenstand |
 | `quelle/klang.js` | Klangerzeugung im AudioWorklet, Motorarten `MOTOREN` |
+| `quelle/krach.js` | Aufprall der Fahrzeuge, vorausberechnet (`krachBau`); `bau.mjs` hängt die Datei an den Arbeiter an |
 | `quelle/arbeiter.js` | Web Worker: lädt und entpackt Bilder, Gelände, Häuser, Bäume, Vektorkacheln; misst Strassenbreiten; sucht geparkte Autos im Luftbild (`parkplatz`) |
 | `quelle/blattbilder.js` | Bilder für Bäume, Hecken und kahle Zweige samt Verkleinerungen; `bau.mjs` hängt die Datei an den Arbeiter an |
 | `quelle/ladebalken.js` | Ladebalken bei Start und neuem Standort: was noch fehlt (`ldOffen`), wann alles da ist (`ldRechne`) |
@@ -228,6 +229,7 @@ Wunsch von Andi: im Stil von GTA (`menue.js`, Namen beginnen mit `mn`). **Nur de
 - **Pause:** Escape, M oder Start am Gamepad. Dahinter sieht man die Landschaft statt der Bilder (Klasse `pause`).
 - **Pfeile und Gamepad:** `mnGeh` springt zum nächsten Feld in dieser Richtung, links und rechts verstellen Regler und Auswahlen.
 - Ein neuer Ort beendet Tour und Passrennen.
+- **Drosseln** (`verdeckt` in `haupt.js`): Verdecken die Bilder die Landschaft ganz und ist alles geladen, wird sie nur viermal je Sekunde gezeichnet. Gemessen auf Andis PC im Hauptmenü: 14 statt 52 W. In Garage und Pause läuft alles normal.
 
 ## Schutzregeln
 
@@ -792,7 +794,7 @@ Aus einer lokal geöffneten Datei lädt Chrome **keine Blob-Module** in den Audi
 
 **Motoren** (Wunsch von Andi): Jedes Automodell nennt mit `klang` seine Bauart (`eigenautos.mjs`, `autos.mjs`), `MOTOREN` in `klang.js` beschreibt sie: Zündungen auf zwei Umdrehungen, Rohre, Mischung, Turbo, Nageln. Der Grundton folgt daraus von selbst (Dreizylinder 1,5 × Drehzahl, V8 4 ×). `laut` ist so abgeglichen, dass alle gleich laut sind wie das eingebaute Auto; nach Änderungen `einheiten` (Teil «Motoren») laufen lassen. Beim Wechsel geht die Angabe als Nachricht `motor` ans Worklet, das zuerst ausblendet. Der Elektromotor surrt und hat bis 25 km/h einen leisen Warnton. Die Autos im Verkehr benützen dieselbe Tabelle (siehe «Verkehr»).
 
-**Reifenquietschen** ist ein raues Band um 600 bis 850 Hz, kein Ton. Bei Nässe zischt es nur. **Aufprall:** Tabelle `KRACH` in `klang.js`, je Art Eigentöne, Rauschen und Nachklirren; die Leitplanke würfelt dazu bei jedem Stoss 38 dicht liegende Eigentöne (`dicht`; mit wenigen festen klang sie wie eine Glocke) und schrammt danach mit kleinen Rucken und einem Schlag je Pfosten (`schrammen`); ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
+**Reifen** (neu am 1.1.2027, von Andi angehört und für gut befunden: so lassen): Quietschen sind je Reifen zwei Schwinger, die haften und losreissen (`qu`), jeder Riss etwas anders in Zeit und Stärke, sonst klingt es nach Sirene. Wenig Schlupf schabt nur, mittlerer schreit stossweise, bei Nässe zischt es. Abrollen auf Asphalt rechnet `asphalt`: links und rechts verschieden, ab und zu eine Fuge, zuerst vorn, dann hinten. **Aufprall der Fahrzeuge** (`krach.js`, Zahlen in `KART` und `KTON`): aus drei Hörproben hat Andi am 1.1.2027 die ausgewogene gewählt, echte Aufnahmen wollte er nicht. `krachBau` rechnet ihn im Arbeiter voraus: der Stoss auf die Karosserie, hunderte einzelne Blechknicke (grosse tief und lang, kleine hell und kurz), Teile, Scherben, Rückwurf. `krLaden` holt nach dem Start 32 Stück (sechs Arten, je drei Stärken und zwei Würfe, der Rempler nur eine Stärke; gut 3 s im Hintergrund), `aufprall` schickt `stoss`, `stosse` in `klang.js` spielt den passenden ab, jedes Mal etwas höher oder tiefer. Unter 3,2 m/s ist es ein Rempler. Sind die Klänge noch nicht da, springt `KRACH` ein. Regeln: keine reinen Töne für herumfliegende Teile (klang künstlich), Knicke einzeln hörbar statt Dauerrauschen, Lautstärke nach dem Mittelwert statt nach der Spitze. **Alles andere, was kracht** (Schilder, Lampen, Zäune, Leute): Tabelle `KRACH` in `klang.js`: Anschlag (`an`), Knautschen aus hunderten kleinen Rissen (`kn`), lose Teile, die aufspringen (`tl`), dazu Rauschen und Eigentöne, zusammen leicht übersteuert (`dr`) und mit Rückwurf der Umgebung (`echo`). Motor und Wind treten dabei kurz zurück (`krE`): Vorher war ein Stoss mit 30 nur 4 dB lauter als der Leerlauf. Rechenzeit: rund 2 % eines Kerns beim Fahren; in `vm` gemessen ist es zehnmal mehr, das täuscht; die Leitplanke würfelt dazu bei jedem Stoss 38 dicht liegende Eigentöne (`dicht`; mit wenigen festen klang sie wie eine Glocke) und schrammt danach mit kleinen Rucken und einem Schlag je Pfosten (`schrammen`); ausgelöst durch `aufprall(art, dv, x, y)` mit der Tempoänderung in m/s, leiser mit dem Abstand. Tests in `tests/einheiten.mjs` vergleichen Pegel und Klangfarbe.
 
 ## Naturgeräusche
 
@@ -865,7 +867,7 @@ Fahrwerte prüft `autos()` in `tests/fahrwerk.mjs` gegen die Tabelle `soll` (0�
 - Mitfotografierte Schatten im Luftbild werden beim Laden aufgehellt (dunkel und nicht grün, `arbeiter.js`). Ganz weg sind sie nicht: Wo das Bild fast schwarz ist, fehlt die Zeichnung.
 - Eine Brücke in Gams liegt in den Daten rund 1 m über dem Boden: kurze, unsichtbare Rampe.
 - Spiegelungen zeigen nur, was auch im Bild ist: Am Bildrand und hinter dem eigenen Auto fehlen sie. Auf «Niedrig» und «Mittel» gibt es keine.
-- Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Aufprall, Quietschen und Glocken.
+- Klang nur gemessen (Tonhöhe, Pegel, Spektrum), noch nicht nach Gehör abgestimmt, auch Glocken, Schilder und Lampen. Reifen und Aufprall hat Andi angehört.
 - Auf Andis PC (RTX 4070 Ti SUPER, 240 Hz) gemessen: ruckelfrei auf allen Stufen. Auf schwachen Geräten, echten Handys, Firefox und Safari noch nicht geprüft.
 - Der Draco-Entpacker kommt von jsdelivr. Fällt das aus, fehlen Häuser und Brücken. Einbetten kostet 0,3 MB.
 - Ideen: Laserscan für echte Hecken und Baumformen, Fotos für markante Häuser, Fotoszenen (Gaussian Splatting).

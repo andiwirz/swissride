@@ -392,4 +392,5 @@ async function weide({ x, y, ort }) {
 }
 
 const ARBEIT = { blatt, durchfahrt: async a => durchfahrt(a), karte, breite, parkplatz, weide, bild, gelaende, viertel: async a => viertel(a), bett: async a => bett(a), b3dm, i3dm, platte: async a => platte(a), eigenhaus: async a => koerper(a.P, a.B, a.B.length, a.w, {}, 0, {}) };
+ARBEIT.krach = a => { const T = krachBau(a.name, a.w, a.saat, a.sr).map(x => Int16Array.from(x, v => v*32767)); return [T, T.map(x => x.buffer)]; }; // Aufprall vorausrechnen, siehe krach.js
 onmessage = async ({ data: a }) => { try { const [e, t] = await ARBEIT[a.art](a); postMessage({ nr: a.nr, e }, t); } catch (f) { postMessage({ nr: a.nr, fehler: String(f && f.message || f), status: f && f.status || 0 }); } };
