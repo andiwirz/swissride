@@ -1,0 +1,22 @@
+// Waffen für zu Fuss: node modelle/waffen.mjs [--bild=<Ordner>]   → modelle/waffen.json, darf weitergegeben werden
+//   Formen von Quaternius (CC0 1.0), fünf von vierzig, in vorlagen/quaternius/waffen. Hier bekommen sie wirkliche Masse und neue Farben, scharfe Kanten bleiben scharf.
+//   Raum einer Waffe: x zur Mündung, y links, z oben, in Metern, Null im Griff der rechten Hand. «info» nennt die Stellen, die quelle/waffen.js braucht: vorn linke Hand, lauf Mündung, kolben Ende des Schafts, rohr Mitte des Zielfernrohrs.
+import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { MAT, mat, neu, dreieck, gruppen, baum, umfeld, flach, zahl, packe } from "./autos.mjs"; import { vorschau } from "./karosserie.mjs"; import { png, srgb } from "./bild.mjs"; import { fbx } from "./formate.mjs";
+const HIER = path.dirname(fileURLToPath(import.meta.url));
+mat("w.stahl", "#3a3d41", 1, .38); mat("w.hell", "#7d8288", 1, .30); mat("w.dunkel", "#1d1f22", 1, .46); mat("w.schwarz", "#121314", 0, .62); mat("w.tief", "#08090a", 0, .8); mat("w.holz", "#6b4226", 0, .48); mat("w.nuss", "#4a2c1a", 0, .45); mat("w.gruen", "#3d4436", 0, .7); mat("w.glas", "#16222c", 0, .06);
+/* laenge: wirkliche Länge in Metern. griff, hand: Ort der Hände in den Massen der Vorlage [x, z]. stoff: Farben der Vorlage → unsere */
+const S0 = { Metal: "w.stahl", DarkMetal: "w.dunkel", LightMetal: "w.hell", Black: "w.schwarz", Black2: "w.tief", Grey: "w.stahl", Wood: "w.holz", DarkWood: "w.nuss", Glass: "w.glas", Main: "w.schwarz", MainDark: "w.dunkel", MainLight: "w.stahl" };
+const WAFFEN = {
+  pistole: { datei: "Pistol_1", laenge: .205, griff: [-4, -4], hand: [6, -12] },
+  mp: { datei: "SubmachineGun_2", laenge: .62, griff: [-9, -18], hand: [128, 36] },
+  flinte: { datei: "Shotgun_2", laenge: 1.02, griff: [4, 2], hand: [172, 2] },
+  gewehr: { datei: "AssaultRifle2_1", laenge: .86, griff: [-4, -12], hand: [176, 44] },
+  jagd: { datei: "SniperRifle_6", laenge: 1.14, griff: [-14, -6], hand: [158, 4] } };
+const TEILE = {}, info = {};
+for (const [n, w] of Object.entries(WAFFEN)) { const M = fbx(path.join(HIER, "vorlagen/quaternius/waffen", w.datei+".fbx")), P = M.teile.flatMap(t => [...t.pos]), N = M.teile.flatMap(t => [...t.nor]), st = M.teile.flatMap(t => t.st); let lo = [9e9,9e9,9e9], hi = [-9e9,-9e9,-9e9]; for (let i = 0; i < P.length; i++) { const c = i%3; lo[c] = Math.min(lo[c], P[i]); hi[c] = Math.max(hi[c], P[i]); } const k = w.laenge/(hi[0]-lo[0]), my = n === "jagd" ? 0 : (lo[1]+hi[1])/2, um = p => [(p[0]-w.griff[0])*k, (p[1]-my)*k, (p[2]-w.griff[1])*k];
+  const z = neu(); for (let i = 0; i < st.length; i++) { if (!S0[st[i]]) throw new Error("Werkstoff fehlt: "+st[i]); dreieck(z, S0[st[i]], [0,1,2].map(e => um(P.slice(i*9+e*3, i*9+e*3+3))), [0,1,2].map(e => N.slice(i*9+e*3, i*9+e*3+3))); } TEILE[n] = z;
+  const spitze = [0, 0, 0, 0]; for (let i = 0; i < P.length; i += 3) if (P[i] > hi[0]-(hi[0]-lo[0])*.012) { spitze[0]++; spitze[3] += P[i+2]; } const r = v => +v.toFixed(4), x1 = (hi[0]-w.griff[0])*k, o = [], glas = []; for (let i = 0; i < st.length; i++) if (st[i] === "Glass") for (let e = 0; e < 3; e++) glas.push(um(P.slice(i*9+e*3, i*9+e*3+3)));
+  info[n] = { vorn: [r((w.hand[0]-w.griff[0])*k), 0, r((w.hand[1]-w.griff[1])*k)], lauf: [r(x1), 0, r((spitze[3]/spitze[0]-w.griff[1])*k)], kolben: r((lo[0]-w.griff[0])*k), oben: r((hi[2]-w.griff[1])*k), ...(glas.length ? { rohr: [0,1,2].map(c => r(glas.reduce((a, p) => a+p[c], 0)/glas.length)) } : {}) }; }
+const BILD = process.argv.find(q => q.startsWith("--bild="))?.slice(7);
+if (BILD) { fs.mkdirSync(BILD, { recursive: true }); for (const [n, z] of Object.entries(TEILE)) { const L = WAFFEN[n].laenge, I = info[n], m = (I.lauf[0]+I.kolben)/2, B = 900, H = 460, b = vorschau(z, MAT, B, H, { von: [m+.35*L, -2.1*L, .5*L], nach: [m, 0, .02], weit: 30 }); fs.writeFileSync(path.join(BILD, n+".png"), png(B, H, k => [0,1,2].map(q => srgb(1-Math.exp(-b[k*3+q]*1.6))))); } }
+const L = Object.entries(TEILE).map(([n, z]) => { const g = gruppen(z); return [n, umfeld(g, baum(flach(g)), .05)]; }), P = packe(L, 20000); fs.writeFileSync(path.join(HIER, "waffen.json"), JSON.stringify({ quelle: "Formen von Quaternius (CC0 1.0), umgebaut mit modelle/waffen.mjs", info, ...P })+"\n"); console.log("waffen.json", P.ni/3, "Dreiecke,", (P.daten.length/1e3).toFixed(0), "KB |", L.map(([n, g]) => n+":"+zahl(g)).join(" "), JSON.stringify(info));

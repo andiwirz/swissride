@@ -49,6 +49,7 @@ node --max-old-space-size=6000 modelle/abbiegen.mjs   holt Abbiegespuren, Busbuc
 node --max-old-space-size=6000 modelle/verkehrsmenge.mjs <Datei.gpkg>   packt die Verkehrszahlen des Bundes neu (Adresse der Datei, 102 MB, steht im Skript)
 node modelle/tiere.mjs       baut Kuh, Schaf und Ziege neu (30 s). Mit --bild=<Ordner> kuh nur Vorschaubilder eines Tiers
 node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s). Mit --bild=<Ordner> dazu Vorschaubilder
+node modelle/waffen.mjs      baut die fünf Waffen neu (Vorlagen in modelle/vorlagen/quaternius/waffen). Mit --bild=<Ordner> nur Vorschaubilder
 node modelle/perrons.mjs     holt alle Perrons der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/tankstellen.mjs holt alle Tankstellen und Ladestationen neu aus OpenStreetMap (eine Abfrage). Mit gespeicherter Antwort dahinter ohne Netz
@@ -72,7 +73,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*INSELN*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*BLUT*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SIGNALE*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BRUNNEN*/`, `/*BILDNACH*/`, `/*MENUE*/` in `haupt.js` (und `/*MENUE*/` für die Stile im Kopf von `rahmen.html`) und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*INSELN*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*BLUT*/`, `/*WAFFEN*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SIGNALE*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BRUNNEN*/`, `/*BILDNACH*/`, `/*MENUE*/` in `haupt.js` (und `/*MENUE*/` für die Stile im Kopf von `rahmen.html`) und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -85,7 +86,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/figur.js` | Figuren: Skelett, Bewegungen, Haltung aus Zielen für Hände und Füsse, Matrizen |
 | `quelle/zufuss.js` | Zu Fuss gehen, ein- und aussteigen, Autos übernehmen, andere Leute |
 | `quelle/lose.js` | Angefahrene Leute als lose Körper: Stoss, Flug, Schlittern, liegen bleiben oder aufstehen (`loWirf`, `loTakt`) |
-| `quelle/blut.js` | Blut beim Anfahren, ab Werk aus: Tropfen, Flecken, Lache (`bluTreff`, `bluSchritt`) |
+| `quelle/blut.js` | Blut beim Anfahren und bei Schüssen, ab Werk aus: Tropfen, Flecken, Lache (`bluTreff`, `bluSchuss`, `bluSchritt`) |
+| `quelle/waffen.js` | Waffen zu Fuss, ab Werk aus: ziehen, zielen, schiessen, Treffer, Haltung der Hände (`wfStrahl`, `wfSchuss`, `wfHaltung`) |
 | `quelle/tiere.js` | Kühe, Schafe, Ziegen: wo welche Herde weidet (`tiWahl`), Verhalten (`tiDenk`, `tiereTakt`), Kuhglocken |
 | `quelle/passanten.js` | Leute zu Fuss: Wegnetz aus Trottoirs, Streifen und Perrons (`psNetz`), Verhalten (`psDenk`, `psTakt`), wann Autos halten (`psFuerAuto`, `psImWeg`) |
 | `quelle/assistent.js` | Tempomat, Spurhalte- und Notbremsassistent, zwischen Eingabe und Fahrphysik (`asHilf`) |
@@ -164,6 +166,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/zaeune.mjs`, `modelle/schmal.mjs` | Verlauf der Zäune; schmale Strassen für Autos → `modelle/zaeune.json`, `modelle/schmal.json` (ODbL) |
 | `modelle/tiere.mjs` | eigene Tiere: Tabelle `TIERE`, Körper, Gelenke, Haltungen → `modelle/tiere.json` |
 | `modelle/basisfigur.mjs`, `modelle/passanten.mjs` | Figuren von Quaternius (CC0) lesen und umformen; vier Leute mit Kleidern zur Auswahl → `modelle/passanten.json` |
+| `modelle/waffen.mjs` | fünf Waffen nach Vorlagen von Quaternius (CC0) → `modelle/waffen.json` |
 | `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/tankstellen.mjs` | Tankstellen (Lage, Dach) und Ladestationen (Zahl, Leistung) → `modelle/tankstellen.json` (ODbL) |
@@ -794,9 +797,22 @@ Wunsch von Andi (`lose.js`, Namen beginnen mit `lo`, Zahlen in `LOSE`). Niemand 
 
 - Ab 5,2 m/s Aufprall (19 km/h, vom Zweirad 9 m/s) steht niemand mehr auf (`z.tot`), darunter schon. Die eigene Figur steht immer auf. Leute in der Nähe bleiben stehen und schauen (`psSchauen`).
 - Liegen bleiben höchstens 40, bis man 420 m weg ist. Der Verkehr hält vor ihnen, solange man näher als 120 m ist, sonst gäbe es Stau ohne Ende.
-- **Blut** (Wunsch von Andi, `blut.js`, Namen beginnen mit `blu`, Zahlen in `BLUT`): Schalter `o_blut` im Bereich «Welt», **ab Werk aus**. Ab 3 m/s Aufprall fliegen Tropfen mit dem Stoss und lassen Flecken, wer schlittert, zieht einen Streifen, unter Toten wächst eine Lache. Flecken trocknen in 90 s, höchstens 460 zugleich, beim Springen und Ausschalten sind sie weg. Nie bei der eigenen Figur und nicht bei Tieren; auf Autos und Kleidern bleibt nichts.
+- **Blut** (Wunsch von Andi, `blut.js`, Namen beginnen mit `blu`, Zahlen in `BLUT`): Schalter `o_blut` im Bereich «Welt», **ab Werk aus**. Ab 3 m/s Aufprall fliegen Tropfen mit dem Stoss und lassen Flecken, wer schlittert, zieht einen Streifen, unter Toten wächst eine Lache. Flecken trocknen in 90 s, höchstens 460 zugleich, beim Springen und Ausschalten sind sie weg. Nie bei der eigenen Figur; Tiere bluten nur bei Schüssen, nicht beim Anfahren. Auf Autos und Kleidern bleibt nichts.
 - Schwung kommt nur vom Fahrzeug, nie aus den Gelenken (`darf` in `loTakt`). Wurfweiten im Test: 50 km/h 12 m, 80 km/h 24 m. Nach Änderungen `node tests/lose.mjs`.
 - Bilder zum Prüfen: `gams.passanten.wirf` und `gams.blick` (Winkel in Radiant).
+
+## Waffen zu Fuss
+
+Wunsch von Andi (`waffen.js`, Namen beginnen mit `wf`, Tabelle `WAFFE`, Zahlen in `WF`). Schalter `o_waffen` im Bereich «Welt», **ab Werk aus**. Nur wer ausgestiegen ist, kann ziehen; andere Leute haben nie eine Waffe.
+
+- **Bedienung:** Q zieht und wechselt (nach der fünften weggesteckt), auch Mausrad. Linke Maustaste oder E schiesst, rechte zielt, I zielt auf Dauer, N lädt nach. Gamepad: LB, LT, RT. Handy: Knöpfe. `wfAbzug` merkt sich einen Druck, der kürzer ist als ein Bild.
+- **Treffer:** ohne Flugzeit. Zuerst von der Kamera aus (Fadenkreuz), dann von der Mündung dorthin: Was vor dem Lauf steht, fängt die Kugel. `wfStrahl` kennt Fahrzeuge, Leute, Tiere, Stämme, Häuser, Gelände und Röhren, aber keine Zäune, Hecken, Schilder und Leitplanken. Abgestellte Zweiräder zählen nur bis 1,05 m, sonst fing ein Velo Kugeln auf Kopfhöhe ab.
+- Wer getroffen ist, rennt davon oder fällt als loser Körper (`lose.js`). Mit eingeschaltetem Blut (Wunsch von Andi) spritzt es in Richtung der Kugel (`bluSchuss`), an eine Hauswand bis 3 m dahinter, Verletzte ziehen 14 s lang eine Tropfspur, unter Toten wächst eine Lache, auch bei Tieren. Wer den Schuss hört, flieht (`wfAngst`, höchstens 12 als volle Figur). Fahrzeuge bekommen nur Löcher im Blech, sie fahren weiter. Der Verkehr beachtet Schüsse nicht.
+- **Hände:** `wfHaltung` rechnet Waffe und Arme je Bild. Die eigene Figur hat dafür 30 Fingergelenke (`FINGER` in `figur.mjs`), die Leute zu Fuss nicht. `daumen` gilt nur für sie, der lokale Charakter beugt anders.
+- **Klang:** `schussBau` in `krach.js`, vorausgerechnet wie der Aufprall, erst geholt, wenn die Option an ist. Nur gemessen, nicht angehört.
+- **Modelle:** fünf aus dem «Ultimate Guns Pack» von Quaternius (CC0), umgefärbt, ohne Marken. Gezeichnet mit den Fahrzeugen; Einschüsse, Mündungsfeuer und Leuchtspur über den Shader vom Blut (Arten −2 bis −4).
+- Gemessen auf Andis PC: ein Schuss 0,3 bis 0,7 ms, Schrotflinte 2,9 ms (neun Kugeln).
+- Tests: `bedienung --nur=Waffen`, `einheiten` (Schüsse).
 
 ## Cockpit
 

@@ -70,6 +70,10 @@ button{cursor:pointer;touch-action:manipulation}
 #fehler{margin:14px 0 0;user-select:text;-webkit-user-select:text}
 #meldung{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 #meldung.an{opacity:1}
+#visier{position:fixed;left:50%;top:50%;width:0;height:0;z-index:3;pointer-events:none;--g:14px;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}#visier[hidden],#zielrohr[hidden],#waffe[hidden]{display:none}#visier i{position:absolute;background:#fff;width:2px;height:9px;left:-1px;top:calc(-9px - var(--g))}#visier i:nth-child(2){top:var(--g)}#visier i:nth-child(3),#visier i:nth-child(4){width:9px;height:2px;top:-1px;left:calc(-9px - var(--g))}#visier i:nth-child(4){left:var(--g)}#visier.trifft i{background:#ff4a3d}
+#zielrohr{position:fixed;inset:0;z-index:3;pointer-events:none;background:linear-gradient(#000,#000) 50% 50%/1.5px 84vmin no-repeat,linear-gradient(#000,#000) 50% 50%/84vmin 1.5px no-repeat,radial-gradient(circle at 50% 50%,transparent 41.4vmin,rgba(0,0,0,.75) 42.2vmin,#000 43vmin)}
+@media (max-width:560px){#waffe{left:auto!important;right:16px;bottom:auto!important;top:calc(var(--o) + 62px);transform:none!important;flex-direction:column;align-items:flex-end!important;gap:0!important}}
+#waffe{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;gap:12px;align-items:baseline;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.8)}#waffe span{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}.menue #waffe,.menue #visier,.menue #zielrohr{visibility:hidden}.nurwaffe,.nurgezogen{display:none}.fuss.waffen .nurwaffe,.fuss.gezogen .nurgezogen{display:block}
 #hinweis{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:var(--glas);padding:9px 16px;border-radius:6px;z-index:4;pointer-events:none;white-space:nowrap}#hinweis kbd{display:inline-block;min-width:24px;text-align:center;background:#fff;color:var(--tinte);border-radius:4px;padding:2px 7px;margin-right:6px;font:inherit;font-weight:700}.menue #hinweis,.menue #tankhin{visibility:hidden}
 #tankhin{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:4;background:#0b57a4;border:1px solid rgba(255,255,255,.55);border-radius:6px;padding:9px 16px;min-height:44px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}#tankhin:hover{background:#1267bd}#tankhin[hidden]{display:none}#tankhin kbd{display:inline-block;min-width:24px;text-align:center;background:#fff;color:var(--tinte);border-radius:4px;padding:2px 7px;margin-right:6px;font:inherit}
 .tacho #tank{display:flex;align-items:center;gap:9px}.tacho #tank[hidden]{display:none}#tank span{margin:0}#tank i{width:104px;height:11px;border-radius:3px;background:rgba(255,255,255,.28);box-shadow:0 1px 6px rgba(0,0,0,.5);overflow:hidden}#tank b{display:block;height:100%;background:#fff}#tank.knapp b{background:#ffb020}#tank.leer b{background:#ff4a3d}#tank.leer #tanktext{color:#ff8a80}
@@ -166,7 +170,8 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
     <label>Züge, Trams und Bahnübergänge <input id="o_zuege" type="checkbox" checked></label>
     <label>Leute zu Fuss <input id="o_leute" type="checkbox" checked></label>
-    <label><span>Blut beim Anfahren<small>Wenn Leute angefahren werden</small></span> <input id="o_blut" type="checkbox" autocomplete="off"></label>
+    <label><span>Blut beim Anfahren und bei Schüssen<small>Bei Menschen und beschossenen Tieren. Aus: nirgends Blut</small></span> <input id="o_blut" type="checkbox" autocomplete="off"></label>
+    <label><span>Waffen zu Fuss<small>Nach dem Aussteigen mit <span class="nurtaste">Q</span> ziehen, Maus zielt und schiesst</small></span> <input id="o_waffen" type="checkbox" autocomplete="off"></label>
     <label>Tiere auf den Weiden <input id="o_tiere" type="checkbox" checked></label>
     <details class="mehr"><summary>Mehr: Bäume, Gras, Zäune, Tafeln, Fahrleitungen</summary>
       <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
@@ -229,7 +234,10 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 <div class="wahl" id="wahl" role="group" aria-label="Fahrzeug"></div>
 <canvas id="karte" width="380" height="380" aria-label="Übersichtskarte"></canvas>
 <div id="stick" aria-hidden="true"><i></i></div>
-<div id="griffe" role="group" aria-label="Bedienung"><button type="button" data-tun="kamera" aria-label="Kamera wechseln">Kamera</button><button type="button" data-tun="hupe" id="g_hupe">Hupe</button><button type="button" data-taste="gas" id="g_voll">Sprint</button><button type="button" data-taste="bremse" id="g_brems">Bremse</button><button type="button" data-tun="steigen" id="g_steig">Aussteigen</button><button type="button" data-taste="hand" id="g_hand" hidden>Drift</button></div>
+<div id="griffe" role="group" aria-label="Bedienung"><button type="button" data-tun="kamera" aria-label="Kamera wechseln">Kamera</button><button type="button" data-tun="hupe" id="g_hupe">Hupe</button><button type="button" data-taste="gas" id="g_voll">Sprint</button><button type="button" data-taste="bremse" id="g_brems">Bremse</button><button type="button" data-tun="steigen" id="g_steig">Aussteigen</button><button type="button" data-taste="hand" id="g_hand" hidden>Drift</button><button type="button" data-tun="waffe" id="g_waffe" class="nurwaffe">Waffe</button><button type="button" data-tun="zielen" id="g_zielen" class="nurgezogen">Zielen</button><button type="button" data-taste="schuss" id="g_schuss" class="nurgezogen">Schuss</button></div>
+<div id="visier" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+<div id="zielrohr" aria-hidden="true" hidden></div>
+<div id="waffe" role="status" hidden><b id="waffename"></b><span id="patronen"></span></div>
 <button id="tankhin" type="button" hidden><kbd id="tanktaste" class="nurtaste">G</kbd> <span id="tankwas"></span></button>
 <div id="hinweis" role="status" hidden><kbd id="hinweistaste" class="nurtaste">F</kbd> <span id="hinweistun">Einsteigen</span>: <b id="hinweisname"></b></div>
 <div id="netzlos" role="status" hidden>Keine Internetverbindung. Neue Gegenden laden, sobald sie wieder da ist.</div>

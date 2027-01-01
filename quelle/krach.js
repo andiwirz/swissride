@@ -8,7 +8,23 @@ const KART = { // knautsch: Sekunden bei voller Wucht, kf: Tonlage der Knicke [g
   mast: { knautsch: .24, rate: 420, kf: [220, 2400], ka: [.070, .012], ring: [180, 1500, .28, 9], glas: .8, teile: 11, wumm: 1, rohr: 1 },
   planke: { knautsch: .30, rate: 330, kf: [240, 2600], ka: [.090, .013], ring: [210, 2100, .42, 16], glas: .15, teile: 8, wumm: .7, pfosten: 1 },
   rempler: { knautsch: .10, rate: 110, kf: [170, 900], ka: [.045, .012], ring: [140, 600, .10, 5], glas: 0, teile: 1, wumm: .8, weich: 1 } };
+/* Schüsse (waffen.js), ebenfalls gerechnet: der Knall (Druckstoss und Rauschen), der Verschluss, danach der Rückwurf von Häusern und Hängen. knall: Sekunden, tief: Hz, hell: Hz, hall: Anteil, mech: Schläge des Verschlusses [Sekunden, Stärke] */
+const SCHUSS = {
+  schuss_pistole: { knall: .045, tief: 150, hell: 3600, hall: .45, dauer: 1.1, mech: [[.055, .10], [.085, .07]] },
+  schuss_mp: { knall: .034, tief: 170, hell: 3900, hall: .30, dauer: .8, mech: [[.030, .10], [.052, .08]] },
+  schuss_flinte: { knall: .085, tief: 88, hell: 2300, hall: .62, dauer: 1.6, mech: [[.42, .16], [.56, .18]] },
+  schuss_gewehr: { knall: .050, tief: 120, hell: 4600, hall: .52, dauer: 1.4, mech: [[.032, .07], [.060, .06]] },
+  schuss_jagd: { knall: .075, tief: 84, hell: 5200, hall: .85, dauer: 2.4, mech: [[.62, .12], [.78, .10], [.90, .13]] },
+  schuss_laden: { knall: 0, tief: 0, hell: 0, hall: .05, dauer: .7, mech: [[.02, .5], [.16, .32], [.34, .6]] } };
+function schussBau(art, saat, sr) {
+  const K = SCHUSS[art], N = Math.round(sr*K.dauer), L = new Float32Array(N), R = new Float32Array(N), X = new Float32Array(N); let z = saat*2654435761>>>0 || 1; const zu = () => { z = z+0x6D2B79F5>>>0; let t = Math.imul(z^z>>>15, 1|z); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }, zz = () => zu()*2-1, zw = (a, b) => a+(b-a)*zu();
+  if (K.knall) { let l1 = 0, l2 = 0, p = 0; const a1 = 1-Math.exp(-6.2832*K.hell*zw(.92, 1.08)/sr), a2 = 1-Math.exp(-6.2832*K.hell*.16/sr), f0 = K.tief*zw(.94, 1.06); for (let i = 0; i < N; i++) { const t = i/sr, n = zz(); l1 += a1*(n-l1); l2 += a2*(n-l2); p += 6.2832*f0*(1+2.2*Math.exp(-t*60))/sr; const an = Math.min(1, i/(.00025*sr)); X[i] = an*((n-l1)*.75*Math.exp(-t/.0035)+l1*1.9*Math.exp(-t/(K.knall*.42))+l2*3.4*Math.exp(-t/K.knall)+Math.sin(p)*.95*Math.exp(-t/(K.knall*1.25))); } for (let i = 0; i < N; i++) X[i] = Math.tanh(X[i]*1.9); }
+  const M = new Float32Array(N); for (const [t0, a] of K.mech) for (let k = 0; k < 7; k++) { const i0 = (t0+zu()*.009)*sr|0, f = 900*(5.5)**zu(), q = zw(.004, .016), w = 6.2832*f/sr, v = a*zw(.35, 1)*.55; for (let i = i0, j = 0; i < N && j < q*6*sr; i++, j++) M[i] += Math.sin(w*j)*v*Math.exp(-j/(q*sr))+zz()*v*.55*Math.exp(-j/(.0016*sr)); } // Metall auf Metall: viele kurze Teiltöne, keiner allein
+  for (let i = 0; i < N; i++) { L[i] = X[i]+M[i]; R[i] = X[i]+M[i]*.8; }
+  { const W = [[.011, .34, .6], [.019, .28, .5]]; for (let k = 0; k < 64; k++) { const t = .03+(K.dauer*.72)*(k/64)**1.5+zu()*.012; W.push([t, .42*Math.exp(-t*2.6)*(zu() < .5 ? -1 : 1)*zw(.5, 1), .34*Math.exp(-t*2.2)+.035]); } if (K.hall > .4) for (const t of [zw(.26, .38), zw(.52, .74)]) W.push([t, .30*Math.exp(-t*1.1), .10]); let nr = 0; for (const [t, a, c] of W) { const d = t*sr|0, Z_ = nr++&1 ? R : L, Z2 = Z_ === R ? L : R; let q = 0; for (let i = d; i < N; i++) { q += c*(X[i-d]-q); const v = q*a*K.hall; Z_[i] += v; Z2[i] += v*.45; } } }
+  let m = 0; for (let i = 0; i < N; i++) { const aus = Math.min(1, (N-i)/(.08*sr)); L[i] *= aus; R[i] *= aus; m = Math.max(m, Math.abs(L[i]), Math.abs(R[i])); } for (let i = 0; i < N; i++) { L[i] *= .95/m; R[i] *= .95/m; } return [L, R]; }
 function krachBau(art, wucht, saat, sr) {
+  if (SCHUSS[art]) return schussBau(art, saat, sr);
   const K = KART[art], S = KTON, N = Math.round(sr*(K.weich ? .8 : 1.3+1.3*wucht)), M = new Float32Array(N), D = new Float32Array(N), G = new Float32Array(N), GD = new Float32Array(N); let z = saat*2654435761>>>0 || 1; // M, D: Mitte und Seite des Blechs (wird übersteuert), G, GD: Scherben und Teile
   const zu = () => { z = z+0x6D2B79F5>>>0; let t = Math.imul(z^z>>>15, 1|z); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }, zz = () => zu()*2-1, zw = (a, b) => a+(b-a)*zu(), lg = (a, b) => a*(b/a)**zu();
   const ton = (A, B, t0, f, aus, a, pan, gleit = 0, an = .0004) => { if (f > sr*.42) return; let i = Math.max(0, t0*sr|0), p = 0; const d = .001**(1/(aus*sr)), g = Math.exp(-1/(aus*.25*sr)), n = Math.min(N, i+aus*1.15*sr|0), i0 = i, na = an*sr; let e = a, h = gleit; for (; i < n; i++) { p += 6.283185*f*(1+h)/sr; const y = Math.sin(p)*e*((i-i0) < na ? (i-i0)/na : 1); A[i] += y; B[i] += y*pan; e *= d; h *= g; } };
