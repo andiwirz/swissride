@@ -42,6 +42,7 @@ node modelle/zaeune.mjs      holt alle Zäune der Schweiz neu aus OpenStreetMap 
 node --max-old-space-size=6000 modelle/schmal.mjs   holt neu, welche schmalen Strassen für Autos sind (eine Abfrage)
 node --max-old-space-size=8000 modelle/wegnetz.mjs    holt das Strassennetz für die Navigation neu (elf Abfragen)
 node --max-old-space-size=8000 modelle/schilder.mjs   rechnet Ortstafeln, Wegweiser, Stop und Kein Vortritt neu (vier Abfragen dazu, 12 s)
+node --max-old-space-size=9000 modelle/signale.mjs   rechnet Signale, Bodenwellen, Velostreifen und Trottoirs neu (elf Abfragen, mit Ordner dahinter aus gespeicherten Antworten, 13 s)
 node modelle/fahrleitung.mjs holt neu, welche Gleise laut OpenStreetMap keine Fahrleitung haben (eine Abfrage)
 node --max-old-space-size=6000 modelle/fahrstreifen.mjs   holt Spurzahl und Einbahnen neu. Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
 node --max-old-space-size=6000 modelle/abbiegen.mjs   holt Abbiegespuren, Busbuchten und Ausweichstellen neu (OpenStreetMap). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
@@ -51,6 +52,8 @@ node modelle/passanten.mjs   baut die vier Figuren der Leute zu Fuss neu (15 s).
 node modelle/perrons.mjs     holt alle Perrons der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/hoefe.mjs       holt alle Bauernhöfe der Schweiz neu aus OpenStreetMap (eine Abfrage)
 node modelle/tankstellen.mjs holt alle Tankstellen und Ladestationen neu aus OpenStreetMap (eine Abfrage). Mit gespeicherter Antwort dahinter ohne Netz
+node modelle/brunnen.mjs     holt alle Brunnen neu aus OpenStreetMap (eine Abfrage). Mit gespeicherter Antwort dahinter ohne Netz
+node modelle/ortsbilder.mjs  schreibt die Farben bekannter Häuser neu (Tabelle im Skript, bis jetzt das Städtli Werdenberg)
 node modelle/saeulen.mjs     baut Zapfsäulen, Ladesäulen, Zapfhahn und Stecker neu. Mit --bild=<Ordner> nur Vorschaubilder
 node modelle/paesse.mjs      holt die sechs Passstrassen neu (OpenStreetMap, Lage und Höhen von swisstopo). Mit Ordner dahinter werden Antworten gespeichert und wiederverwendet
 node modelle/hausfarben.mjs <osm.json> <fotos.json>   verpackt die echten Hausfarben (Listen in modelle/privat/fassaden, nur lokal)
@@ -69,7 +72,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 
 | Datei | Inhalt |
 |---|---|
-| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BILDNACH*/`, `/*MENUE*/` in `haupt.js` (und `/*MENUE*/` für die Stile im Kopf von `rahmen.html`) und prüft die Syntax |
+| `bau.mjs` | Bau-Skript. Ersetzt `/*PHYSIK*/`, `/*NATURTON*/`, `/*SCHADEN*/`, `/*UEBERSCHLAG*/`, `/*WISCHER*/`, `/*LENKRAD*/`, `/*FAHRZEUG*/`, `/*EBIKE*/`, `/*EIGENHAUS*/`, `/*NETZ*/`, `/*PFOSTEN*/`, `/*LIEGT*/`, `/*BRUECKEN*/`, `/*STEGE*/`, `/*DURCHFAHRT*/`, `/*TUNNEL*/`, `/*STRASSENBETT*/`, `/*TROTTOIR*/`, `/*INSELN*/`, `/*DACH*/`, `/*PLANKEN*/`, `/*GLEISE*/`, `/*ZUEGE*/`, `/*UEBERGANG*/`, `/*BAUMSCHNITT*/`, `/*HECKEN*/`, `/*ZAUN*/`, `/*LEITUNG*/`, `/*STRASSENZEUG*/`, `/*FAHRSTREIFEN*/`, `/*ABBIEGEN*/`, `/*MENGE*/`, `/*SCHILDER*/`, `/*AMPELN*/`, `/*FAHRDATEN*/`, `/*FIGUR*/`, `/*PARK*/`, `/*KOERPER*/`, `/*SPUREN*/`, `/*ECHTZEIT*/`, `/*WETTER*/`, `/*VERKEHR*/`, `/*ZUFUSS*/`, `/*LOSE*/`, `/*BLUT*/`, `/*TIERE*/`, `/*PASSANTEN*/`, `/*ASSISTENT*/`, `/*TASTEN*/`, `/*GLOCKEN*/`, `/*SUCHE*/`, `/*TOUREN*/`, `/*RENNEN*/`, `/*COCKPIT*/`, `/*LADEBALKEN*/`, `/*RADIO*/`, `/*NAVI*/`, `/*WEGWEISER*/`, `/*SIGNALE*/`, `/*SPIEGEL*/`, `/*TANKEN*/`, `/*BRUNNEN*/`, `/*BILDNACH*/`, `/*MENUE*/` in `haupt.js` (und `/*MENUE*/` für die Stile im Kopf von `rahmen.html`) und prüft die Syntax |
 | `quelle/rahmen.html` | HTML und CSS, Startmenü, Einstellungen |
 | `quelle/kopfteil.js` | Adressen der Dienste, Sprungziele `ORTE`, Abrufe (`holeJson`, `nochmal`), gemerkte Werte, Ladeanzeige |
 | `quelle/haupt.js` | Hauptprogramm: WebGPU, Luftbild, Gelände, 3D-Kacheln, Kamera, Bildaufbau, Qualität, Ton-Anbindung |
@@ -82,6 +85,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/figur.js` | Figuren: Skelett, Bewegungen, Haltung aus Zielen für Hände und Füsse, Matrizen |
 | `quelle/zufuss.js` | Zu Fuss gehen, ein- und aussteigen, Autos übernehmen, andere Leute |
 | `quelle/lose.js` | Angefahrene Leute als lose Körper: Stoss, Flug, Schlittern, liegen bleiben oder aufstehen (`loWirf`, `loTakt`) |
+| `quelle/blut.js` | Blut beim Anfahren, ab Werk aus: Tropfen, Flecken, Lache (`bluTreff`, `bluSchritt`) |
 | `quelle/tiere.js` | Kühe, Schafe, Ziegen: wo welche Herde weidet (`tiWahl`), Verhalten (`tiDenk`, `tiereTakt`), Kuhglocken |
 | `quelle/passanten.js` | Leute zu Fuss: Wegnetz aus Trottoirs, Streifen und Perrons (`psNetz`), Verhalten (`psDenk`, `psTakt`), wann Autos halten (`psFuerAuto`, `psImWeg`) |
 | `quelle/assistent.js` | Tempomat, Spurhalte- und Notbremsassistent, zwischen Eingabe und Fahrphysik (`asHilf`) |
@@ -103,6 +107,8 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/tunnel.js` | Tunnel, Unterführungen und Galerien: Höhenlinie, Portale, Röhren, Verzweigungen, Loch im Gelände, Kollision, Licht |
 | `quelle/strassenbett.js` | Ebenes Strassenbett mit Böschung: Höhen je Strasse (`sbRechne`, `sbGlatt`, `sbKnoten`), eingerechnet wird es im Arbeiter (`bett`) |
 | `quelle/trottoir.js` | Trottoirs: Verlauf je Strassenseite, Ecken, Randstein und Belag, Höhe für Räder und Füsse (`gwHoehe`) |
+| `quelle/inseln.js` | Verkehrsinseln: Körper, Tafel, Platz daneben für den Verkehr |
+| `quelle/brunnen.js` | Brunnen: Platz suchen, Formen, Wasser |
 | `quelle/dach.js` | Dächer als fester Boden: `dachHoehe`, `hausdach` |
 | `quelle/leitplanken.js` | Leitplanken an Autobahnen, Autostrassen und Rampen, dazu an Bergstrassen am Hang |
 | `quelle/bruecken.js` | Brücken: eigene Platten, wo swisstopo keine hat, Pfeiler; Hilfen für Linien (`aufLinie`, `laenge`, `lotAuf`) |
@@ -123,6 +129,7 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `quelle/touren.js` | Eigene Touren: GPX lesen, Linie am Boden, Höhenprofil, letzte Touren |
 | `quelle/navi.js`, `quelle/navirechner.js` | Navigation: Anzeige, Ansagen, neu rechnen; Routensuche in einem eigenen Arbeiter |
 | `quelle/wegweiser.js` | Ortstafeln, Wegweiser, Vorwegweiser, Stop und Kein Vortritt: aufstellen, Texte zeichnen, Linien am Boden |
+| `quelle/signale.js` | Weitere Signale (Hauptstrasse, Einbahn, Verbote, Gefahren), Bodenwellen, Velostreifen, Trottoirs nach OpenStreetMap |
 | `quelle/rennen.js` | Passfahrten auf Zeit: Uhr, Zwischenzeiten, Bestenliste, Geisterauto |
 | `quelle/cockpit.js` | Bildschirm hinter dem Lenkrad: Drehzahl, Tempo, Karte, Limite (`ckMalen`) |
 | `quelle/spiegel.js` | Rückspiegel: drei Kameras nach hinten (`rsPlan`, `rsMalen`) |
@@ -160,9 +167,12 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 | `modelle/perrons.mjs` | Umrisse der Perrons → `modelle/perrons.json` (ODbL) |
 | `modelle/hoefe.mjs` | Standorte der Bauernhöfe → `modelle/hoefe.json` (nur Orte, ODbL) |
 | `modelle/tankstellen.mjs` | Tankstellen (Lage, Dach) und Ladestationen (Zahl, Leistung) → `modelle/tankstellen.json` (ODbL) |
+| `modelle/brunnen.mjs` | Lage, Form und Grösse der Brunnen → `modelle/brunnen.json` (ODbL) |
+| `modelle/ortsbilder.mjs` | Häuser in ihren echten Farben, nach Lage → `modelle/ortsbilder.json` |
 | `modelle/saeulen.mjs` | eigene Zapfsäulen, Ladesäulen, Zapfhahn, Stecker → `modelle/saeulen.json` |
 | `modelle/hecken.mjs`, `modelle/strassen.mjs`, `modelle/ampeln.mjs`, `modelle/bahnuebergaenge.mjs`, `modelle/fahrleitung.mjs` | packen OpenStreetMap-Daten in gleichnamige `.json` in `modelle/` (im Repo, ODbL) |
 | `modelle/wegnetz.mjs`, `modelle/schilder.mjs` | Strassennetz mit Namen, Einbahnen und Abbiegeverboten → `modelle/wegnetz.json`; Tafeln mit Ortsnamen → `modelle/schilder.json` (beide ODbL) |
+| `modelle/signale.mjs` | Signale, Bodenwellen, Velostreifen und Trottoirs je Strassenseite → `modelle/signale.json` (ODbL) |
 | `modelle/fahrstreifen.mjs` | Spurzahl und Einbahnen → `modelle/fahrstreifen.json` (ODbL) |
 | `modelle/abbiegen.mjs` | Spuren je Richtung mit Pfeilen, Busbuchten, Ausweichstellen → `modelle/abbiegen.json` (ODbL) |
 | `modelle/verkehrsmenge.mjs` | Fahrzeuge je Tag und Strasse, Verlauf über den Tag → `modelle/verkehrsmenge.json` (ARE, CC BY) |
@@ -193,11 +203,11 @@ Name, Untertitel, Heimatort und Dateiname stehen in `einstellungen.json`. Nach j
 - Messwerte, Schneehöhen und nachts die Wärmestrahlung des Himmels von MeteoSchweiz: `data.geo.admin.ch`, nur wenn «Wetter und Uhrzeit wie gerade am Ort» an ist.
 - Höhen für GPX-Dateien ohne Höhenangaben: Profildienst `api3.geo.admin.ch` (höchstens 200 Punkte).
 - Draco-Entpacker: `cdn.jsdelivr.net`.
-- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons, Zäune, schmale Autostrassen, Tankstellen, Ladestationen, Abbiegespuren, Busbuchten und Ausweichstellen: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
+- Hecken, Ampeln, Lampen, Streifen, Tempolimiten, Ausrüstung der Bahnübergänge, Gleise ohne Fahrleitung, Perrons, Zäune, schmale Autostrassen, Tankstellen, Ladestationen, Brunnen, Abbiegespuren, Busbuchten, Ausweichstellen, Verbote, Bodenwellen und Velostreifen: OpenStreetMap, einmal geholt und eingepackt, siehe «Daten aus OpenStreetMap».
 - Farben einzelner Häuser: OpenStreetMap und freie Strassenfotos (Panoramax, KartaView), einmal ausgewertet und eingepackt, siehe «Hausfarben im ganzen Land».
 - Verkehrsmenge je Strasse: Verkehrsmodell des Bundes (ARE), einmal geholt und eingepackt, siehe «Verkehrsmenge».
 
-Erfunden (nicht in den Daten): Fassaden, Farben (ausser bei den Häusern in `hausfarben.json`), Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln, Zahl und genauer Platz der Zapfsäulen, Tankdeckel, Preise, Tankstand am Anfang.
+Erfunden (nicht in den Daten): Fassaden, Farben (ausser bei den Häusern in `hausfarben.json`), Markierungen, Randsteine, Geländer, Leitpfosten, Leitplanken, Brückenpfeiler, Höhenverlauf und Form der Tunnel, Stützen unter Dächern, Schotter und Schwellen, Standort und Bauart der Fahrleitungsmasten, Randsteine und Belag der Trottoirs, Standort der meisten Signale, Form der Bodenwellen, das Wetter und die Schneegrenze, die Tiere und wo sie stehen, die Leute, Verkehr, Züge und Trams samt Fahrplan, Bauart der meisten Zäune, Schaltzeiten der Ampeln, Zahl und genauer Platz der Zapfsäulen, Aussehen der Brunnen und bei den meisten die Bauart, Tankdeckel, Preise, Tankstand am Anfang.
 
 ## Abrufe und Störungen
 
@@ -224,9 +234,10 @@ Wunsch von Andi: Alles soll da sein, bevor man losfährt, dafür darf ein Balken
 Wunsch von Andi: im Stil von GTA (`menue.js`, Namen beginnen mit `mn`). **Nur der Stil, keine Schrift, kein Zeichen und kein Bild daraus.** Die Bilder sind eigene: Aufnahmen aus dem Spiel mit eigenen Fahrzeugen, von `menubilder.mjs` in eine Zeichnung verwandelt. Sie stehen als Stile im Kopf der Seite und sind darum da, bevor der Rest geladen ist.
 
 - **Bereiche:** Freie Fahrt, Passrennen, Touren, Garage, Einstellungen (`mnSeite`, `#laden[data-seite]`). «Losfahren», Ladebalken und Fahrzeug stehen immer unten. Solange geladen wird, darf man alles schon wählen (`mnFrueh` merkt sich sogar Klicks vor dem Start des Programms).
-- **Einstellungen gibt es nur einmal:** `#panel` wandert ins Menü und beim Schliessen zurück. Jede Einstellung gehört in eine `.gruppe` in `rahmen.html`; im Menü zeigt `mnGruppe` eine davon, im Spiel stehen alle untereinander. Was nur im Spiel Sinn hat, bekommt die Klasse `nurspiel`.
+- **Einstellungen gibt es nur einmal:** `#panel` wandert ins Menü und beim Schliessen zurück. Sieben Bereiche (Wunsch von Andi): Fahrt, Fahren, Welt, Grafik, Ton, Steuerung, Info. Links wählt man (`#pnav`, auf schmalen Bildschirmen oben), rechts steht einer davon (`mnGruppe`), im Menü und im Spiel gleich. Jede Einstellung gehört in eine `.gruppe` in `rahmen.html`, seltene in deren `details.mehr` («Mehr: …»), Erklärungen in ein `small`. Was nur im Spiel Sinn hat, bekommt die Klasse `nurspiel`. Tests gehen mit `hin(p, Kennung)` zuerst an die richtige Stelle.
 - **Garage:** Das Fahrzeug ist das echte 3D-Bild dahinter, `kamera` rückt es neben die Liste. Die Werte rechnet `fahrwerte`.
 - **Pause:** Escape, M oder Start am Gamepad. Dahinter sieht man die Landschaft statt der Bilder (Klasse `pause`).
+- **Alles steht still** (Wunsch von Andi), sobald Menü oder Einstellungen offen sind (`ruhAn`): eigenes Fahrzeug, Verkehr, Züge, Leute, Tiere, Wetter, Uhren, Ton. Beim Schliessen geht es mit demselben Tempo weiter. Solange noch geladen wird und 0,9 s nach einem Wechsel des Fahrzeugs läuft es. Ändert man etwas, läuft jeder Schritt einmal (`ruhNeu`), damit Schalter sofort wirken. Neue Abläufe, die Zeit zählen, müssen `ruhAn` beachten.
 - **Pfeile und Gamepad:** `mnGeh` springt zum nächsten Feld in dieser Richtung, links und rechts verstellen Regler und Auswahlen.
 - Ein neuer Ort beendet Tour und Passrennen.
 - **Drosseln** (`verdeckt` in `haupt.js`): Verdecken die Bilder die Landschaft ganz und ist alles geladen, wird sie nur viermal je Sekunde gezeichnet. Gemessen auf Andis PC im Hauptmenü: 14 statt 52 W. In Garage und Pause läuft alles normal.
@@ -296,6 +307,8 @@ Standort und Höhe kommen von swisstopo, die Art ist gewürfelt (`art` im Shader
 
 **Freie Strassen** (Wunsch von Andi): Über Fahrbahnen bleiben 4,5 m frei, über Wegen 2,5 m (`SCHNITT` in `baumschnitt.js`). swisstopo kennt nur Ort und Höhe des Baums, die erfundene Krone hing sonst bis auf die Autos. `schnittSchritt` rechnet je Baum den Abstand zur Fahrbahn, die nötige Höhe über dem Stammfuss (am Hang mehr oder weniger) und die Richtung zur Strasse aus und legt sie in den zweiten Teil von `baumB` (ab `BMAX`). `schnitt` im Shader hebt Äste und Laub auf dieser Seite an; zu kleine Bäume werden dort schmaler. Wie tief eine Art hängt, steht als `krone` in `baeume.json` (rechnet `baeume.mjs` aus). Gilt für die Modelle, nicht für die Fernbilder. Stamm und Wurzelanläufe bleiben stehen (`ast` und `fuss` in `schnitt`): Ohne `fuss` hielt der Shader die Anläufe für Äste und zog sie als Zacken in die Höhe.
 
+**Bäume auf dem Trottoir** (Wunsch von Andi): `schnittOrt` rückt sie hinter die Trottoirkante und aus den Ecken heraus, höchstens ein paar Meter; der Stamm streckt sich mit den gehobenen Ästen, sonst entstanden senkrechte Fäden.
+
 **Bäume auf der Strasse:** Die Baumdaten sind oft älter als die Strasse. Steht ein Stamm mehr als 80 cm innerhalb des Fahrbahnrands oder ragt er durch eine Brücke, fällt der Baum weg (freie Höhe −1, `waldC` übergeht ihn).
 
 **Platz für Bäume:** `BMAX` (524 288) reicht auf «Maximal» in waldreichen Gegenden nicht für 6 km im Umkreis. `baumPlatz` gibt dann die fernsten Kacheln frei und verkürzt die Sichtweite (`eng` am `Satz`), bis wieder Luft ist. Vorher galten Kacheln ohne Platz als geladen: Wer nach einigen Kilometern dort ankam, fuhr durch kahlen Wald.
@@ -314,6 +327,24 @@ Die Vektorkacheln liefern nur die Mittellinie. `breite` im Arbeiter kombiniert d
 
 Danach gleicht `angleichen` in `netz.js` die Breiten an: Zwei Linien derselben Strasse gehen über 18 m ineinander über, kurze Stücke und Brücken übernehmen die Breite der Nachbarn. `eckenPlan` rundet Einmündungen aus. `l.kl` ist die obere Grenze der Klasse (0 = unbekannt).
 
+## Verkehrsinseln
+
+Wunsch von Andi (`inseln.js`, Namen beginnen mit `vi`, Zahlen in `VINSEL`; gesucht wird in `inseln` im Arbeiter, Zahlen in `INSEL`). Schalter `o_weg`, Tafeln `o_zeug`.
+
+- **Bekannt** aus der amtlichen Vermessung: geschlossene Umrisse, rundum Fahrbahn, höchstens 5,5 m breit. Verworfen wird, was eine Schrift, eine Grundstücksgrenze oder ein Streifen am Rand ist. Wo die Vermessung leer ist (Locarno), gibt es keine.
+- `inselBreite` zählt die Insel zur Fahrbahn, sonst endete die Strasse an ihr. `l.ins` sagt dem Verkehr, wo er vorbeimuss (`viSpur`), überholt wird dort nicht.
+- Randstein wie beim Trottoir, innen Belag oder Grün nach dem Luftbild, dazu die Tafel «Hindernis rechts umfahren».
+- Abbiegebogen beulen an Inseln aus oder beginnen früher (`viBogen`, `viAus`). Gemessen in je 30 s: Winterthur höchstens 0,1 m über dem Stein, an einer Kreuzung in Gams fährt in etwa jedem zweiten Lauf eines von 32 Autos bis 1 m darüber. Inseln in Kreuzungen, die an einem Trottoir hängen, fehlen. Mittellinien laufen vereinzelt bis an die Insel.
+
+## Einmündungen
+
+Wunsch von Andi. Der Arbeiter misst mit dem Auftrag `ecken` in der Vermessung, wie gross der Bogen an jeder Ecke ist und ob das Trottoir über die Seitenstrasse läuft (`ECKMASS`). Vorher galten feste Halbmesser, breite Trichter fehlten.
+
+- `eckMass`, `eckenMessen`, `legTeile` und `eckenBreit` in `netz.js`: breite Mündungen, Randlinien hören davor auf (`eckenSchnitt`).
+- `l.ueb`: Das Trottoir geht durch, mit abgesenktem Stein. Wer hinausfährt, hat dort keinen Vortritt.
+- `messer()` verteilt Breiten und Ecken auf zwei Arbeiter. Beim Laden wird eine Ecke erst gerechnet, wenn keine Strasse mehr gemessen wird, und bis zu acht Aufträge gehen zugleich weg (`eckFlug`): Sonst dauerte das Laden in Zürich doppelt so lang.
+- **Striche der Mittellinie** rechnet `takt` in `wege.wgsl`: An jedem Ende einer Linie liegt eine Lücke, darum stossen zwei Kacheln nicht mehr mit halben oder doppelten Strichen zusammen.
+
 ## Fahrstreifen
 
 Wunsch von Andi (`fahrstreifen.js`, Namen beginnen mit `fs`, Zahlen in `FSTR`). Die Vektorkacheln kennen keine Spurzahl, und viele Einbahnen fehlen darin (gesehen in Buchs). Beides kommt aus OpenStreetMap und wird der nächsten gleich gerichteten Linie zugeordnet (`fsBestimme`).
@@ -326,6 +357,8 @@ Wunsch von Andi (`fahrstreifen.js`, Namen beginnen mit `fs`, Zahlen in `FSTR`). 
 ## Abbiegespuren und Buchten
 
 Wunsch von Andi (`abbiegen.js`, Namen beginnen mit `ab`, Zahlen in `ABB`). `modelle/abbiegen.json` hat 15 218 Strassenstücke mit Spuren je Richtung (rund 12 000 davon mit Pfeilen), 4838 Ausweichstellen und 298 Busbuchten. Haltebuchten für Autos kennt OpenStreetMap nicht.
+
+- **Busbuchten** (Wunsch von Andi): Die 298 aus OpenStreetMap sind nur ein kleiner Teil. swisstopo nennt in den Vektorkacheln jeden Haltepunkt samt Strassenseite (`stop_position`, `e.haltepunkte`). `haltebuchten` im Arbeiter (Zahlen in `HALT`) schaut dort nach: Weicht der Fahrbahnrand in der Vermessung zurück, oder liegt im Luftbild eine gelbe Linie, die hin und her geht? Nur dann entsteht eine Bucht in der gemessenen Länge und Tiefe (`l.halte`, `l.hz` ist die zusätzliche Breite). Das Trottoir liegt von selbst dahinter. Liegt die gelbe Linie auf der Fahrbahn, wird nur sie gezeichnet (`tief` 0). Eine Haltestelle ohne beides bleibt, wie sie ist. Von Auge verglichen an rund 40 Haltepunkten in elf Kantonen: Die Buchten stimmen, im Schatten und unter Bäumen fehlt die aufgemalte Linie oft.
 
 - `l.abb` an der Linie: Spuren je Punkt in und gegen die Linienrichtung (`h`, `r`, weich über 12 m), Breite der Buchten (`bl`, `br`), Abschnitte `S` mit Pfeilen von links nach rechts (1 links, 2 geradeaus, 4 rechts, zusammengezählt). **`abb`, nicht `ab`**: `l.ab` gehört dem Tunnel.
 - Gebaut wird nur, wo die gemessene Breite reicht (2,45 m je Spur), sonst bleibt die Strasse, wie sie war. An den Enden einer Linie sucht `abBestimme` etwas weiter innen, sonst fand es schon das nächste Stück.
@@ -385,6 +418,18 @@ Wunsch von Andi: Farben in der ganzen Schweiz und in Liechtenstein nach frei ver
 - **So wurde gelesen** (Skripte in `modelle/privat/fassaden`): Standort und Richtung des Fotos, dazu die Hausformen von swisstopo; die Dachlinie im Bild richtet beides aufeinander aus. Himmel, Laub, Strasse und Schatten fallen weg, der Farbstich wird je Fahrt aus allen hellen Wänden geschätzt. Fahrten, deren Kompass der Fahrtrichtung widerspricht, sind weggelassen.
 - **Genauigkeit:** Zufallsbögen von Auge geprüft: rund drei von vier Farben aus Fotos stimmen (37 von 48). Dasselbe Haus aus zwei unabhängigen Fahrten liegt im Mittel 5,6 auseinander (Farbton in Lab, 396 Häuser), zufällig vertauschte 11,0. Helligkeit ist unsicherer als der Farbton. Blaue Ablesungen sind ganz weggelassen: Sie waren fast immer weisse Wände im Schatten. Die Angaben in OpenStreetMap stimmen auch nicht immer.
 - Neue Bilder: Listen neu erzeugen, `node modelle/hausfarben.mjs`, bauen, `npm run einheiten`.
+
+## Ortsbilder
+
+Wunsch von Andi: das Städtli Werdenberg in seinen echten Farben. `modelle/ortsbilder.mjs` nennt Häuser nach ihrer Lage: Wand, Sockel, Rahmen, Schindeln, Riegel, Laden, Stockwerke, auf Wunsch je Seite anders (`seiten` mit Kurs, `hausSeiten`). Die Angaben sind von Fotos abgelesen, die Bilder nur angesehen und nicht drin. Sie gehen allen anderen Farben vor, auch den privaten (`hausBild`). `zierWert` packt die Verzierungen für `hausC` im Shader: immer beide ändern. Öffentlich: nur Orte mit Schauwert eintragen, nie Häuser in der Nähe privater Adressen. Grenzen: Die Hausformen bleiben jene von swisstopo, Malereien sind nur angedeutet, die Seitengasse im Norden ist geraten.
+
+## Fenster
+
+`wandFelder` im Arbeiter fasst die Dreiecke einer Wand zusammen und gibt jeder Ecke ihre Breite und ihre Art mit (oberes Wort der Hausnummer: Bit 16 bis 27 Breite, 28 rechteckig, 29 Wand, 30 schmale Kante, 31 Vordach). Der Shader teilt die Fenster auf die ganze Wand auf: keine halben Fenster an Ecken, keine auf Dachkanten. Wer `U[i+5]` liest, muss mit `& 65535` an die Nummer.
+
+- **Unter Dachschrägen** (Wunsch von Andi): `wandUmriss` legt zwei Geraden innen an die Oberkante der Wand, auch bei schiefen Giebeln. Der Shader zeichnet ein Fenster samt Läden nur, wenn es ganz darunter passt, im Giebel eines unter der Spitze.
+- **Hinter Anbauten:** `wandVerdeckt` sucht Wände, die auf dieser Wand enden und an der äusseren Ecke weitergehen. Dort gibt es keine Fenster, die der Anbau halb verdecken würde. Gilt nur bei gerader Oberkante, für Giebel mit Anbau ist im Eckenformat kein Platz (rund jeder sechste Fall).
+- **Normale gepackt:** Bei Wänden steht in den vier Zahlen der Normale die Richtung (11 Bit) mit Umriss oder Anbau (Stufe 7), dann Meter unter der Oberkante und Lage. `hausV` im Shader und `hausSeiten` in `eigenhaus.js` packen sie aus: immer alle drei ändern.
 
 ## Eigene Häuser
 
@@ -500,11 +545,20 @@ Wo eine Strasse ein Gleis kreuzt, rechnet `bueSuche` aus den Vektorkacheln. Die 
 - Gezeichnet werden die Teile mit den Lampen und Tafeln (Formen 5 bis 10 in `bueFormen`). Schranken brechen ab und fliegen wie ein Schild (`schrankeLos`), Kreuze und Antriebe lassen sich umfahren.
 - Am Rand zweier Kacheln und bei Wegen neben der Strasse steht derselbe Übergang doppelt in den Daten: `b.fuer` legt sie zusammen.
 
+## Brunnen
+
+Wunsch von Andi (`brunnen.js`, Namen beginnen mit `wb`, Zahlen in `BRUNN`). Schalter `o_zeug`. 24 636 Stück aus OpenStreetMap. Bekannt ist der Ort, bei 1622 auch Form und Grösse. Die Bauart fehlt meist, dann ist ein Trog aus Stein angenommen; dazu gibt es Holztrog, Trinkbrunnen und rundes Becken.
+
+- `wbPlatz` sucht die nächste freie Stelle bis 5 m daneben (nicht auf Fahrbahn, Trottoir, Gleis, in Wand oder Auto), sonst fällt er weg. Der Brunnenstock steht auf der Seite, die von der Strasse weg liegt: angenommen.
+- Sie halten Fahrzeuge auf und plätschern (`wbNah`). Werkstoffe 7 bis 9 in `betonF`.
+
 ## Geparkte Autos
 
 Die Flächen stehen in den Vektorkacheln (Ebene `landuse`, Klasse `parking`). `parkplatz` im Arbeiter sucht darin im Luftbild (Stufe 19, 20 cm je Punkt) nach Autos: bis zu drei Hauptrichtungen aus den Kanten, dann ein Kasten von 4,6 × 1,8 m, der sich vom Belag abhebt und dessen Umfeld frei ist. Wer in einer Reihe steht, braucht weniger Deutlichkeit als ein Einzelner. Farbe aus dem Bild, Form gewürfelt (gleicher Ort, gleiches Auto). Fast leere Plätze werden am Rand mit erfundenen Autos ergänzt.
 
 `parkSchritt` stellt sie erst auf, wenn Gelände und Strassenbreiten da sind, und lässt weg, was auf einer Fahrbahn, unter einer Brücke, in einem Haus oder an einer Böschung stünde. `parkBild` sortiert je Bild nach Form und Feinheit in einen gemeinsamen Puffer. Reichweite und Feinheit je Qualitätsstufe: `park`, `parkFein` in `STUFE`. Im Modell heisst Werkstoffart 9 «hier kommt der Lack des einzelnen Autos hin».
+
+**Neben eingezeichneten Parkplätzen** (Wunsch von Andi): Vorplätze, Garagen mit ausgestellten Autos, Parkfelder an der Strasse kennt die Karte nicht. `hofSchritt` legt in Ortschaften Felder von 40 m an (`HOF`, `hofE`), baut je Meter eine Maske (0 Haus, Gleis, Parkplatz; 1 möglich; 2 Fahrbahn) und schickt sie mit demselben Auftrag `parkplatz`. Dort gilt ein strengeres Mass: Vor, hinter oder neben dem Auto muss glatter Belag liegen (`zu`), Schatten an Hauswand (`an`) und Hecke (`gr`) scheiden aus, Reihen wachsen von deutlichen Autos aus, erfunden wird nichts. Von Auge auf dem Luftbild geprüft an acht Orten: Die meisten gesetzten stimmen, schätzungsweise die Hälfte der sichtbaren wird gefunden. Falsche gibt es vereinzelt auf Baustellen und an Haltestellen (Bus). Rund vier Felder je Sekunde.
 
 **Lampen** (Wunsch von Andi: nachts bei allen Fahrzeugen vorne Licht): Beim Vereinfachen gingen Scheinwerfer verloren oder lagen hinter Glas, das bei diesen Autos undurchsichtig ist. In `parkautos.mjs` nimmt `ohneGlas` das Glas davor weg, `lampen` setzt vorn ein Vieleck knapp vor das Blech, `schluss` dünnt Rücklichter für sich aus. Jede Seite muss in allen drei Feinheiten zu sehen sein (`einheiten`). Kontrollschilder und Rückfahrlichter leuchten nicht mit; Rücklichter leuchten nur von hinten und von der Seite gesehen (`parkV`), sonst schienen sie durch den Grill.
 
@@ -518,7 +572,7 @@ OpenStreetMap und swisstopo weichen bis 2 m voneinander ab. Alles richtet sich d
 
 **Hecken** (`hecken.js`): 94 000 Stück. Bekannt ist der Verlauf, bei gut einem Prozent die Höhe; Art, Breite und die übrigen Höhen sind gewürfelt. `heckePlan` rückt sie neben die Fahrbahn und unterbricht sie an Einmündungen und in Häusern. Je Feld von 96 m ein Körper, nahe beim Fahrzeug dazu Blattbüschel (`hecke`, `heckeBlatt` in `STUFE`).
 
-**Fussgängerstreifen**: nur markierte, 60 000 Stück. Eigenes Netz knapp über dem Belag, quer über die gemessene Breite, Balken 50 cm.
+**Fussgängerstreifen**: nur markierte, 60 000 Stück. Eigenes Netz knapp über dem Belag, quer über die gemessene Breite, Balken 50 cm. Liegt einer auf der Hauptstrasse und führt daneben die Linie einer Seitenstrasse hinein, gehört er der Hauptstrasse (`streifenLinie`): Sonst blieben zwei Balken übrig.
 
 **Strassenlampen**: 78 000 Stück, in vielen Gemeinden nicht erfasst (Lugano, Teile von Zürich). Höhe selten bekannt, sonst nach Strassenart. Zwei eigene Formen (`zeugFormen`): gebogener Mast an Hauptstrassen, gerader sonst. Nachts beleuchten die zwölf nächsten die Umgebung wirklich (`laternen` im Shader und in `strassenzeug.js`).
 
@@ -674,8 +728,21 @@ Wunsch von Andi (`wegweiser.js`, Namen beginnen mit `ww`). Schalter wie die Temp
 
 - **Bekannt** sind die Standorte von Stop und Kein Vortritt, 2600 Ortstafeln und die Ziele an vielen Autobahnausfahrten. **Gerechnet** ist der Rest (`modelle/schilder.mjs`): eine Ortstafel bei jedem «50 generell» (der Name stimmt an drei Vierteln der bekannten Orte, sonst meist der Nachbarort oder eine andere Schreibweise), Wegweiser aus dem schnellsten Weg zu jedem Ort. OpenStreetMap teilt eine Kreuzung oft in mehrere Knoten: An derselben Kreuzung (75 m) steht jedes Ziel darum nur einmal, vorher war es bis fünfmal angeschrieben (`innen` erkennt Arme, die nur zum Nachbarknoten führen). Welche Ziele wirklich auf den Tafeln stehen, weiss niemand.
 - Aussehen nach Anhang 2 und Art. 49 bis 52 der Signalisationsverordnung, selbst gezeichnet: Hauptstrassen blau, Nebenstrassen weiss, Autobahn grün. Schrift des Geräts, nicht die amtliche.
-- Jede Tafel mit Text braucht einen von 40 Bildplätzen in `blattT` (`wwPlaetze`, die nächsten bis 300 m), weiter weg sieht man nur die Farbe. `e.bild` trägt Platz, Seitenverhältnis und Aufteilung: immer mit `wwOrt` im Shader zusammen ändern.
+- Jede Tafel mit Text braucht einen von 64 Bildplätzen (22 davon fest) in `blattT` (`wwPlaetze`, die nächsten bis 300 m), weiter weg sieht man nur die Farbe. `e.bild` trägt Platz, Seitenverhältnis und Aufteilung: immer mit `wwOrt` im Shader zusammen ändern.
 - Grenzen: keine Kantonsbuchstaben, keine Tafeln über der Autobahn, keine Velowegweiser und keine Wanderwegweiser, Ziele im Ausland fehlen.
+
+## Signale, Bodenwellen, Velostreifen
+
+Wunsch von Andi (`signale.js`, Namen beginnen mit `sg`, Zahlen in `SIG`, Tafeln in `SGT`). Schalter `o_zeug` für die Tafeln, `o_weg` für Wellen und Linien am Boden.
+
+- **Bekannt** ist, was auf einer Strasse gilt: Einbahn, Fahrverbot, Abbiegeverbot, Überholverbot, Höhe, Gewicht, Breite, Bodenwelle, Velostreifen. **Gerechnet** ist, wo die Tafel steht (Anfang der Strecke, `modelle/signale.mjs`), dazu alle Tafeln «Hauptstrasse» und «Verzweigung mit Strassen ohne Vortritt»: aus Strassenklasse und bekannten Stop und Kein Vortritt. Auch die Zusatztafel (Zubringerdienst, Land- und Forstwirtschaft) ist aus der Angabe zum Zutritt geschlossen. Gefahrentafeln sind nur an 161 Stellen erfasst.
+- 94 685 Signale in 30 Arten. Die Nummern in `ZEICHEN` (`signale.mjs`) und `SGT` müssen gleich sein. Zusätzlich steht an jeder Einfahrt in einen Kreisel «Kein Vortritt» mit dem Kreiselzeichen (`e.kreis`, zweites Bit in den Daten von `schilder.mjs`).
+- **Bilder:** feste liegen je zu zweit auf einem Platz in `blattT` (`sgStart`, `WW.fest`), nur Höhe, Gewicht und Breite brauchen wegen der Zahl einen eigenen (`wwA` «sw»). Neue Art: Zeile in `SGT`, Zeichnung in `sgZeichen`, `WW.fest` nachrechnen. Gezeichnet nach der Signalisationsverordnung, nicht kopiert.
+- **Der Verkehr** meidet Fahrverbote, biegt nicht verboten ab und überholt nicht im Überholverbot (`sgMerk`, solange die Tafel steht). Die Navigation kennt Einbahnen und Abbiegeverbote aus ihren eigenen Daten, die neuen Fahrverbote nicht.
+- **Bodenwellen:** vier Arten (`SIG.welle`), höchstens 8 cm hoch. `sgHub` zählt zur Höhe in `strasse3`, `vkHoehe` und `zeugHoehe`, darum liegen Streifen obenauf und der Verkehr bremst davor. Eine Plattform liegt genau unter dem Fussgängerstreifen daneben (`sgStreifBei`). Sie rücken höchstens 8 m; passt es nicht neben die Kreuzung, fehlen sie. Gemessen mit Auto, Velo und Töff bei 18 bis 79 km/h: niemand hebt ab.
+- **Velostreifen:** gelb gestrichelt 1,4 m vom Rand, nur wo die Fahrbahn breit genug ist, nicht neben Einspurstrecken, Buchten und Inseln. Ist die Strasse dafür zu schmal für zwei Spuren, fehlt die Mittellinie (Kernfahrbahn, `sgKern`, Bit 512 in `fsBits`).
+- **Trottoirs** aus OpenStreetMap (`l.geh`) ergänzen nur, wo die Vermessung keines zeigt. In zehn Orten verglichen: Nennt OpenStreetMap ein Trottoir, zeigt die Vermessung an 32 bis 61 % der Punkte auch eines, auf der anderen Seite an 1 bis 14 %: Die Seite stimmt. Die Breite ist dort angenommen. Als eigener Weg erfasste zählen nur innerorts und ohne Fussweg daneben (`sgWegDa`).
+- Weggelassen: Wendeverbote, Engstellen, Parkverbote, Velowegtafeln.
 
 ## Passfahrten auf Zeit
 
@@ -723,10 +790,11 @@ Wunsch von Andi (`dach.js`): Auto, Töff, Drohne und Leute landen auf Hausdäche
 
 ## Angefahrene Leute
 
-Wunsch von Andi (`lose.js`, Namen beginnen mit `lo`, Zahlen in `LOSE`). Niemand fällt nach einer fertigen Bewegung um: Der Körper besteht aus 13 Punkten mit Masse, die Knochen zusammenhalten. Boden, Wände und Fahrzeuge stossen sie, `loHaltung` legt das Ergebnis auf das Skelett. **Absichtlich ohne Blut.**
+Wunsch von Andi (`lose.js`, Namen beginnen mit `lo`, Zahlen in `LOSE`). Niemand fällt nach einer fertigen Bewegung um: Der Körper besteht aus 13 Punkten mit Masse, die Knochen zusammenhalten. Boden, Wände und Fahrzeuge stossen sie, `loHaltung` legt das Ergebnis auf das Skelett.
 
 - Ab 5,2 m/s Aufprall (19 km/h, vom Zweirad 9 m/s) steht niemand mehr auf (`z.tot`), darunter schon. Die eigene Figur steht immer auf. Leute in der Nähe bleiben stehen und schauen (`psSchauen`).
 - Liegen bleiben höchstens 40, bis man 420 m weg ist. Der Verkehr hält vor ihnen, solange man näher als 120 m ist, sonst gäbe es Stau ohne Ende.
+- **Blut** (Wunsch von Andi, `blut.js`, Namen beginnen mit `blu`, Zahlen in `BLUT`): Schalter `o_blut` im Bereich «Welt», **ab Werk aus**. Ab 3 m/s Aufprall fliegen Tropfen mit dem Stoss und lassen Flecken, wer schlittert, zieht einen Streifen, unter Toten wächst eine Lache. Flecken trocknen in 90 s, höchstens 460 zugleich, beim Springen und Ausschalten sind sie weg. Nie bei der eigenen Figur und nicht bei Tieren; auf Autos und Kleidern bleibt nichts.
 - Schwung kommt nur vom Fahrzeug, nie aus den Gelenken (`darf` in `loTakt`). Wurfweiten im Test: 50 km/h 12 m, 80 km/h 24 m. Nach Änderungen `node tests/lose.mjs`.
 - Bilder zum Prüfen: `gams.passanten.wirf` und `gams.blick` (Winkel in Radiant).
 

@@ -44,17 +44,19 @@ button{cursor:pointer;touch-action:manipulation}
 .oben{position:fixed;right:var(--r);top:var(--o);z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .knoepfe{display:flex;gap:8px}
 .knoepfe button{background:var(--glas);border:1px solid var(--linie);border-radius:6px;padding:9px 14px}
-.panel{background:rgba(16,24,20,.94);border-radius:8px;padding:14px 16px;width:min(310px,calc(100vw - 32px));max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6b7a72 transparent}
-.panel h2{margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--linie);font-size:15px;font-weight:700}
-.reihe{display:flex;gap:6px;margin-bottom:8px}.reihe button{flex:1}
-.panel button{background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:7px 8px}.panel button:hover{background:#33423a}
-.panel summary{padding:10px 0 4px;margin-top:10px;border-top:1px solid var(--linie);font-weight:700;cursor:pointer}
+.panel{display:grid;grid-template-columns:132px minmax(0,1fr);background:rgba(16,24,20,.95);border-radius:10px;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:hidden}
+#pnav{display:flex;flex-direction:column;gap:2px;padding:10px 8px;background:rgba(0,0,0,.28);overflow:auto;scrollbar-width:none}#pnav button{display:flex;align-items:center;gap:10px;padding:10px 9px;border:0;border-radius:7px;background:none;color:#c3cfc9;text-align:left}#pnav button:hover{background:rgba(255,255,255,.1);color:#fff}#pnav button[aria-pressed=true]{background:#ffd84a;color:var(--tinte);font-weight:600}#pnav svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#pinhalt{padding:12px 16px 16px;min-height:min(390px,calc(100dvh - 90px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6b7a72 transparent}.gruppe{display:none}.gruppe.an{display:block}
+.panel h2{margin:0 0 4px;font-size:17px;font-weight:700}.panel h3{margin:16px 0 8px;font-size:15px;font-weight:700}
+.reihe{display:flex;gap:6px;margin:12px 0 8px}.reihe button{flex:1}
+#pinhalt button{background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:7px 10px}#pinhalt button:hover{background:#33423a}
+.panel summary{padding:11px 0;color:#ffd84a;cursor:pointer}
 .wert{display:flex;align-items:center;gap:8px}.wert output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}#p_werk{width:100%;margin-top:14px}
-.panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
-.panel input[type=range]{width:130px;accent-color:#ffd84a}
-.panel input[type=checkbox]{width:19px;height:19px;accent-color:#ffd84a}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:42px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1)}.panel label small{display:block;font-size:12.5px;color:#a9b8b0}
+.panel input[type=range]{width:150px;accent-color:#ffd84a}
+.panel input[type=checkbox]{appearance:none;flex:none;position:relative;width:40px;height:22px;margin:0;border-radius:11px;background:#4d5f56;cursor:pointer}.panel input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .12s}.panel input[type=checkbox]:checked{background:#ffd84a}.panel input[type=checkbox]:checked::after{left:21px;background:#1c1600}
 .mess{margin:2px 0 8px;font-size:13px;color:#d5ddd8}#gpuwarnung{color:#ffd84a}
-.panel select{max-width:165px;background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:5px 8px}
+.panel select{max-width:185px;background:#24302a;border:1px solid var(--linie);border-radius:5px;padding:5px 8px}
 .panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:6px 0 0}.panel details p{margin:6px 0}
 .panel dt{font-weight:600}.panel dd{margin:0}
 [hidden]{display:none!important}
@@ -84,7 +86,9 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 #stick{display:none;position:fixed;left:calc(var(--l) + 8px);bottom:150px;width:130px;height:130px;border-radius:50%;background:rgba(16,24,20,.45);border:2px solid rgba(255,255,255,.5);z-index:4;touch-action:none}
 #stick i{position:absolute;left:40px;top:40px;width:46px;height:46px;border-radius:50%;background:#fff}
 @media (max-width:560px){.schild{width:calc(100vw - 172px)}.tafel{padding:8px 10px;flex-direction:column;gap:0}.suche input{padding:10px 8px}#startknopf{display:none}#quelle{font-size:min(10px,2.4vw);gap:6px;padding:3px 6px}}
-@media (min-width:561px){#p_start{display:none}}
+@media (min-width:561px){#p_start,#pnav #p_start{display:none}}
+@media (max-width:560px),(max-height:480px){.panel{display:flex;flex-direction:column}#pnav{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px}#pnav button{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;min-height:48px;font-size:12.5px;text-align:center}#pinhalt{min-height:0;flex:1}}
+@media (max-height:480px) and (min-width:561px){#pnav{grid-template-columns:repeat(7,minmax(0,1fr))}#pnav button{min-height:44px;font-size:12px}}
 @media (max-width:900px){
  .wahl{left:8px;right:8px;transform:none;justify-content:space-between}
  .wahl kbd{display:none}.wahl button{padding:9px 8px}
@@ -99,7 +103,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 @media (pointer:coarse){#tour button,.reihe select{min-height:44px}#tour button{min-width:44px}
  #stick{display:block}#griffe{display:grid}.wahl kbd,.nurtaste{display:none!important}
  .wahl button,.knoepfe button,#mnwand button,.panel button,.panel select,.panel label,.panel summary,#treffer button,#starttreffer button{min-height:44px}
- .panel input[type=checkbox]{width:24px;height:24px}.panel input[type=range]{height:30px}
+ .panel input[type=range]{height:30px}
 }
 @media (pointer:fine){.nurtipp{display:none!important}}
 @media (pointer:coarse) and (max-width:900px){.tacho,#karte{bottom:94px}}
@@ -125,65 +129,76 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
 
 <div class="oben">
   <div class="knoepfe"><button id="startknopf">Menü</button><button id="menuknopf" aria-expanded="false" aria-controls="panel">Einstellungen</button></div>
-  <div class="panel" id="panel" role="region" aria-label="Einstellungen" hidden>
-    <div class="reihe"><button id="p_start" type="button">Menü</button><button id="p_zurueck" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
-    <div class="gruppe" data-g="Spiel">
-    <label>Wetter und Uhrzeit wie gerade am Ort <input id="o_echt" type="checkbox" autocomplete="off"></label><p class="mess" id="echttext" role="status"></p>
+  <div class="panel" id="panel" data-g="Fahrt" role="region" aria-label="Einstellungen" hidden>
+    <div id="pnav" role="group" aria-label="Bereich"><button type="button" data-g="Fahrt" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.6 6-10a6 6 0 0 0-12 0c0 4.4 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Fahrt</button><button type="button" data-g="Fahren" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="2"/><path d="M8 10H2.6M12 10h5.4M10 12v5.4"/></svg>Fahren</button><button type="button" data-g="Welt" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 5.5 8.5h2L3.5 14h13l-4-5.5h2zM10 14v4"/></svg>Welt</button><button type="button" data-g="Grafik" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="1.5"/><circle cx="13.5" cy="7.5" r="1"/><path d="M3 14l4.5-5 3.5 4 2-2 4 4"/></svg>Grafik</button><button type="button" data-g="Ton" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8zM13 7.5a3.5 3.5 0 0 1 0 5M15.3 5a7 7 0 0 1 0 10"/></svg>Ton</button><button type="button" data-g="Steuerung" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6h8a4 4 0 0 1 4 4v1.5a2.5 2.5 0 0 1-4.5 1.5h-7A2.5 2.5 0 0 1 2 11.5V10a4 4 0 0 1 4-4zM6.5 8v3M5 9.5h3M13 9.5h.1M15 9.5h.1"/></svg>Steuerung</button><button type="button" data-g="Info" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6v.2"/></svg>Info</button><button id="p_start" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>Menü</button></div>
+    <div id="pinhalt">
+    <p class="mess nurspiel">Pause: Alles steht, bis du schliesst.</p>
+    <div class="gruppe an" data-g="Fahrt"><h2>Fahrt</h2>
+    <label><span>Wie gerade am Ort<small>Echtes Wetter und echte Uhrzeit</small></span> <input id="o_echt" type="checkbox" autocomplete="off"></label><p class="mess" id="echttext" role="status"></p>
     <label class="vonhand">Tageszeit <span class="wert"><input id="zeit" type="range" min="5.5" max="22" step="0.25" value="11" autocomplete="off"><output id="zeitwert" for="zeit"></output></span></label>
     <label class="vonhand">Wetter <select id="wetter" autocomplete="off"><option value="klar">Wolkenlos</option><option value="heiter" selected>Heiter</option><option value="bedeckt">Bedeckt</option><option value="regen">Regen</option><option value="gewitter">Gewitter</option><option value="schnee">Schneefall</option><option value="nebel">Nebel</option><option value="meer">Hochnebel, Nebelmeer</option></select></label>
     <label class="vonhand">Jahreszeit <select id="jahr" autocomplete="off"><option value="fruehling">Frühling</option><option value="sommer" selected>Sommer</option><option value="herbst">Herbst</option><option value="winter">Winter</option></select></label>
-    <label id="autozeile" hidden>Automodell <select id="automodell" autocomplete="off"></select></label>
-    <label>Orte in {{HEIMAT}} <select id="sprung" autocomplete="off"></select></label>
+    <label id="autozeile" class="nurspiel" hidden>Automodell <select id="automodell" autocomplete="off"></select></label>
+    <label class="nurspiel">Orte in {{HEIMAT}} <select id="sprung" autocomplete="off"></select></label>
+    <div class="reihe"><button id="p_zurueck" class="nurspiel" type="button">Zum Startort</button><button id="p_voll" type="button">Vollbild</button></div>
+    <div class="nurspiel"><h3>Touren und Pässe</h3>
+      <div class="reihe"><button id="to_datei2" type="button">GPX-Tour öffnen</button><select id="to_liste2" aria-label="Pass auf Zeit oder letzte Tour" autocomplete="off"></select></div>
+      <p class="mess nurtaste">Eine GPX-Datei lässt sich auch ins Fenster ziehen. Sie bleibt auf deinem Gerät.</p></div>
+    </div>
+    <div class="gruppe" data-g="Fahren"><h2>Fahren</h2>
+    <label><span>Fahrprofil<small>Stellt ABS, ASR und ESP mit ein</small></span> <select id="profil" autocomplete="off"><option value="arcade">Arcade</option><option value="balanced" selected>Ausgewogen</option><option value="simulation">Simulation</option></select></label>
+    <label><span>Spurhalteassistent<small>Auto und Traktor</small></span> <input id="o_spurhalt" type="checkbox" autocomplete="off"></label>
+    <label><span>Notbremsassistent<small>Auto und Traktor</small></span> <input id="o_notbrems" type="checkbox" autocomplete="off"></label>
+    <label>Schäden und Überschläge <input id="o_schaden" type="checkbox" checked autocomplete="off"></label>
+    <label>Verbrauch <select id="verbrauch" autocomplete="off"><option value="0">aus, nie leer</option><option value="1" selected>wie echt</option><option value="5">5-mal schneller</option><option value="20">20-mal schneller</option></select></label>
+    <p class="mess">Tempomat: <span class="nurtaste">Taste T, am Gamepad LB</span><button id="as_tempo" type="button" class="nurtipp">an, aus</button>. Er folgt dem erlaubten Tempo und hält Abstand. Ampeln und Vortritt kennt er nicht.</p>
+    <p class="mess nurspiel">Tanken und laden: dicht neben eine Säule fahren, anhalten<span class="nurtaste"> und die Taste für «Tanken» drücken</span>. <button id="tanksuche" type="button">Nächste Tankstelle</button></p>
+    <details class="mehr"><summary>Mehr: ABS, ASR, ESP, Nässe, Kollision</summary>
+      <label>Blockierschutz (ABS) <input id="o_abs" type="checkbox" checked autocomplete="off"></label>
+      <label>Traktionskontrolle (ASR) <input id="o_tc" type="checkbox" checked autocomplete="off"></label>
+      <label>Schleuderschutz (ESP) <input id="o_esp" type="checkbox" checked autocomplete="off"></label>
+      <label>Nasse Fahrbahn, auch ohne Regen <input id="o_nass" type="checkbox" autocomplete="off"></label>
+      <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
+    </details>
+    </div>
+    <div class="gruppe" data-g="Welt"><h2>Welt</h2>
+    <label>Verkehr <input id="o_verkehr" type="checkbox" checked></label>
+    <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
+    <label>Züge, Trams und Bahnübergänge <input id="o_zuege" type="checkbox" checked></label>
+    <label>Leute zu Fuss <input id="o_leute" type="checkbox" checked></label>
+    <label><span>Blut beim Anfahren<small>Wenn Leute angefahren werden</small></span> <input id="o_blut" type="checkbox" autocomplete="off"></label>
+    <label>Tiere auf den Weiden <input id="o_tiere" type="checkbox" checked></label>
+    <details class="mehr"><summary>Mehr: Bäume, Gras, Zäune, Tafeln, Fahrleitungen</summary>
+      <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
+      <label>Gras <input id="o_gras" type="checkbox" checked></label>
+      <label>Zäune <input id="o_zaun" type="checkbox" checked></label>
+      <label>Ampeln, Lampen, Tafeln, Brunnen <input id="o_zeug" type="checkbox" checked></label>
+      <label>Fahrleitungen <input id="o_leitung" type="checkbox" checked></label>
+    </details>
+    </div>
+    <div class="gruppe" data-g="Grafik"><h2>Grafik</h2>
+    <label><span>Qualität<small>Stellt alles Weitere passend ein</small></span> <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
+    <p class="mess" id="gpuwarnung" hidden></p>
+    <label>Cockpit aus Sicht des Fahrers <input id="o_cockpit" type="checkbox" checked autocomplete="off"></label>
+    <label>Rückspiegel im Auto <input id="o_spiegel" type="checkbox" checked autocomplete="off"></label>
+    <details class="mehr"><summary>Mehr: Schatten, Licht, Spiegelungen, Strassen</summary>
+      <label>Schatten <input id="o_schatten" type="checkbox" checked></label>
+      <label>Wolkenschatten <input id="o_wolken" type="checkbox" checked autocomplete="off"></label>
+      <label>Schatten in Ecken (ab Hoch) <input id="o_ecken" type="checkbox" checked autocomplete="off"></label>
+      <label>Lichtschein und Blendung (ab Hoch) <input id="o_schein" type="checkbox" checked autocomplete="off"></label>
+      <label>Spiegelungen in Wasser und Nässe (ab Hoch) <input id="o_spiegelung" type="checkbox" checked autocomplete="off"></label>
+      <label>Risse, Flicken, Schachtdeckel <input id="o_detail" type="checkbox" checked autocomplete="off"></label>
+      <label>Fenster an Fassaden <input id="o_fassade" type="checkbox" checked></label>
+      <label>Strassen und Wasser zeichnen <input id="o_weg" type="checkbox" checked></label>
+    </details>
     </div>
     <div class="gruppe" data-g="Ton"><h2>Ton</h2>
     <label>Ton <input id="o_ton" type="checkbox" checked autocomplete="off"></label>
-    <label>Kirchenglocken nach echter Uhrzeit, Kuhglocken <input id="o_glocken" type="checkbox" checked autocomplete="off"></label>
-    <label>Naturgeräusche: Vögel, Bäche, Wind, Tiere <input id="o_natur" type="checkbox" checked autocomplete="off"></label>
     <label>Radio im Auto <select id="radio" autocomplete="off"></select></label>
     <label>Lautstärke des Radios <input id="radiolaut" type="range" min="0" max="100" step="5" autocomplete="off"></label>
     <label>Ansagen der Navigation <input id="o_ansage" type="checkbox" checked autocomplete="off"></label>
-    </div>
-    <div class="gruppe" data-g="Touren"><h2>Touren</h2>
-    <div class="reihe"><button id="to_datei2" type="button">GPX-Tour öffnen</button><select id="to_liste2" aria-label="Pass auf Zeit oder letzte Tour" autocomplete="off"></select></div>
-    <p class="mess nurtaste">Eine GPX-Datei lässt sich auch ins Fenster ziehen. Sie bleibt auf deinem Gerät.</p>
-    </div>
-    <div class="gruppe" data-g="Fahren"><h2>Fahren</h2>
-    <label>Fahrprofil <select id="profil" autocomplete="off"><option value="arcade">Arcade</option><option value="balanced" selected>Ausgewogen</option><option value="simulation">Simulation</option></select></label>
-    <label>Blockierschutz (ABS) <input id="o_abs" type="checkbox" checked autocomplete="off"></label>
-    <label>Traktionskontrolle (ASR) <input id="o_tc" type="checkbox" checked autocomplete="off"></label>
-    <label>Schleuderschutz (ESP) <input id="o_esp" type="checkbox" checked autocomplete="off"></label>
-    <label>Spurhalteassistent (Auto, Traktor) <input id="o_spurhalt" type="checkbox" autocomplete="off"></label>
-    <label>Notbremsassistent (Auto, Traktor) <input id="o_notbrems" type="checkbox" autocomplete="off"></label>
-    <p class="mess">Tempomat: <span class="nurtaste">Taste T, am Gamepad LB</span><button id="as_tempo" type="button" class="nurtipp">an, aus</button>. Er folgt dem erlaubten Tempo und hält Abstand. Ampeln und Vortritt kennt er nicht.</p>
-    <label>Verbrauch <select id="verbrauch" autocomplete="off"><option value="0">aus, nie leer</option><option value="1" selected>wie echt</option><option value="5">5-mal schneller</option><option value="20">20-mal schneller</option></select></label>
-    <p class="mess nurspiel">Tanken und laden: dicht neben eine Säule fahren, anhalten<span class="nurtaste"> und die Taste für «Tanken» drücken</span>. <button id="tanksuche" type="button">Nächste Tankstelle</button></p>
-    <label>Nasse Fahrbahn, auch ohne Regen <input id="o_nass" type="checkbox" autocomplete="off"></label>
-    <label>Kollision mit Häusern und Autos <input id="o_kollision" type="checkbox" checked autocomplete="off"></label>
-    <label>Schäden und Überschläge <input id="o_schaden" type="checkbox" checked autocomplete="off"></label>
-    </div>
-    <div class="gruppe" data-g="Bild"><h2>Bild</h2>
-    <label>Qualität <select id="qualitaet" autocomplete="off"><option value="auto" selected>Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option><option value="3">Maximal</option></select></label>
-    <p class="mess" id="gpuwarnung" hidden></p>
-    <label>Bäume und Hecken <input id="o_baum" type="checkbox" checked></label>
-    <label>Zäune <input id="o_zaun" type="checkbox" checked></label>
-    <label>Ampeln, Strassenlampen, Tempotafeln <input id="o_zeug" type="checkbox" checked></label>
-    <label>Verkehr <input id="o_verkehr" type="checkbox" checked></label>
-    <label>Züge, Trams und Bahnübergänge <input id="o_zuege" type="checkbox" checked></label>
-    <label>Fahrleitungen <input id="o_leitung" type="checkbox" checked></label>
-    <label>Geparkte Autos <input id="o_park" type="checkbox" checked></label>
-    <label>Leute zu Fuss <input id="o_leute" type="checkbox" checked></label>
-    <label>Tiere auf den Weiden <input id="o_tiere" type="checkbox" checked></label>
-    <label>Gras <input id="o_gras" type="checkbox" checked></label>
-    <label>Schatten <input id="o_schatten" type="checkbox" checked></label>
-    <label>Cockpit aus Sicht des Fahrers <input id="o_cockpit" type="checkbox" checked autocomplete="off"></label>
-    <label>Wolkenschatten <input id="o_wolken" type="checkbox" checked autocomplete="off"></label>
-    <label>Schatten in Ecken (ab Hoch) <input id="o_ecken" type="checkbox" checked autocomplete="off"></label>
-    <label>Lichtschein und Blendung (ab Hoch) <input id="o_schein" type="checkbox" checked autocomplete="off"></label>
-    <label>Spiegelungen in Wasser und Nässe (ab Hoch) <input id="o_spiegelung" type="checkbox" checked autocomplete="off"></label>
-    <label>Risse, Flicken, Schachtdeckel <input id="o_detail" type="checkbox" checked autocomplete="off"></label>
-    <label>Rückspiegel im Auto <input id="o_spiegel" type="checkbox" checked autocomplete="off"></label>
-    <label>Fenster an Fassaden <input id="o_fassade" type="checkbox" checked></label>
-    <label>Strassen und Wasser zeichnen <input id="o_weg" type="checkbox" checked></label>
+    <label><span>Naturgeräusche<small>Vögel, Bäche, Wind, Tiere</small></span> <input id="o_natur" type="checkbox" checked autocomplete="off"></label>
+    <label><span>Glocken<small>Kirchen nach echter Uhrzeit, Kühe</small></span> <input id="o_glocken" type="checkbox" checked autocomplete="off"></label>
     </div>
     <div class="gruppe" data-g="Steuerung"><h2>Steuerung</h2>
     <details id="tastenhilfe" class="nurtaste"><summary>Tasten</summary><p class="mess">Zum Ändern auf die Taste klicken.</p><div id="tastenliste"></div><dl>
@@ -196,14 +211,15 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
     <details id="lenkrad"><summary>Lenkrad und Gamepad</summary><p class="mess" id="lr_text" role="status"></p><button id="lr_los" type="button">Lenkrad einrichten</button> <button id="lr_weiter" type="button" hidden>Überspringen</button> <button id="lr_weg" type="button" hidden>Entfernen</button>
       <label>Drehwinkel des Lenkrads <select id="lr_grad" autocomplete="off"><option value="270">270°</option><option value="540">540°</option><option value="900" selected>900°</option></select></label>
       <button id="lr_kraft" type="button" hidden>Kraftrückmeldung verbinden (Logitech)</button>
-      <label hidden>Stärke der Kraft <input id="lr_stark" type="range" min="0" max="100" step="5" value="60" autocomplete="off"></label>
-      <label>Gamepad vibriert <input id="o_ruettel" type="checkbox" checked autocomplete="off"></label></details>
+      <label hidden>Stärke der Kraft <input id="lr_stark" type="range" min="0" max="100" step="5" value="60" autocomplete="off"></label></details>
+    <label>Gamepad vibriert <input id="o_ruettel" type="checkbox" checked autocomplete="off"></label>
     <details class="nurtipp"><summary>Bedienung</summary><p>Linker Kreis: Gas, Rückwärts und Lenken. Rechts: Bremse und Vollgas, bei der Drohne Steigen und Sinken. «Drift» zieht beim Auto die Handbremse. Mit «Aussteigen» gehst du zu Fuss weiter und kannst in andere Fahrzeuge einsteigen. Mit dem Finger über das Bild ziehen: umsehen.</p></details>
     </div>
     <div class="gruppe" data-g="Info"><h2>Info</h2>
     <details><summary>Messwerte</summary><p class="mess"><span id="fps"></span><br><span id="gpums"></span><br>Grafik: <span id="gpu"></span></p></details>
     <details><summary>Quellen und Lizenzen</summary><p class="mess">Gelände, Luftbild, Gebäude, Bäume, Karte und Adressen: © swisstopo. Gebäuderegister: Bundesamt für Statistik.<br>Wiesen und Weiden: landwirtschaftliche Nutzungsflächen, © Bundesamt für Landwirtschaft (BLW) und Kantone, ohne Gewähr. Welche Tiere wo weiden, ist erfunden.<br>Aktuelle Messwerte und Schneehöhen: Quelle MeteoSchweiz, für die Darstellung vereinfacht.<br>Radio: Webradios der genannten Sender. Nur wenn es läuft, verbindet sich der Browser direkt mit dem Sender.<br>Fassadenfarben einzelner Häuser: aus freien Strassenfotos abgelesen, © <a href="https://panoramax.fr" target="_blank" rel="noopener">Panoramax</a>-Mitwirkende und © Grab, <a href="https://kartaview.org" target="_blank" rel="noopener">KartaView</a>-Mitwirkende, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Die übrigen Farben sind erfunden.<br>Verkehrsmenge je Strasse: Verkehrsmodell 2023, © Bundesamt für Raumentwicklung (ARE). Verlauf über den Tag: aus Zählungen des ASTRA (Kanton St. Gallen) und des Kantons Basel-Stadt, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, zusammengefasst.<br>Abbiegespuren, Ausweichstellen, Busbuchten, Fassadenfarben, Tankstellen, Ladestationen, Hecken, Zäune, schmale Strassen, Bauernhöfe, Perrons, Verlauf der Passfahrten, Ampeln, Bahnübergänge, Strassenlampen, Fussgängerstreifen, Tempolimiten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, Open Database License (ODbL)<br>Auto: Eric Chadwick (DGG), Unity Fan, CC BY 4.0<br>Fahrer: MakeHuman, CC0<br>Entpacker: Draco, Google, Apache 2.0</p></details>
     <button id="p_werk" type="button">Einstellungen zurücksetzen</button>
+    </div>
     </div>
   </div>
 </div>
@@ -236,7 +252,7 @@ body.zieht::after{content:"GPX-Datei hier loslassen";position:fixed;inset:14px;z
   <section class="mseite" id="ms_pass" aria-label="Passrennen" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Passrennen</h2><div class="mrolle"><p>Vom Tal auf die Passhöhe, gegen die Uhr und deine schnellste Fahrt.</p><div id="mnpass"></div></div></section>
   <section class="mseite" id="ms_touren" aria-label="Touren" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Touren</h2><div class="mrolle"><p>Fahr deine eigene Tour nach, Velo oder Wanderung. Die GPX-Datei bleibt auf deinem Gerät.</p><button id="to_datei" class="haupt" type="button">GPX-Tour öffnen</button><p id="tourtext" role="status"></p><h3>Letzte Touren</h3><div id="mntouren"></div><p id="mnleer">Noch keine. Geöffnete Touren erscheinen hier.</p></div></section>
   <section class="mseite" id="ms_garage" aria-label="Garage" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Garage</h2><div class="mrolle"><div id="startwahl" role="group" aria-label="Fahrzeug"></div><h3>Automodelle</h3><div id="mnautos" role="group" aria-label="Automodell"></div></div><h3 id="mnname"></h3><div id="mnwerte"></div></section>
-  <section class="mseite" id="ms_einst" aria-label="Einstellungen" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Einstellungen</h2><div id="mnreiter" role="group" aria-label="Bereich"></div><div id="mnpanel"></div></section>
+  <section class="mseite" id="ms_einst" aria-label="Einstellungen" hidden><h2><button class="mzu" type="button" aria-label="Zurück">‹</button>Einstellungen</h2><div id="mnpanel"></div></section>
   <footer id="mnfuss"><div class="mlade"><p id="ladezeile" role="status"></p><div class="balken" id="ladebalken" role="progressbar" aria-label="Lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><ul id="status"></ul><p id="fehler" role="alert" hidden></p><button id="neuladen" type="button" hidden>Seite neu laden</button></div><button id="mnfz" type="button" title="Fahrzeug wählen">Auto</button><button id="los" type="button">Losfahren</button></footer>
 </div></div>
 

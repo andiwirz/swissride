@@ -7,7 +7,7 @@
   let ldText = "", ldZeit = 0;
   function ldBeginn() { ldAn = { t: performance.now(), stand: 0, max: [1, 1, 1, 1, 1], summe: -1, neu: performance.now(), runde: bauRunden, taten: bauTaten, ruhe: 0, da: 0 }; luftOffen = Math.max(luftOffen, 1); ldText = "Gelände"; }
   function ldOffen() { // wie viel noch fehlt, je Teil
-    let str = netzK.size ? 0 : 9; for (const e of netzK.values()) { if (e.st === 1) str += 9; else if (e.st === 2) for (const l of e.linien) if (l.st < 2 && fsDa(l) && boxAbst(l.box, s.x, s.y) < 800 || l.bruecke && !l.fertig && l.st >= 2 && boxAbst(l.box, s.x, s.y) < 300) str++; }
+    let str = netzK.size ? 0 : 9; for (const e of netzK.values()) { if (e.st === 1) str += 9; else if (e.st === 2) for (const l of e.linien) if (l.st < 2 && fsDa(l) && boxAbst(l.box, s.x, s.y) < 800 || l.bruecke && !l.fertig && l.st >= 2 && boxAbst(l.box, s.x, s.y) < 300) str++; } str += eckWarten;
     return [gelOffen+(s.bereit ? 0 : 1), luftOffen, saetze[0].offen+saetze[2].offen+saetze[0].fertig.length+(nachSprung || toSetz ? 1 : 0), saetze[1].offen+saetze[1].fertig.length, str];
   }
   function ldRechne(A, O, jetzt) { // true = fertig
