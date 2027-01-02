@@ -70,7 +70,9 @@
       if (f.stand && ((f.nr+hkRunde)%10 || jetzt < f.zeit) || d >= bd) continue; const stand = heckenStand(f); if (stand && stand !== f.stand) { bd = d; best = [f, stand]; } }
     if (best) { const [f, stand] = best; if (heckenBauen(f, heckenStrassen(f))) { f.stand = stand; f.zeit = jetzt+1500; } } else if (laub) heckenLaub(laub);
   }
-  function heckenStrassen(f) { const W = [], b = f.box; for (const e of netzK.values()) if (e.st === 2) for (const w of e.linien) if (!w.bruecke && w.box[0] < b[2]+7 && w.box[2] > b[0]-7 && w.box[1] < b[3]+7 && w.box[3] > b[1]-7) W.push(w); return W; }
+  function hkEnden(l) { // Die Linie einer Brücke reicht an beiden Enden UEBER Meter auf die Strasse hinaus: Dort bleibt auch frei (Payerne: Zaun quer vor der Brücke)
+    if (l.hkE && l.hkS === l.stand) return l.hkE; if (l.art > 3) return []; const T = laenge(l); l.hkS = l.stand; return l.hkE = [[0, UEBER], [T-UEBER, T]].map(([a, b]) => { const p = [], B = []; for (let i = 0; i < 3; i++) { const q = aufLinie(l, a+(b-a)*i/2); p.push(q.x, q.y); B.push(q.l, q.r); } return { p, b: B, art: 2, box: [Math.min(p[0], p[2], p[4]), Math.min(p[1], p[3], p[5]), Math.max(p[0], p[2], p[4]), Math.max(p[1], p[3], p[5])] }; }); }
+  function heckenStrassen(f) { const W = [], b = f.box; for (const e of netzK.values()) if (e.st === 2) for (const l of e.linien) for (const w of l.bruecke ? hkEnden(l) : [l]) if (w.box[0] < b[2]+7 && w.box[2] > b[0]-7 && w.box[1] < b[3]+7 && w.box[3] > b[1]-7) W.push(w); return W; }
   function heckenStand(f) { // wovon das Feld abhängt: Gelände, Strassenbreiten, Häuser. Leer: noch nicht alles da
     const b = f.box, x = (b[0]+b[2])/2, y = (b[1]+b[3])/2; if (boden(x, y) === undefined || !(bodT.z >= 15 || bodT.kunst)) return ""; const z = bodT.z, W = heckenStrassen(f); if (W.some(w => w.st < 2)) return ""; let n = 0; for (const e of hausK) if (e.box[0] < b[2] && e.box[3] > b[0] && e.box[1] < b[3] && e.box[4] > b[1]) n++; return [z, n, Math.round(W.reduce((a, w) => a+w.b[0]+w.b[w.b.length-1], 0)*10)].join("/");
   }

@@ -15,7 +15,7 @@ const sammle = L => { const M = new Map(); for (const e of L) { const k = kachel
 
 /* ---------- Lampen und Fussgängerstreifen ---------- */
 const lampen = [], streifen = []; for (const p of punkte) { const t = p.tags; if (t.highway === "street_lamp") { if (/wall|ceiling|catenary|suspended|ground|bollard/.test([t.lamp_mount, t.support].join(" "))) continue; const h = parseFloat(t.height); lampen.push({ p, art: (h > 2 && h < 20 ? Math.round(h*2) : 0)*4+(t.lamp_mount === "straight_mast" ? 1 : /bent/.test(t.lamp_mount || "") ? 2 : 0) }); } // halbe Meter, dazu 1 gerader, 2 gebogener Mast
-  else if (t.highway === "crossing" && t.crossing !== "unmarked" && t.crossing !== "no" && t["crossing:markings"] !== "no" && (/zebra|yes/.test(t["crossing:markings"] || "") || /^(zebra|uncontrolled|marked|traffic_signals)$/.test(t.crossing || "") || t.crossing_ref === "zebra")) streifen.push({ p, art: t["crossing:island"] === "yes" ? 1 : 0 }); }
+  else if (t.highway === "crossing" && t.crossing !== "unmarked" && t.crossing !== "no" && (!t["crossing:markings"] || /zebra|yes|ladder/.test(t["crossing:markings"]) && !/^no/.test(t["crossing:markings"])) /* dashes, dots, lines: Velofurten */ && (/zebra|yes/.test(t["crossing:markings"] || "") || /^(zebra|uncontrolled|marked|traffic_signals)$/.test(t.crossing || "") || t.crossing_ref === "zebra")) streifen.push({ p, art: t["crossing:island"] === "yes" ? 1 : 0 }); }
 
 /* ---------- Tempotafeln: wo das erlaubte Tempo ändert. Art: Wert/10, dazu 32 Zone, 64 «50 generell», 128 «Ende 50 generell» ---------- */
 const knoten = new Map(), name = p => p.lat+"/"+p.lon; for (const w of wege) w.g.forEach((p, i) => { const k = name(p); if (!knoten.has(k)) knoten.set(k, []); knoten.get(k).push([w, i]); });

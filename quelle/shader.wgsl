@@ -676,6 +676,7 @@ fn wwOrt(u0: vec2f, platz: u32, code: u32) -> vec2f { // Ort im Bild einer Ebene
 @fragment fn zeugF(v: ZV) -> @location(0) vec4f {
   let V = normalize(v.p); let n0 = normalize(v.n); let hinten = dot(n0,V) > 0.; let n = select(n0, -n0, hinten); let li = licht(n, schatten(v.p,n))+lampe(v.p,n); let R = reflect(V,n); let sp = himmel(normalize(vec3f(R.xy,max(R.z,.02))));
   let dx = dpdx(v.uv); let dy = dpdy(v.uv);
+  if (v.k.x > 14.5) { return fertig(vec3f(.82,.50,.018)*li+sp*.03+vec3f(.82,.50,.018)*rueckstrahl(v.p)*.4, v.p); } // gelber Ring am Inselpfosten
   if (v.k.x > 13.5) { return fertig(vec3f(.52,.012,.014)*li+sp*.02+vec3f(.5,.01,.012)*rueckstrahl(v.p)*.4, v.p); } if (v.k.x > 12.5) { return fertig(vec3f(.78)*li+sp*.02+rueckstrahl(v.p)*.42, v.p); }
   if (v.k.x > 10.5) { let u = v.uv*2.-1.; let rot = vec3f(1.,.03,.018); let glas = rot*.05*li+sp*.05; if (abs(v.k.y-(round(v.k.x)-10.)) > .1) { return fertig(glas, v.p); } return fertig(glas+rot*(1.25-.5*dot(u,u))*mix(3.2, 2.1, F.par.x), v.p); } // Wechselblinklicht
   if (v.k.x > 9.5) { let q = v.uv.x*v.k.z/1.1; let w = max((abs(dx.x)+abs(dy.x))*v.k.z/1.1, .001); let streif = clamp((abs(fract(q)-.5)-.25)/w+.5, 0., 1.); let f = mix(vec3f(.78), vec3f(.55,.012,.014), select(streif, .5, w > .7)); return fertig(f*li+sp*.03+f*rueckstrahl(v.p)*.35, v.p); } // Schrankenbaum
@@ -707,6 +708,9 @@ struct GlV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n:
   return fertig(mix(c*li, kopf, schiene*decke), v.p);
 }
 /* Trottoirs (trottoir.js), Ecken wie bei den Gleisen: art 0 Belag, 1 Randstein, 2 hintere Kante; sq: Meter längs, Abstand vom Randstein (n.w mal 8, gleisV rechnet mal 3) */
+fn pflaster(w: vec2f, e: f32) -> vec4f { // kleine graue Steine, unregelmässig gesetzt: Farbe und Fuge (1 in der Fuge)
+  let q = w/.105; let i = floor(q); let f = q-i; var a = 9.; var b = 9.; var nr = vec2f(0.); for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let g = vec2f(f32(x),f32(y)); let z = i+g; let d = g+.5+(vec2f(hz(z), hz(z+vec2f(37.,11.)))-.5)*.52-f; let r = max(abs(d.x),abs(d.y))*.55+length(d)*.45; if (r < a) { b = a; a = r; nr = z; } else if (r < b) { b = r; } } }
+  let fern = smoothstep(.03,.11,e); let fuge = (1.-smoothstep(.03,.13+e*6.,b-a))*(1.-fern)+.16*fern; let ton = mix(.74+.52*hz(nr+vec2f(5.,71.)), 1., fern); return vec4f(mix(vec3f(.33,.325,.31)*ton*(.9+.2*rausch(w*60.)*(1.-fern)+.1*fern), vec3f(.115,.108,.095), fuge), fuge); }
 @fragment fn gehwegF(v: GlV) -> @location(0) vec4f {
   let n = normalize(v.n); let w = v.p.xy+F.kam.xy; let q = v.sq.y*8./3.; let m = v.sq.x; let dx = dpdx(v.p.xy); let dy = dpdy(v.p.xy); let e = max(length(dx),length(dy)); let sp = spurKarte(v.p.xy, min(length(dx),length(dy))); let nah = 1.-smoothstep(.008,.03,e); var nn = n; var fest = 1.; var c = vec3f(.30,.29,.27)*(.8+.4*rausch(w*5.+v.p.zz*3.));
   if (v.art == 1u) { let nr = floor(m); let fu = 1.-smoothstep(.004, .009+e*.6, abs(fract(m)-.5)*-1.+.5); let kern = hz(floor(vec2f(m*150., (q+v.p.z+F.kam.z)*150.))); c = vec3f(.395,.39,.375)*(.86+.22*hz(vec2f(nr,7.)))*(.88+.24*rausch(vec2f(m*9.,q*30.)))*mix(1., .72+.56*kern, nah); c = mix(c, vec3f(.07,.068,.062), fu*.75*(1.-smoothstep(.03,.12,e))); c *= mix(.62, 1., smoothstep(-.02,.5,n.z)); } // Granit, jeder Stein einen Meter lang, vorn vom Strassenschmutz dunkler
@@ -715,7 +719,7 @@ struct GlV { @builtin(position) o: vec4f, @location(0) p: vec3f, @location(1) n:
     c = mix(c, vec3f(.06,.06,.058), (1.-smoothstep(.006,.013+e*.5,q-.14))*.7*(1.-smoothstep(.02,.08,e))); // Fuge am Stein
     let sz = floor(m/19.); let da = step(.55, hz(vec2f(sz,29.))); let mi = vec2f((sz+.3+.4*hz(vec2f(sz,31.)))*19., .62+.25*hz(vec2f(sz,37.))); let r = length(vec2f(m,q)-mi); if (da > .5 && r < .36) { let ri = smoothstep(.0,.02,abs(r-.295)-.008); let rost = max(step(.5,fract((m-mi.x)*17.)), step(.5,fract((q-mi.y)*17.))); let ei = vec3f(.105,.098,.092)*(.75+.35*rost*nah)*(.9+.2*rausch(w*31.)); c = mix(c, mix(vec3f(.03), select(vec3f(.24,.235,.225), ei, r < .295), ri), 1.-smoothstep(.34-e*.5,.34+e*.5,r)); } // Schachtdeckel
     c *= 1.-.10*smoothstep(.55,.8,rausch(w*.8))-.12*(1.-smoothstep(0.,.35,abs(q-.2))); }
-  else if (v.art == 3u) { let f2 = foto(v.p.xy, vec2f(.5,0.), vec2f(0.,.5)); let gr = smoothstep(.006,.03,f2.g-max(f2.r,f2.b)*.97); c = mix(asphalt(w+vec2f(173.,41.), e)*1.1, f2*(.55+.9*rausch(w*9.))*(.75+.5*rausch(w*37.)), gr); } // Verkehrsinsel: Belag, wo das Luftbild grün ist Bewuchs
+  else if (v.art == 3u) { let f2 = foto(v.p.xy, vec2f(.5,0.), vec2f(0.,.5)); let gr = smoothstep(.006,.03,f2.g-max(f2.r,f2.b)*.97); let st = pflaster(w, e); c = mix(st.rgb*(.86+.28*rausch(w*1.7)), f2*(.55+.9*rausch(w*9.))*(.75+.5*rausch(w*37.)), gr); fest = mix(1.-.5*st.a, .2, gr); } // Verkehrsinsel: graues Pflaster, wo das Luftbild grün ist Bewuchs
   c *= 1.-sp.a*(.62+.30*rausch(w*7.)); let wz = v.p.z+F.kam.z; if (n.z > .4) { let ws = max(schneeStrasse(w, wz, 1.), schneeMenge(w, wz)*.55*smoothstep(.35,.75,rausch(w*.7))+schneeMenge(w, wz)*.25)*(1.-min(sp.r*.45+sp.g*.8,.9)); c = mix(c, schneeFarbe(w, e)*vec3f(.93,.94,.95), clamp(ws,0.,1.)); fest = 1.-ws; } else { fest = .35; }
   let sh = schatten(v.p, n); let l = licht(nn, sh)*unterFahrzeug(v.p)+lampe(v.p, nn); return fertig(naesse(c*l*.84, v.p, w, sh, fest*step(.5,n.z)), v.p);
 }
